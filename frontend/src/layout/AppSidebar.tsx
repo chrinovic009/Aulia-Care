@@ -169,7 +169,7 @@ const receptionNavItems: NavItem[] = [
 const nurseNavItems: NavItem[] = [
   {
     icon: <GridIcon />,
-    name: "Dashboard soins",
+    name: "Mon service",
     path: "/nurse",
   },
   { icon: <TaskIcon />, name: "Mes unités de soins", path: "/unites" },

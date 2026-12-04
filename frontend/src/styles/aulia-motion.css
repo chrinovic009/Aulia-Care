@@ -107,3 +107,12 @@
   opacity: .45; cursor: not-allowed; filter: grayscale(.4);
 }
 .aulia-offduty-banner { animation: aulia-rise .5s var(--aulia-ease) both; }
+
+/* --- Nurse space: the service banner draws its heartbeat once, tabs rise in */
+@keyframes aulia-banner-ecg { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+.aulia-banner-ecg { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: aulia-banner-ecg 1.8s var(--aulia-ease) .25s forwards; }
+.aulia-tab-enter { animation: aulia-rise .4s var(--aulia-ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .aulia-banner-ecg { animation: none; stroke-dashoffset: 0; }
+  .aulia-tab-enter { animation: none; }
+}

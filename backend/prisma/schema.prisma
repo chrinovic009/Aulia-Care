@@ -56,6 +56,9 @@ model RolePermission {
 
 model User {
   id                               String                           @id @default(uuid())
+  nurseAssignment                  NurseAssignment?                 @relation("NurseAssignmentUser")
+  nursingActsAuthored              NursingAct[]                     @relation("NursingActAuthor")
+  nursingActsAbout                 NursingAct[]                     @relation("NursingActSubject")
   email                            String                           @unique
   username                         String                           @unique
   displayName                      String
@@ -386,6 +389,7 @@ model ServiceResponsable {
 model Patient {
   consultationReferrals ConsultationReferral[]
   id                     String                     @id @default(uuid())
+  nursingActs                      NursingAct[]
   firstName              String
   lastName               String
   middleName             String?
@@ -2125,6 +2129,8 @@ model Clinic {
   dailyReports                  DailyReport[]
   replacementRequests           ReplacementRequest[]
   id                            String                         @id @default(uuid())
+  nurseAssignments                 NurseAssignment[]
+  nursingActs                      NursingAct[]
   name                          String
   brandDisplayName              String?
   establishmentType             EstablishmentType              @default(CLINIC)
@@ -4969,4 +4975,74 @@ model ConsultationPolicy {
  version Int @default(1)
  approver User @relation(fields:[approvedById],references:[id],onDelete:Restrict)
  @@unique([clinicId,specialty])
+}
+
+/// Nursing service of the establishment where a nurse works (one NURSE role,
+/// many services). The service decides the gestures and competencies shown.
+enum NursingServiceCode {
+  INTERNAL_MEDICINE
+  SURGICAL_WARD
+  PEDIATRICS
+  NEONATOLOGY
+  GYNECOLOGY
+  EMERGENCY
+  INTENSIVE_CARE
+  OPERATING_ROOM
+  RECOVERY_ROOM
+  DIALYSIS
+  ONCOLOGY
+  PSYCHIATRY
+  OUTPATIENT
+  PUBLIC_HEALTH
+  INFECTION_CONTROL
+  HEAD_NURSE
+  NURSING_DIRECTOR
+}
+
+/// Service assignment of a nurse, set by the administration: one main
+/// service, an optional temporary reinforcement, and for a head nurse the
+/// service he or she leads.
+model NurseAssignment {
+  id                   String              @id @default(uuid())
+  clinicId             String
+  userId               String              @unique
+  primaryService       NursingServiceCode
+  reinforcementService NursingServiceCode?
+  reinforcementUntil   DateTime?
+  supervisedService    NursingServiceCode?
+  updatedById          String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user   User   @relation("NurseAssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, primaryService])
+}
+
+/// A care gesture recorded by a nurse in one of his or her services, as
+/// defined by the nursing catalogue (validated values, computed score, alerts).
+model NursingAct {
+  id            String             @id @default(uuid())
+  clinicId      String
+  service       NursingServiceCode
+  actCode       String
+  patientId     String?
+  subjectUserId String?
+  authorId      String
+  values        Json
+  computed      Float?
+  alert         Boolean            @default(false)
+  alertReasons  String[]           @default([])
+  performedAt   DateTime           @default(now())
+  createdAt     DateTime           @default(now())
+
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient     Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  author      User     @relation("NursingActAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  subjectUser User?    @relation("NursingActSubject", fields: [subjectUserId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, service, performedAt])
+  @@index([clinicId, patientId, performedAt])
+  @@index([clinicId, authorId, performedAt])
 }

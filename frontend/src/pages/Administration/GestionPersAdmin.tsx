@@ -22,6 +22,7 @@ import PasswordResetRequests from "../../components/auth/PasswordResetRequests";
 import GeneratedCredentialModal from "../../components/auth/GeneratedCredentialModal";
 import PendingAccessCodes from "../../components/auth/PendingAccessCodes";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatDate, formatMoney } from "./adminUi";
+import NurseAssignmentModal from "./NurseAssignmentModal";
 
 type RoleSlug =
   | "ADMIN"
@@ -222,6 +223,7 @@ export default function GestionPersAdmin() {
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [nurseAssignmentFor, setNurseAssignmentFor] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -629,6 +631,7 @@ export default function GestionPersAdmin() {
             <div key="actions" className="flex flex-wrap gap-1.5">
               <button onClick={() => setSelectedUser(user)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300" title="Voir profil"><Eye size={16} /></button>
               <button onClick={() => openEdit(user)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300" title="Modifier"><Pencil size={16} /></button>
+              {user.primaryRole === "NURSE" ? <button onClick={() => setNurseAssignmentFor(user)} className="rounded-lg border border-teal-200 p-2 text-teal-700 hover:bg-teal-50 dark:border-teal-500/30 dark:text-teal-300" title="Service infirmier"><Stethoscope size={16} /></button> : null}
               {user.status === "SUSPENDED" || user.status === "INACTIVE" ? (
                 <button onClick={() => setPendingAction({ user, type: "ACTIVE" })} className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">Reactiver</button>
               ) : (
@@ -720,6 +723,7 @@ export default function GestionPersAdmin() {
         />
       ) : null}
       {createdCredential ? <GeneratedCredentialModal credential={createdCredential} onClose={() => setCreatedCredential(null)} /> : null}
+      {nurseAssignmentFor ? <NurseAssignmentModal userId={nurseAssignmentFor.id} name={nurseAssignmentFor.displayName || `${nurseAssignmentFor.firstName} ${nurseAssignmentFor.lastName}`} onClose={() => setNurseAssignmentFor(null)} /> : null}
       {responsibilityReplacement ? (
         <DepartmentResponsibleReplacementModal
           replacement={responsibilityReplacement}

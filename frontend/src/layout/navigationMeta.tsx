@@ -39,7 +39,7 @@ export const NAV_META: Record<string, Meta> = {
   "/reception/abonnements": { icon: Briefcase, tint: T.money }, "/reception/montres": { icon: Watch, tint: T.talk }, "/reception/hospitalisations": { icon: BedDouble, tint: T.care },
   "/reception/messages": { icon: MessageCircle, tint: T.talk, badge: "messages" }, "/reception/historique": { icon: History, tint: T.admin }, "/reception/profile": { icon: CircleUserRound, tint: T.admin },
   // Nursing
-  "/nurse": { icon: LayoutDashboard, tint: T.home }, "/nurse/patients": { icon: HeartPulse, tint: T.care, badge: "nursePatients" }, "/nurse/rounds": { icon: Syringe, tint: T.care, badge: "nurseRounds" },
+  "/nurse": { icon: Stethoscope, tint: T.care }, "/nurse/patients": { icon: HeartPulse, tint: T.care, badge: "nursePatients" }, "/nurse/rounds": { icon: Syringe, tint: T.care, badge: "nurseRounds" },
   "/nurse/hospitalized": { icon: BedDouble, tint: T.care }, "/nurse/messages": { icon: MessageCircle, tint: T.talk, badge: "messages" }, "/nurse/profile": { icon: CircleUserRound, tint: T.admin },
   // Physicians
   "/doctor": { icon: LayoutDashboard, tint: T.home }, "/doctor/patients": { icon: Stethoscope, tint: T.care, badge: "doctorPatients" }, "/doctor/consultations": { icon: ClipboardList, tint: T.care },

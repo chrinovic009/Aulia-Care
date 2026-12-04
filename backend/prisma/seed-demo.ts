@@ -777,6 +777,24 @@ async function main() {
       create: { id: '8a111111-1111-4111-8111-111111111111', patientId: patientData[1].id, clinicId: CLINIC_ID, serviceUnitId: serviceUnitData[0].id, physicianId: accounts[6].id, nurseInChargeId: accounts[5].id, status: 'ADMITTED', admissionReason: 'Observation fictive de démonstration', sourceNode: DEMO_SOURCE_NODE },
     });
 
+    // Nursing service of the demo nurse: emergency, with a reinforcement in intensive care.
+    const demoNurse = accounts.find((account) => account.username === 'demo.infirmier')!;
+    const reinforcementUntil = new Date(Date.now() + 60 * 86_400_000);
+    await tx.nurseAssignment.upsert({
+      where: { userId: demoNurse.id },
+      update: { clinicId: CLINIC_ID, primaryService: 'EMERGENCY', reinforcementService: 'INTENSIVE_CARE', reinforcementUntil, supervisedService: null },
+      create: { clinicId: CLINIC_ID, userId: demoNurse.id, primaryService: 'EMERGENCY', reinforcementService: 'INTENSIVE_CARE', reinforcementUntil },
+    });
+    const demoActs = [
+      { id: '9a111111-1111-4111-8111-111111111111', service: 'EMERGENCY' as const, actCode: 'TRIAGE', values: { level: '3', complaint: 'Fièvre et céphalées (fictif)', temperature: 38.9, spo2: 97, heartRate: 104 }, computed: null, alertReasons: ['Température élevée (38.9 °C)'], minutesAgo: 95 },
+      { id: '9a111111-1111-4111-8111-111111111112', service: 'INTENSIVE_CARE' as const, actCode: 'FLUID_BALANCE', values: { period: '12', intakeOral: 400, intakeIv: 1500, diuresis: 1200 }, computed: 700, alertReasons: [], minutesAgo: 40 },
+    ];
+    // Recorded gestures are never rewritten (insert only): a re-seed keeps the existing ones.
+    await tx.nursingAct.createMany({
+      skipDuplicates: true,
+      data: demoActs.map((act) => ({ id: act.id, clinicId: CLINIC_ID, service: act.service, actCode: act.actCode, patientId: patientData[1].id, authorId: demoNurse.id, values: act.values, computed: act.computed, alert: act.alertReasons.length > 0, alertReasons: act.alertReasons, performedAt: new Date(Date.now() - act.minutesAgo * 60_000) })),
+    });
+
     // Patient portal: the first fictitious patient signs in as demo.patient.
     await tx.patient.update({ where: { id: patientData[0].id }, data: { portalUserId: accounts.find((account) => account.username === 'demo.patient')!.id } });
     await seedCareUnits(tx);

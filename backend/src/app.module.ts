@@ -16,6 +16,7 @@ import { TerminologyModule } from './terminology/terminology.module';
 import { HrModule } from './hr/hr.module';
 import { NavigationModule } from './navigation/navigation.module';
 import { ReportsModule } from './reports/reports.module';
+import { NursingModule } from './nursing/nursing.module';
 import { ClinicalSafetyModule } from './clinical-safety/clinical-safety.module';
 import { ReferenceModule } from './reference/reference.module';
 import { AuthModule } from './auth/auth.module';
@@ -60,6 +61,7 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     HrModule,
     NavigationModule,
     ReportsModule,
+    NursingModule,
     ClinicalSafetyModule,
     ReferenceModule,
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment('core') }),

@@ -246,7 +246,7 @@ await page('/caissier/historique', 'Historique des paiements', 'Journal des enca
 
 chapter('Parcours patient · 3. Soins infirmiers', 'Prise des constantes et suivi des patients');
 await login('demo.infirmier', 'l’infirmier');
-await page('/nurse', 'Tableau de bord infirmier', 'Patients à prendre en charge et constantes à relever avant la consultation.');
+await page('/nurse', 'Mon service infirmier', 'Bandeau du service d’affectation, onglets des gestes propres au service et compétences.');
 await page('/nurse/patients', 'Patients du service', 'Constantes, soins et transmissions par patient.');
 await page('/nurse/rounds', 'Tournées de soins', 'Planification des soins et des administrations de traitement.');
 await page('/nurse/hospitalized', 'Patients hospitalisés', 'Suivi des patients hospitalisés et administration des traitements.');

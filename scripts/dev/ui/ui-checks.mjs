@@ -4,7 +4,7 @@
 export const ROLE_PAGES = [
   { username: 'demo.reception', role: 'réception', pages: ['/reception', '/reception/admission', '/reception/patients', '/reception/rendez-vous', '/reception/hospitalisations', '/reception/abonnements', '/reception/historique'] },
   { username: 'demo.caisse', role: 'caisse', pages: ['/caissier', '/caissier/facturation', '/caissier/historique'] },
-  { username: 'demo.infirmier', role: 'infirmier', pages: ['/nurse', '/nurse/patients', { route: '/nurse/rounds', shot: true }, '/nurse/hospitalized', { route: '/mon-espace-rh', expect: 'Mon espace RH' }] },
+  { username: 'demo.infirmier', role: 'infirmier', pages: [{ route: '/nurse', expect: 'Urgences', shot: true }, { route: '/nurse?onglet=TRIAGE', expect: 'Tri à l’arrivée', shot: true }, { route: '/nurse?service=INTENSIVE_CARE&onglet=FLUID_BALANCE', expect: 'Bilan hydrique' }, { route: '/nurse?onglet=competences', expect: 'Compétences attendues' }, '/nurse/patients', { route: '/nurse/rounds', shot: true }, '/nurse/hospitalized', { route: '/mon-espace-rh', expect: 'Mon espace RH' }] },
   { username: 'demo.medecin', role: 'médecin', pages: ['/doctor/', '/doctor/patients', '/doctor/consultations', '/doctor/drafts', '/doctor/exams', '/doctor/prescriptions', '/doctor/hospitalizations'] },
   { username: 'demo.labo', role: 'laboratoire', pages: ['/laboratoire', '/laboratoire/activite', '/laboratoire/validations', '/laboratoire/catalogue'] },
   { username: 'demo.radio', role: 'imagerie', pages: ['/radiologie', '/radiologie/file-attente', '/radiologie/rapports', '/radiologie/catalogue'] },
