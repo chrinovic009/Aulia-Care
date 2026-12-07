@@ -37,40 +37,49 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: "autoUpdate",
 
+        // The installed application must work with the Docker development
+        // server too: without this, Vite serves no manifest nor service
+        // worker and an "installed" Aulia Care only reopens the browser.
+        devOptions: {
+          enabled: true,
+          type: "module",
+          navigateFallback: "index.html",
+        },
+
+        includeAssets: ["images/favicon.png", "apple-touch-icon.png", "images/loader/*.gif"],
+
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          // API calls and live updates always go to the server.
+          navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
         },
 
         manifest: {
+          id: "/",
           name: "Aulia Care",
           short_name: "Aulia Care",
+          description: "Aulia Care — gestion hospitalière intelligente et centralisée",
+          lang: "fr",
+          dir: "ltr",
+          categories: ["medical", "health", "business"],
 
-          description: "Plateforme de gestion hospitalière Aulia Care",
+          theme_color: "#0A1D3A",
+          background_color: "#0A1D3A",
 
-          theme_color: "#ffffff",
-          background_color: "#ffffff",
-
+          // Its own window, like a desktop application (never a browser tab).
           display: "standalone",
-          orientation: "portrait",
+          display_override: ["standalone", "minimal-ui"],
+          orientation: "any",
+          launch_handler: { client_mode: "focus-existing" },
 
-          start_url: "/",
+          scope: "/",
+          start_url: "/?source=app",
 
           icons: [
-            {
-              src: "pwa-192x192.png",
-              sizes: "192x192",
-              type: "image/png",
-            },
-            {
-              src: "pwa-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-            },
-            {
-              src: "apple-touch-icon.png",
-              sizes: "180x180",
-              type: "image/png",
-            },
+            { src: "pwa-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: "pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+            { src: "pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+            { src: "apple-touch-icon.png", sizes: "180x180", type: "image/png" },
           ],
         },
       }),
