@@ -34,6 +34,27 @@ permanente et `443` pour le service. Le précédent port HTTP local `8081` ne
 doit pas être utilisé en production. Les cookies Secure, CSRF, la caméra et
 la télésanté s’appuient sur cette URL HTTPS unique.
 
+## Installation rapide sur le PC serveur d’une clinique (Windows)
+
+Pour un pilote sur un PC Windows du réseau local de la clinique, avec Git pour
+Windows et Docker Desktop installés, le projet cloné :
+
+1. Double-cliquer `scripts\production\Installer Aulia Care Clinique.cmd`
+   (nom par défaut `aulia-care.cms.local` ; un autre nom se passe en argument).
+   Le script génère des secrets neufs dans `%USERPROFILE%\.aulia-care\secrets`,
+   une autorité de certification locale (`%USERPROFILE%\.aulia-care\keys\tls-ca`)
+   et le certificat du nom, inscrit le nom dans le fichier hosts, ouvre les ports
+   80/443 du profil privé, construit et démarre `docker-compose.prod.yml`, propose
+   de créer le premier compte plateforme DEV, active le démarrage automatique et
+   prépare `C:\AuliaCare-Postes`.
+2. Copier `C:\AuliaCare-Postes` sur chaque poste et y double-cliquer
+   `Configurer ce poste.cmd` : le poste apprend l’adresse du serveur et fait
+   confiance à son certificat.
+3. Réserver l’adresse IP du serveur dans le routeur, et ranger une copie de
+   `keys\tls-ca` hors du serveur.
+
+Le script peut être relancé : secrets, certificats et données sont conservés.
+
 ## Où sont les secrets
 
 Aucun secret de production n’est conservé dans le dossier du projet. Avant toute commande `docker compose` de production :

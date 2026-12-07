@@ -28,15 +28,29 @@ if (-not (DockerReady)) {
 if (-not (DockerReady)) { Log 'Docker ne répond pas après 10 minutes : abandon.'; exit 1 }
 
 Set-Location $root
-# Toujours le fichier .env du projet : jamais --env-file .env.docker (mot de passe différent).
-$output = docker compose up -d --remove-orphans 2>&1
+# Sur le serveur d'une clinique (installé par « Installer Aulia Care Clinique.cmd »),
+# le mode clinique : HTTPS, secrets hors du projet. Sinon, le mode développement.
+$auliaHome = Join-Path $env:USERPROFILE '.aulia-care'
+$modeFile = Join-Path $auliaHome 'mode-production.txt'
+if (Test-Path $modeFile) {
+  $secrets = Join-Path $auliaHome 'secrets'
+  $env:AULIA_SECRETS_DIR = $secrets
+  $compose = @('compose', '--env-file', (Join-Path $secrets '.env.prod'), '-f', (Join-Path $root 'docker-compose.prod.yml'))
+  $url = "https://$((Get-Content $modeFile | Select-Object -First 1).Trim())"
+} else {
+  # Toujours le fichier .env du projet : jamais --env-file .env.docker (mot de passe différent).
+  $compose = @('compose')
+  $url = 'https://localhost:5173'
+}
+$output = docker @compose up -d --remove-orphans 2>&1
 $output | ForEach-Object { Log "$_" }
 if ($LASTEXITCODE -ne 0) { Log "docker compose a échoué (code $LASTEXITCODE)."; exit $LASTEXITCODE }
 
 # Attendre que l'application réponde, pour le journal.
+$backend = "$(docker @compose ps -q backend 2>$null)".Trim()
 for ($i = 0; $i -lt 60; $i++) {
-  $state = docker inspect -f '{{.State.Health.Status}}' aulia-care-backend 2>$null
+  $state = docker inspect -f '{{.State.Health.Status}}' $backend 2>$null
   if ($state -eq 'healthy') { break }
   Start-Sleep -Seconds 5
 }
-Log "Aulia Care est démarré (backend : $state). Application : https://localhost:5173"
+Log "Aulia Care est démarré (backend : $state). Application : $url"
