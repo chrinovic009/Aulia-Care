@@ -105,7 +105,7 @@ export function PatientsTab({ service, theme, onChoose }: {
   const [search, setSearch] = useState("");
   const [patients, setPatients] = useState<NursingPatient[]>([]);
   const [loading, setLoading] = useState(true);
-  const patientActs = service.acts.filter((act) => act.subject === "patient");
+  const patientActs = service.acts.filter((act) => act.subject === "patient" && !act.flow);
 
   useEffect(() => {
     let alive = true;

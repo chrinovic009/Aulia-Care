@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { createPatientAdmission, findPatientByEmail, findPatientByPhone, searchPatients, fetchServices, fetchPatientsFromDatabase } from "../../api/reception";
 import { admitSubscriptionEmployee, fetchAdmissibleSubscriptionEmployees, fetchSubscriptionCompanies, SubscriptionCompany, SubscriptionEmployee } from "../../api/subscriptions";
 import { showActionFeedback } from "../../components/common/ActionFeedbackProvider";
+import { apiFetch } from "../../config/api";
 
 type ModalStep = null | "success";
 
@@ -108,6 +109,8 @@ const Admission: React.FC = () => {
   
   // Type de consultation choisi (stocke l'id du service de consultation)
   const [consultationType, setConsultationType] = useState<string>("");
+  // Services with nobody on duty are never proposed as a destination.
+  const [serviceStaffing, setServiceStaffing] = useState<Record<string, { available: boolean; reason: string | null; address?: string | null }>>({});
   const [consultationTypes, setConsultationTypes] = useState<Array<{ id: string; label: string; price: number }>>([]);
 
   const [form, setForm] = useState<any>({
@@ -332,6 +335,9 @@ const Admission: React.FC = () => {
     (async () => {
       try {
         const svcs = await fetchServices();
+        apiFetch<Array<{ id: string; available: boolean; reason: string | null; address?: string | null }>>("/staffing/services")
+          .then((rows) => setServiceStaffing(Object.fromEntries(rows.map((row) => [row.id, { available: row.available, reason: row.reason, address: row.address }]))))
+          .catch(() => setServiceStaffing({}));
         const patientServices = (svcs || []).filter((service: any) => !isAdministrativeService(service));
         setServicesList(patientServices);
         if (patientServices.length > 0 && !form.serviceId) {
@@ -766,8 +772,9 @@ const Admission: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
                     <select value={form.serviceId} onChange={(e) => setForm({ ...form, serviceId: e.target.value })} className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                       <option value="">Choisir le service indiqué sur le bon</option>
-                      {paramedicalAdmissionServices.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
+                      {paramedicalAdmissionServices.map((s) => (<option key={s.id} value={s.id} disabled={serviceStaffing[s.id]?.available === false}>{s.name}{serviceStaffing[s.id]?.available === false ? ` — ${serviceStaffing[s.id]?.reason}` : ""}</option>))}
                     </select>
+                    {form.serviceId && serviceStaffing[form.serviceId]?.address ? <p className="sm:col-span-2 lg:col-span-3 text-xs text-slate-600 dark:text-slate-300"><span className="font-semibold">Où envoyer le patient :</span> {serviceStaffing[form.serviceId]?.address}</p> : null}
                     <select value={form.doctor} onChange={(e) => setForm({ ...form, doctor: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                       {orientationResponsables.map((r: any) => (<option key={r.id} value={r.user?.displayName || r.user?.username}>{r.user?.displayName || r.user?.username}</option>))}
                     </select>

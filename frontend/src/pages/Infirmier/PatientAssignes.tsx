@@ -73,6 +73,8 @@ export default function PatientAssignes() {
     username?: string;
     firstName?: string;
     lastName?: string;
+    available?: boolean;
+    availability?: string;
   }>>([]);
   const [servicesCatalog, setServicesCatalog] = useState<Array<{
     id?: string;
@@ -126,7 +128,7 @@ export default function PatientAssignes() {
     loadPatients();
     loadHistory(historyPeriod);
     Promise.all([
-      apiFetch<Array<{ id?: string; primaryRole?: string; displayName?: string; username?: string; firstName?: string; lastName?: string }>>("/users/physicians/available").catch(() => []),
+      apiFetch<Array<{ id?: string; primaryRole?: string; displayName?: string; username?: string; firstName?: string; lastName?: string; available?: boolean; availability?: string }>>("/staffing/physicians").catch(() => []),
       fetchServices().catch(() => []),
     ]).then(([users, services]) => {
       setPhysicians(users || []);
@@ -315,6 +317,7 @@ export default function PatientAssignes() {
 
   const sortedPhysicians = useMemo(() => {
     return [...physicians].sort((a, b) => {
+      if (Boolean(a.available) !== Boolean(b.available)) return a.available ? -1 : 1;
       const aInService = servicePhysicianIds.has(a.id) ? 0 : 1;
       const bInService = servicePhysicianIds.has(b.id) ? 0 : 1;
       if (aInService !== bInService) return aInService - bInService;
@@ -657,9 +660,10 @@ export default function PatientAssignes() {
                     <option value="" disabled>Aucun médecin actif disponible dans votre établissement</option>
                   )}
                   {sortedPhysicians.map((doctor) => (
-                    <option key={doctor.id} value={doctor.id}>
+                    <option key={doctor.id} value={doctor.id} disabled={!doctor.available}>
                       {doctor.displayName || `${doctor.firstName || ""} ${doctor.lastName || ""}`.trim() || doctor.username}
                       {servicePhysicianIds.has(doctor.id) ? " - service du patient" : ""}
+                      {doctor.available ? "" : ` — indisponible : ${doctor.availability || "hors poste"}`}
                     </option>
                   ))}
                 </select>

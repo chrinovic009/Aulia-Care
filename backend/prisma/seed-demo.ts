@@ -98,10 +98,10 @@ const departmentData = [
 ] as const;
 
 const serviceData = [
-  { id: '41111111-1111-4111-8111-111111111111', name: 'Consultation générale DEMO', category: ServiceCategory.CONSULTATION, isParamedical: false },
-  { id: '41111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', category: ServiceCategory.LABORATORY, isParamedical: true },
-  { id: '41111111-1111-4111-8111-111111111113', name: 'Imagerie DEMO', category: ServiceCategory.IMAGING, isParamedical: true },
-  { id: '41111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', category: ServiceCategory.PHARMACY, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111111', name: 'Consultation générale DEMO', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', location: 'à droite de l’accueil', category: ServiceCategory.CONSULTATION, isParamedical: false },
+  { id: '41111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', location: 'après la caisse', category: ServiceCategory.LABORATORY, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111113', name: 'Imagerie DEMO', building: 'B', floor: 'Niveau 1', wing: 'Aile ouest', location: 'escalier B', category: ServiceCategory.IMAGING, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', location: 'guichet vitré', category: ServiceCategory.PHARMACY, isParamedical: true },
 ] as const;
 
 const patientData = [
@@ -118,10 +118,10 @@ const patientData = [
 // public fictitious dataset.  Keeping the fixtures explicit makes a second
 // seed idempotent and lets the guard reject an already populated database.
 const serviceUnitData = [
-  { id: '61111111-1111-4111-8111-111111111111', name: 'Consultations DEMO', departmentId: departmentData[1].id, category: ServiceCategory.CONSULTATION },
-  { id: '61111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', departmentId: departmentData[2].id, category: ServiceCategory.LABORATORY },
-  { id: '61111111-1111-4111-8111-111111111113', name: 'Radiologie DEMO', departmentId: departmentData[3].id, category: ServiceCategory.IMAGING },
-  { id: '61111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', departmentId: departmentData[4].id, category: ServiceCategory.PHARMACY },
+  { id: '61111111-1111-4111-8111-111111111111', name: 'Consultations DEMO', departmentId: departmentData[1].id, building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', category: ServiceCategory.CONSULTATION },
+  { id: '61111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', departmentId: departmentData[2].id, building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', category: ServiceCategory.LABORATORY },
+  { id: '61111111-1111-4111-8111-111111111113', name: 'Radiologie DEMO', departmentId: departmentData[3].id, building: 'B', floor: 'Niveau 1', wing: 'Aile ouest', category: ServiceCategory.IMAGING },
+  { id: '61111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', departmentId: departmentData[4].id, building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', category: ServiceCategory.PHARMACY },
 ] as const;
 
 const fixtureIds = {
@@ -520,7 +520,7 @@ async function main() {
     for (const service of serviceData) {
       await tx.service.upsert({
         where: { id: service.id },
-        update: { name: service.name, category: service.category, isParamedical: service.isParamedical, clinicId: CLINIC_ID, active: true },
+        update: { name: service.name, category: service.category, isParamedical: service.isParamedical, building: service.building, floor: service.floor, wing: service.wing, location: service.location, clinicId: CLINIC_ID, active: true },
         create: { ...service, clinicId: CLINIC_ID, active: true, sourceNode: DEMO_SOURCE_NODE },
       });
     }
@@ -529,7 +529,7 @@ async function main() {
       for (const unit of serviceUnitData) {
         await tx.serviceUnit.upsert({
           where: { id: unit.id },
-          update: { name: unit.name, departmentId: unit.departmentId, clinicId: CLINIC_ID, category: unit.category, active: true },
+          update: { name: unit.name, departmentId: unit.departmentId, clinicId: CLINIC_ID, category: unit.category, building: unit.building, floor: unit.floor, wing: unit.wing, active: true },
           create: { ...unit, clinicId: CLINIC_ID, active: true, sourceNode: DEMO_SOURCE_NODE },
         });
       }
@@ -777,22 +777,60 @@ async function main() {
       create: { id: '8a111111-1111-4111-8111-111111111111', patientId: patientData[1].id, clinicId: CLINIC_ID, serviceUnitId: serviceUnitData[0].id, physicianId: accounts[6].id, nurseInChargeId: accounts[5].id, status: 'ADMITTED', admissionReason: 'Observation fictive de démonstration', sourceNode: DEMO_SOURCE_NODE },
     });
 
-    // Nursing service of the demo nurse: emergency, with a reinforcement in intensive care.
+    // Nursing service of the demo nurse: emergency, with a reinforcement at the maternity.
     const demoNurse = accounts.find((account) => account.username === 'demo.infirmier')!;
     const reinforcementUntil = new Date(Date.now() + 60 * 86_400_000);
     await tx.nurseAssignment.upsert({
       where: { userId: demoNurse.id },
-      update: { clinicId: CLINIC_ID, primaryService: 'EMERGENCY', reinforcementService: 'INTENSIVE_CARE', reinforcementUntil, supervisedService: null },
-      create: { clinicId: CLINIC_ID, userId: demoNurse.id, primaryService: 'EMERGENCY', reinforcementService: 'INTENSIVE_CARE', reinforcementUntil },
+      update: { clinicId: CLINIC_ID, primaryService: 'EMERGENCY', reinforcementService: 'MATERNITY', reinforcementUntil, supervisedService: null },
+      create: { clinicId: CLINIC_ID, userId: demoNurse.id, primaryService: 'EMERGENCY', reinforcementService: 'MATERNITY', reinforcementUntil },
     });
     const demoActs = [
       { id: '9a111111-1111-4111-8111-111111111111', service: 'EMERGENCY' as const, actCode: 'TRIAGE', values: { level: '3', complaint: 'Fièvre et céphalées (fictif)', temperature: 38.9, spo2: 97, heartRate: 104 }, computed: null, alertReasons: ['Température élevée (38.9 °C)'], minutesAgo: 95 },
-      { id: '9a111111-1111-4111-8111-111111111112', service: 'INTENSIVE_CARE' as const, actCode: 'FLUID_BALANCE', values: { period: '12', intakeOral: 400, intakeIv: 1500, diuresis: 1200 }, computed: 700, alertReasons: [], minutesAgo: 40 },
+      { id: '9a111111-1111-4111-8111-111111111112', service: 'EMERGENCY' as const, actCode: 'GLASGOW', values: { eyes: '4', verbal: '5', motor: '6' }, computed: 15, alertReasons: [], minutesAgo: 40 },
     ];
     // Recorded gestures are never rewritten (insert only): a re-seed keeps the existing ones.
     await tx.nursingAct.createMany({
       skipDuplicates: true,
       data: demoActs.map((act) => ({ id: act.id, clinicId: CLINIC_ID, service: act.service, actCode: act.actCode, patientId: patientData[1].id, authorId: demoNurse.id, values: act.values, computed: act.computed, alert: act.alertReasons.length > 0, alertReasons: act.alertReasons, performedAt: new Date(Date.now() - act.minutesAgo * 60_000) })),
+    });
+
+    // Rooms of the demo establishment, each with its use and its precise address.
+    const demoRooms = [
+      { id: '9b111111-1111-4111-8111-111111111111', kind: 'RECEPTION' as const, number: 'DEMO-A001', name: 'Accueil et réception', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111112', kind: 'WAITING_ROOM' as const, number: 'DEMO-A002', name: 'Salle d’attente principale', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111113', kind: 'CASHIER' as const, number: 'DEMO-A003', name: 'Caisse', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111114', kind: 'CONSULTATION' as const, number: 'DEMO-A101', name: 'Cabinet de consultation 1', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111115', kind: 'NURSING_STATION' as const, number: 'DEMO-A102', name: 'Infirmerie — tri et constantes', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111116', kind: 'NURSING_STATION' as const, number: 'DEMO-C101', name: 'Infirmerie de la maternité (CPN)', building: 'C', floor: 'Niveau 1', wing: 'Maternité', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111117', kind: 'HOSPITALIZATION' as const, number: 'DEMO-C201', name: 'Chambre 201', building: 'C', floor: 'Niveau 2', wing: 'Aile nord', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111118', kind: 'PARAMEDICAL' as const, number: 'DEMO-B001', name: 'Salle de prélèvements', building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', unit: 1, paramedicalServiceId: serviceData[1].id },
+      { id: '9b111111-1111-4111-8111-111111111119', kind: 'ADMINISTRATIVE_OFFICE' as const, number: 'DEMO-A201', name: 'Bureau de l’administration', building: 'A', floor: 'Niveau 2', wing: 'Aile est', unit: 0 },
+    ];
+    if (profile === 'FULL') {
+      for (const room of demoRooms) {
+        const data = { kind: room.kind, number: room.number, name: room.name, building: room.building, floor: room.floor, wing: room.wing, serviceUnitId: serviceUnitData[room.unit].id, paramedicalServiceId: room.paramedicalServiceId ?? null };
+        await tx.room.upsert({ where: { id: room.id }, update: data, create: { id: room.id, ...data, sourceNode: DEMO_SOURCE_NODE } });
+      }
+      for (const code of ['A', 'B']) {
+        await tx.bed.upsert({ where: { id: `9c111111-1111-4111-8111-11111111111${code === 'A' ? 1 : 2}` }, update: { roomId: demoRooms[6].id, code: `201-${code}` }, create: { id: `9c111111-1111-4111-8111-11111111111${code === 'A' ? 1 : 2}`, roomId: demoRooms[6].id, code: `201-${code}` } });
+      }
+    }
+
+    // A pregnant woman followed at the maternity (CPN recentrée): her visit waits for the maternity nurses.
+    const antenatalLmp = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) - 26 * 7 * 86_400_000);
+    await tx.antenatalCare.upsert({
+      where: { id: '9d111111-1111-4111-8111-111111111111' },
+      update: {},
+      create: {
+        id: '9d111111-1111-4111-8111-111111111111', clinicId: CLINIC_ID, patientId: patientData[0].id, lastMenstrualPeriod: antenatalLmp,
+        expectedDeliveryDate: new Date(antenatalLmp.getTime() + 280 * 86_400_000), gravida: 2, parity: 1, registeredById: accounts[4].id,
+        visits: { create: [
+          { clinicId: CLINIC_ID, number: 1, windowStart: new Date(Date.now() - 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 29 * 7 * 86_400_000 - 1), status: 'WAITING', arrivedAt: new Date(Date.now() - 20 * 60_000), arrivalRecordedById: accounts[4].id },
+          { clinicId: CLINIC_ID, number: 2, windowStart: new Date(antenatalLmp.getTime() + 30 * 7 * 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 35 * 7 * 86_400_000 - 1) },
+          { clinicId: CLINIC_ID, number: 3, windowStart: new Date(antenatalLmp.getTime() + 36 * 7 * 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 41 * 7 * 86_400_000 - 1) },
+        ] },
+      },
     });
 
     // Patient portal: the first fictitious patient signs in as demo.patient.

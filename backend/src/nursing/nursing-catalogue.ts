@@ -10,7 +10,7 @@
 export type NursingFamilyCode = 'HOSPITALIZATION' | 'CRITICAL_CARE' | 'TECHNICAL' | 'OUTPATIENT_CARE' | 'MANAGEMENT';
 
 export type NursingServiceCode =
-  | 'INTERNAL_MEDICINE' | 'SURGICAL_WARD' | 'PEDIATRICS' | 'NEONATOLOGY' | 'GYNECOLOGY'
+  | 'INTERNAL_MEDICINE' | 'SURGICAL_WARD' | 'PEDIATRICS' | 'NEONATOLOGY' | 'GYNECOLOGY' | 'MATERNITY'
   | 'EMERGENCY' | 'INTENSIVE_CARE' | 'OPERATING_ROOM' | 'RECOVERY_ROOM'
   | 'DIALYSIS' | 'ONCOLOGY' | 'PSYCHIATRY'
   | 'OUTPATIENT' | 'PUBLIC_HEALTH' | 'INFECTION_CONTROL'
@@ -51,6 +51,8 @@ export type ActDefinition = {
   subject: ActSubject;
   fields: ActField[];
   compute?: ActCompute;
+  /** Recorded through a dedicated pathway (e.g. the antenatal visit opened by the reception), never directly. */
+  flow?: 'antenatal';
 };
 
 export type NursingServiceDefinition = {
@@ -136,7 +138,7 @@ const competencyAct: ActDefinition = {
   ],
 };
 
-/* ----- The 17 services --------------------------------------------------- */
+/* ----- The 18 services --------------------------------------------------- */
 export const NURSING_SERVICES: NursingServiceDefinition[] = [
   {
     code: 'INTERNAL_MEDICINE', family: 'HOSPITALIZATION', label: 'Médecine interne', icon: 'Stethoscope',
@@ -304,6 +306,64 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
         fields: [
           { key: 'topics', label: 'Sujets abordés', type: 'checklist', items: [opt('hygiene', 'Hygiène'), opt('warning', 'Signes d’alerte'), opt('contraception', 'Contraception'), opt('treatment', 'Traitement de sortie'), opt('followUp', 'Rendez-vous de suivi')] },
           { key: 'understood', label: 'Messages compris', type: 'boolean', alertWhen: false },
+          notes(),
+        ],
+      },
+    ],
+  },
+  {
+    code: 'MATERNITY', family: 'HOSPITALIZATION', label: 'Maternité', icon: 'HeartHandshake',
+    description: 'Consultations prénatales (CPN recentrée), surveillance du travail et suites de couches.',
+    competencies: ['Consultation prénatale recentrée et calendrier des visites', 'Recherche des signes de danger à chaque visite', 'Prévention : TPI, Td, fer et acide folique, MILDA', 'Surveillance du travail et du partogramme', 'Suites de couches et allaitement', 'Référence rapide vers le médecin ou la sage-femme'],
+    acts: [
+      {
+        code: 'CPN_VISIT', label: 'Consultations prénatales', icon: 'HeartHandshake', subject: 'patient', flow: 'antenatal',
+        description: 'Visite CPN ouverte par la réception : mesures, signes de danger recherchés un par un, soins préventifs.',
+        fields: [
+          { ...systolic, required: true, alertAbove: 139 },
+          { ...diastolic, required: true, alertAbove: 89 },
+          { ...weightKg, required: true },
+          temperature,
+          { key: 'fundalHeight', label: 'Hauteur utérine', type: 'number', unit: 'cm', min: 5, max: 45 },
+          { key: 'fetalHeart', label: 'Bruits du cœur fœtal', type: 'number', unit: 'bpm', min: 60, max: 220, alertBelow: 110, alertAbove: 160 },
+          { key: 'fetalMovements', label: 'Mouvements du bébé', type: 'select', options: [opt('NOT_YET', 'Pas encore perçus'), opt('PRESENT', 'Présents'), opt('REDUCED', 'Diminués', true), opt('ABSENT', 'Absents', true)] },
+          { key: 'presentation', label: 'Présentation', type: 'select', options: [opt('UNKNOWN', 'Non déterminée'), opt('CEPHALIC', 'Céphalique'), opt('BREECH', 'Siège', true), opt('TRANSVERSE', 'Transverse', true)] },
+          { key: 'urineProtein', label: 'Albumine urinaire', type: 'select', options: [opt('NEG', 'Négative'), opt('TRACE', 'Traces'), opt('PLUS1', '+', true), opt('PLUS2', '++ ou plus', true)] },
+          { key: 'dangerBleeding', label: 'Saignement vaginal', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerHeadache', label: 'Maux de tête sévères ou vision trouble', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerConvulsions', label: 'Convulsions ou perte de connaissance', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerFever', label: 'Fièvre', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerAbdominalPain', label: 'Douleurs abdominales sévères', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerBreathing', label: 'Difficulté à respirer', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerFluidLoss', label: 'Perte de liquide (poche des eaux)', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerSwelling', label: 'Gonflement du visage ou des mains', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerMovements', label: 'Le bébé bouge moins ou plus du tout', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerEarlyContractions', label: 'Contractions avant 37 semaines', type: 'boolean', required: true, alertWhen: true },
+          { key: 'dangerVomiting', label: 'Vomissements importants', type: 'boolean', required: true, alertWhen: true },
+          { key: 'care', label: 'Soins et conseils donnés', type: 'checklist', items: [opt('ironFolate', 'Fer et acide folique'), opt('sp', 'TPI — sulfadoxine-pyriméthamine'), opt('td', 'Vaccin Td (VAT)'), opt('milda', 'Moustiquaire imprégnée (MILDA)'), opt('deworming', 'Déparasitage (mébendazole)'), opt('tests', 'Examens : VIH, syphilis, hémoglobine, groupe sanguin'), opt('dangerSigns', 'Signes de danger expliqués'), opt('birthPlan', 'Plan d’accouchement discuté'), opt('breastfeeding', 'Allaitement et planification familiale')] },
+          notes(),
+        ],
+      },
+      {
+        code: 'LABOR_WATCH', label: 'Surveillance du travail', icon: 'Timer', subject: 'patient',
+        description: 'Partogramme : dilatation, contractions, cœur du bébé, état de la mère.',
+        fields: [
+          { key: 'dilatation', label: 'Dilatation du col', type: 'number', unit: 'cm', min: 0, max: 10, required: true },
+          { key: 'contractions', label: 'Contractions en 10 minutes', type: 'number', min: 0, max: 8 },
+          { key: 'fetalHeart', label: 'Bruits du cœur fœtal', type: 'number', unit: 'bpm', min: 60, max: 220, required: true, alertBelow: 110, alertAbove: 160 },
+          { key: 'membranes', label: 'Poche des eaux', type: 'select', options: [opt('INTACT', 'Intacte'), opt('CLEAR', 'Rompue, liquide clair'), opt('MECONIUM', 'Rompue, liquide teinté (méconium)', true), opt('BLOODY', 'Rompue, liquide sanglant', true)] },
+          { ...systolic, alertAbove: 139 }, heartRate, temperature,
+          notes(),
+        ],
+      },
+      {
+        code: 'POSTPARTUM', label: 'Suites de couches', icon: 'HandHeart', subject: 'patient',
+        description: 'Surveillance de la mère après l’accouchement : saignement, globe utérin, tension.',
+        fields: [
+          { key: 'uterus', label: 'Globe utérin', type: 'select', required: true, options: [opt('FIRM', 'Bien formé'), opt('SOFT', 'Mou', true)] },
+          { key: 'bleeding', label: 'Saignement', type: 'select', required: true, options: [opt('NORMAL', 'Normal'), opt('HEAVY', 'Abondant', true)] },
+          { ...systolic, alertAbove: 139 }, heartRate, temperature,
+          { key: 'breastfeeding', label: 'Allaitement débuté', type: 'boolean' },
           notes(),
         ],
       },
@@ -596,8 +656,8 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
   },
   {
     code: 'PUBLIC_HEALTH', family: 'OUTPATIENT_CARE', label: 'Vaccination et santé publique', icon: 'ShieldPlus',
-    description: 'PEV, consultations prénatales (CPN) et préscolaires (CPS).',
-    competencies: ['Calendrier vaccinal (PEV)', 'Chaîne du froid', 'Surveillance des MAPI', 'Consultation prénatale', 'Suivi de la croissance de l’enfant'],
+    description: 'PEV, planification familiale et consultations préscolaires (CPS).',
+    competencies: ['Calendrier vaccinal (PEV)', 'Chaîne du froid', 'Surveillance des MAPI', 'Planification familiale', 'Suivi de la croissance de l’enfant'],
     acts: [
       {
         code: 'VACCINATION', label: 'Vaccination', icon: 'Syringe', subject: 'patient',
@@ -612,16 +672,11 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
         ],
       },
       {
-        code: 'ANTENATAL', label: 'Consultation prénatale', icon: 'HeartHandshake', subject: 'patient',
-        description: 'CPN : tension, poids, hauteur utérine, bruits du cœur fœtal.',
+        code: 'FAMILY_PLANNING', label: 'Planification familiale', icon: 'HeartHandshake', subject: 'patient',
+        description: 'Méthode choisie et prochain rendez-vous (les CPN se font à la maternité).',
         fields: [
-          { key: 'visit', label: 'Visite', type: 'select', required: true, options: [opt('CPN1', 'CPN 1'), opt('CPN2', 'CPN 2'), opt('CPN3', 'CPN 3'), opt('CPN4', 'CPN 4 et plus')] },
-          { key: 'gestationalAge', label: 'Âge de la grossesse', type: 'number', unit: 'semaines', min: 4, max: 44 },
-          { ...systolic, alertAbove: 139 }, weightKg,
-          { key: 'fundalHeight', label: 'Hauteur utérine', type: 'number', unit: 'cm', min: 5, max: 45 },
-          { key: 'fetalHeart', label: 'Bruits du cœur fœtal', type: 'number', unit: 'bpm', min: 60, max: 220, alertBelow: 110, alertAbove: 160 },
-          { key: 'ironFolate', label: 'Fer et acide folique donnés', type: 'boolean' },
-          { key: 'iptp', label: 'TPI (SP)', type: 'select', options: [opt('NONE', 'Non donné'), opt('SP1', 'SP 1'), opt('SP2', 'SP 2'), opt('SP3', 'SP 3 et plus')] },
+          { key: 'method', label: 'Méthode', type: 'select', required: true, options: [opt('PILL', 'Pilule'), opt('INJECTABLE', 'Injectable'), opt('IMPLANT', 'Implant'), opt('IUD', 'Stérilet (DIU)'), opt('CONDOM', 'Préservatif'), opt('NATURAL', 'Méthode naturelle'), opt('NONE', 'Conseil sans méthode')] },
+          { key: 'nextVisit', label: 'Prochain rendez-vous', type: 'date' },
           notes(),
         ],
       },
@@ -785,6 +840,7 @@ export function validateAct(act: ActDefinition, input: unknown): ActValidation {
           break;
         }
         values[field.key] = checked;
+        for (const item of field.items) if (item.alert && checked.includes(item.value)) alerts.push(`${field.label} : ${item.label}`);
         break;
       }
       case 'boolean': {

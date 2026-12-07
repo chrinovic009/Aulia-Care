@@ -284,7 +284,7 @@ export class NursingService {
   }
 
   /** Records a gesture: the service must be one of the nurse's active services. */
-  async record(input: ActInput, actorInput?: AuthenticatedActor) {
+  async record(input: ActInput, actorInput?: AuthenticatedActor, options: { pathway?: 'antenatal' } = {}) {
     const actor = await this.clinicContext.requireOperationalActor(actorInput);
     if (!this.hasRole(actor, [RoleSlug.NURSE])) throw new ForbiddenException('Seuls les infirmiers enregistrent des gestes infirmiers.');
 
@@ -292,6 +292,9 @@ export class NursingService {
     if (!service) throw new BadRequestException('Service obligatoire.');
     const act = findAct(service, String(input.actCode ?? ''));
     if (!act) throw new BadRequestException('Ce geste n’existe pas dans ce service.');
+    if (act.flow === 'antenatal' && !options.pathway) {
+      throw new BadRequestException('La consultation prénatale s’enregistre depuis la file CPN : la réception ouvre la visite, l’infirmier de la maternité la réalise.');
+    }
 
     const now = new Date();
     const active = activeServices(await this.assignmentOf(actor.id), now);

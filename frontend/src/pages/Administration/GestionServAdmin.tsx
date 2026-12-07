@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, Pencil, Stethoscope, Trash2, UsersRound } from "lucide-react";
 import { apiFetch } from "../../config/api";
 import { Modal } from "../../components/ui/modal";
+import { AddressFields, AddressLine } from "../../components/common/PlaceAddress";
+import { hasAddress, type PlaceAddress } from "../../components/common/placeAddressFormat";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatMoney } from "./adminUi";
 
-type ServiceRecord = {
+type ServiceRecord = PlaceAddress & {
   id: string;
   name: string;
   description?: string | null;
@@ -36,7 +38,7 @@ export default function GestionServAdmin() {
   const [isLoading, setIsLoading] = useState(true);
   const [editingService, setEditingService] = useState<ServiceRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServiceRecord | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", active: true, isParamedical: false });
+  const [form, setForm] = useState({ name: "", description: "", active: true, isParamedical: false, building: "", floor: "", wing: "", location: "" });
 
   const load = async () => {
     setIsLoading(true);
@@ -91,12 +93,16 @@ export default function GestionServAdmin() {
       description: service.description || "",
       active: service.active !== false,
       isParamedical: Boolean(service.isParamedical),
+      building: service.building || "",
+      floor: service.floor || "",
+      wing: service.wing || "",
+      location: service.location || "",
     });
   };
 
   const closeEditModal = () => {
     setEditingService(null);
-    setForm({ name: "", description: "", active: true, isParamedical: false });
+    setForm({ name: "", description: "", active: true, isParamedical: false, building: "", floor: "", wing: "", location: "" });
   };
 
   const saveService = async () => {
@@ -108,6 +114,10 @@ export default function GestionServAdmin() {
         description: form.description.trim(),
         active: form.active,
         isParamedical: form.isParamedical,
+        building: form.building.trim(),
+        floor: form.floor.trim(),
+        wing: form.wing.trim(),
+        location: form.location.trim(),
       }),
     });
     closeEditModal();
@@ -139,7 +149,7 @@ export default function GestionServAdmin() {
             headers={["Service", "Responsable", "Equipe", "Tarif actif", "Statut"]}
             empty={isLoading ? "Chargement des services..." : "Aucun service enregistre."}
             rows={services.map((service) => [
-              <div key="service"><p className="font-semibold text-slate-900 dark:text-white">{service.name} {service.isParamedical ? <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Paramédical</span> : null}</p><p className="text-xs text-slate-500">{service.description || "-"}</p></div>,
+              <div key="service"><p className="font-semibold text-slate-900 dark:text-white">{service.name} {service.isParamedical ? <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Paramédical</span> : null}</p><p className="text-xs text-slate-500">{service.description || "-"}</p><div className="mt-1"><AddressLine address={service} /></div></div>,
               service.responsables?.map((item) => userName(item.user)).filter(Boolean).join(", ") || "-",
               service.staff?.map((item) => userName(item.user)).filter(Boolean).slice(0, 3).join(", ") || `${service.staff?.length || 0} membre(s)`,
               service.tarifs?.[0]?.prix ? formatMoney(service.tarifs[0].prix) : "-",
@@ -193,6 +203,7 @@ export default function GestionServAdmin() {
               <label className="mb-1 block text-sm font-medium text-slate-700">Description</label>
               <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={4} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
             </div>
+            <AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, building: next.building ?? "", floor: next.floor ?? "", wing: next.wing ?? "", location: next.location ?? "" }))} />
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={form.isParamedical} onChange={(event) => setForm((current) => ({ ...current, isParamedical: event.target.checked }))} /> Paramédical</label>
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} /> Actif</label>
@@ -200,7 +211,7 @@ export default function GestionServAdmin() {
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <button onClick={closeEditModal} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Annuler</button>
-            <button onClick={saveService} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Enregistrer</button>
+            <button onClick={saveService} disabled={!hasAddress(form)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Enregistrer</button>
           </div>
         </div>
       </Modal>

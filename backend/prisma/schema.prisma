@@ -56,6 +56,9 @@ model RolePermission {
 
 model User {
   id                               String                           @id @default(uuid())
+  antenatalCaresRegistered         AntenatalCare[]                  @relation("AntenatalCareRegisteredBy")
+  antenatalArrivalsRecorded        AntenatalVisit[]                 @relation("AntenatalVisitArrivalBy")
+  antenatalVisitsDone              AntenatalVisit[]                 @relation("AntenatalVisitNurse")
   nurseAssignment                  NurseAssignment?                 @relation("NurseAssignmentUser")
   nursingActsAuthored              NursingAct[]                     @relation("NursingActAuthor")
   nursingActsAbout                 NursingAct[]                     @relation("NursingActSubject")
@@ -254,6 +257,9 @@ model Department {
 
 model ServiceUnit {
   id                   String            @id @default(uuid())
+  building             String?
+  floor                String?
+  wing                 String?
   name                 String
   departmentId         String
   clinicId             String?
@@ -283,6 +289,12 @@ model ServiceUnit {
 /// Central services catalog (e.g. Cardiologie, Radiologie)
 model Service {
   id                  String               @id @default(uuid())
+  /// Precise address where the patient is sent: building and floor are required.
+  building            String?
+  floor               String?
+  wing                String?
+  location            String?
+  paramedicalRooms    Room[]               @relation("RoomParamedicalService")
   name                String
   description         String?
   active              Boolean              @default(true)
@@ -389,6 +401,7 @@ model ServiceResponsable {
 model Patient {
   consultationReferrals ConsultationReferral[]
   id                     String                     @id @default(uuid())
+  antenatalCares                   AntenatalCare[]
   nursingActs                      NursingAct[]
   firstName              String
   lastName               String
@@ -765,6 +778,15 @@ model ConnectedCareConsent {
 
 model Room {
   id               String                @id @default(uuid())
+  /// What the room is used for: decides what it may hold (beds only in a hospitalization room).
+  kind                 RoomKind              @default(HOSPITALIZATION)
+  /// Precise address inside the establishment: building and floor are required.
+  building             String?
+  floor                String?
+  wing                 String?
+  /// For a paramedical room: the paramedical service working there (laboratory, imaging, physiotherapy…).
+  paramedicalServiceId String?
+  paramedicalService   Service?              @relation("RoomParamedicalService", fields: [paramedicalServiceId], references: [id], onDelete: SetNull)
   number           String                @unique
   /// Human-facing designation used for patient orientation announcements.
   name             String?
@@ -2129,6 +2151,8 @@ model Clinic {
   dailyReports                  DailyReport[]
   replacementRequests           ReplacementRequest[]
   id                            String                         @id @default(uuid())
+  antenatalCares                   AntenatalCare[]
+  antenatalVisits                  AntenatalVisit[]
   nurseAssignments                 NurseAssignment[]
   nursingActs                      NursingAct[]
   name                          String
@@ -4985,6 +5009,7 @@ enum NursingServiceCode {
   PEDIATRICS
   NEONATOLOGY
   GYNECOLOGY
+  MATERNITY
   EMERGENCY
   INTENSIVE_CARE
   OPERATING_ROOM
@@ -5024,6 +5049,7 @@ model NurseAssignment {
 /// defined by the nursing catalogue (validated values, computed score, alerts).
 model NursingAct {
   id            String             @id @default(uuid())
+  antenatalVisit AntenatalVisit?
   clinicId      String
   service       NursingServiceCode
   actCode       String
@@ -5045,4 +5071,85 @@ model NursingAct {
   @@index([clinicId, service, performedAt])
   @@index([clinicId, patientId, performedAt])
   @@index([clinicId, authorId, performedAt])
+}
+
+/// What a room of the establishment is used for.
+enum RoomKind {
+  HOSPITALIZATION
+  CONSULTATION
+  NURSING_STATION
+  PARAMEDICAL
+  WAITING_ROOM
+  RECEPTION
+  CASHIER
+  ADMINISTRATIVE_OFFICE
+}
+
+enum AntenatalCareStatus {
+  ACTIVE
+  DELIVERED
+  CLOSED
+}
+
+enum AntenatalVisitStatus {
+  PLANNED
+  WAITING
+  DONE
+}
+
+/// Antenatal follow-up of a pregnancy (CPN recentrée), opened at the reception
+/// for a woman and carried out by the maternity nurses.
+model AntenatalCare {
+  id                  String              @id @default(uuid())
+  clinicId            String
+  patientId           String
+  status              AntenatalCareStatus @default(ACTIVE)
+  lastMenstrualPeriod DateTime
+  expectedDeliveryDate DateTime
+  gravida             Int?
+  parity              Int?
+  registeredById      String
+  closedAt            DateTime?
+  closedReason        String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  clinic       Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient      Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  registeredBy User             @relation("AntenatalCareRegisteredBy", fields: [registeredById], references: [id], onDelete: Restrict)
+  visits       AntenatalVisit[]
+
+  @@index([clinicId, status])
+  @@index([patientId])
+}
+
+/// One antenatal contact of the calendar: planned window, arrival registered
+/// by the reception, then carried out by a maternity nurse.
+model AntenatalVisit {
+  id                  String               @id @default(uuid())
+  clinicId            String
+  careId              String
+  number              Int
+  windowStart         DateTime
+  windowEnd           DateTime
+  status              AntenatalVisitStatus @default(PLANNED)
+  arrivedAt           DateTime?
+  arrivalRecordedById String?
+  nurseId             String?
+  completedAt         DateTime?
+  gestationalWeeks    Int?
+  nursingActId        String?              @unique
+  dangerSigns         String[]             @default([])
+  referred            Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  clinic            Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  care              AntenatalCare @relation(fields: [careId], references: [id], onDelete: Restrict)
+  arrivalRecordedBy User?         @relation("AntenatalVisitArrivalBy", fields: [arrivalRecordedById], references: [id], onDelete: Restrict)
+  nurse             User?         @relation("AntenatalVisitNurse", fields: [nurseId], references: [id], onDelete: Restrict)
+  nursingAct        NursingAct?   @relation(fields: [nursingActId], references: [id], onDelete: Restrict)
+
+  @@unique([careId, number])
+  @@index([clinicId, status])
 }

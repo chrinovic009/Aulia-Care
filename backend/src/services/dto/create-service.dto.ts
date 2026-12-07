@@ -1,5 +1,5 @@
 import { ServiceCategory } from '@prisma/client';
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateServiceDto {
   @IsNotEmpty()
@@ -23,4 +23,10 @@ export class CreateServiceDto {
   @IsOptional()
   @IsEnum(ServiceCategory)
   category?: ServiceCategory;
+
+  /** Precise address where patients are sent (building and floor required). */
+  @IsOptional() @IsString() @MaxLength(80) building?: string;
+  @IsOptional() @IsString() @MaxLength(40) floor?: string;
+  @IsOptional() @IsString() @MaxLength(80) wing?: string;
+  @IsOptional() @IsString() @MaxLength(240) location?: string;
 }

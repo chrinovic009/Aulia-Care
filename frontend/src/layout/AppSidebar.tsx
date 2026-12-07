@@ -124,6 +124,11 @@ const receptionNavItems: NavItem[] = [
     path: "/reception/admission",
   },
   {
+    icon: <PlusIcon />,
+    name: "Consultations prénatales",
+    path: "/reception/cpn",
+  },
+  {
     icon: <CalenderIcon />,
     name: "Rendez-vous",
     path: "/reception/rendez-vous",

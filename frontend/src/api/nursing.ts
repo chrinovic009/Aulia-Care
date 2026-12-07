@@ -5,7 +5,7 @@ import { apiFetch } from "../config/api";
 
 export type NursingFamilyCode = "HOSPITALIZATION" | "CRITICAL_CARE" | "TECHNICAL" | "OUTPATIENT_CARE" | "MANAGEMENT";
 export type NursingServiceCode =
-  | "INTERNAL_MEDICINE" | "SURGICAL_WARD" | "PEDIATRICS" | "NEONATOLOGY" | "GYNECOLOGY"
+  | "INTERNAL_MEDICINE" | "SURGICAL_WARD" | "PEDIATRICS" | "NEONATOLOGY" | "GYNECOLOGY" | "MATERNITY"
   | "EMERGENCY" | "INTENSIVE_CARE" | "OPERATING_ROOM" | "RECOVERY_ROOM"
   | "DIALYSIS" | "ONCOLOGY" | "PSYCHIATRY"
   | "OUTPATIENT" | "PUBLIC_HEALTH" | "INFECTION_CONTROL"
@@ -41,6 +41,8 @@ export type ActDefinition = {
   subject: "patient" | "unit" | "staff";
   fields: ActField[];
   compute?: ActCompute;
+  /** Recorded through its own pathway (the CPN opened by the reception). */
+  flow?: "antenatal";
 };
 
 export type NursingServiceDefinition = {

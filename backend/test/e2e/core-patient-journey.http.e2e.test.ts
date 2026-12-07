@@ -15,6 +15,7 @@ import {
   RoleSlug,
   ServiceCategory,
 } from '@prisma/client';
+import { putOnDuty, releaseDuty } from './on-duty';
 import { AppModule } from '../../src/app.module';
 import { AuthService } from '../../src/auth/auth.service';
 
@@ -107,6 +108,7 @@ test(
         makeUser(RoleSlug.FINANCE, 'finance'),
         makeUser(RoleSlug.LAB_MANAGER, 'lab-validator'),
       ]);
+      await putOnDuty(prisma, clinic.id, [nurse.id, physician.id]);
 
       // Synthetic director policy only, not a clinical approval.
       await prisma.consultationPolicy.create({data:{clinicId:clinic.id,specialty:'',required:['chiefComplaint'],rationale:'Fixture synthétique uniquement',approvedById:physician.id,approvedAt:new Date()}});
@@ -125,6 +127,9 @@ test(
           name: `Kinésithérapie ${suffix}`,
           active: true,
           isParamedical: true,
+          building: 'B',
+          floor: 'Rez-de-chaussée',
+          staff: { create: { userId: physician.id } },
           category: ServiceCategory.OTHER_CLINICAL,
           tarifs: { create: { prix: 7_500, actif: true } },
         },
@@ -495,6 +500,7 @@ test(
       if (app) await app.close();
       if (clinicId) {
         await prisma.consultationPolicy.deleteMany({where:{clinicId}}).catch(()=>undefined);
+        await releaseDuty(prisma, clinicId);
         const clinicScope = { clinicId };
         await prisma.surgerySafetyChecklist.deleteMany({ where: { surgeryId: { in: (await prisma.surgery.findMany({ where: { patient: clinicScope }, select: { id: true } })).map((row) => row.id) } } }).catch(() => undefined);
         await prisma.surgery.deleteMany({ where: { patient: clinicScope } }).catch(() => undefined);

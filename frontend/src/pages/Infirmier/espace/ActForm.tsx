@@ -23,8 +23,14 @@ type Props = {
   presetPatient?: NursingPatient | null;
   /** For a head nurse: only the nurses of the service he or she leads can be evaluated. */
   staffService?: NursingServiceCode | null;
-  onSaved: (act: NursingActView) => void;
+  onSaved?: (act: NursingActView) => void;
+  /** A dedicated pathway (e.g. the CPN visit): the patient is fixed and the pathway records the act. */
+  fixedPatient?: boolean;
+  onSubmit?: (values: Record<string, ActValue>) => Promise<SaveOutcome>;
+  submitLabel?: string;
 };
+
+export type SaveOutcome = { alert: boolean; alertReasons: string[]; title?: string };
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-200/60 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-slate-700/50";
@@ -251,13 +257,13 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
 }
 
 /** The form of one gesture, built from the catalogue, with live alerts and score. */
-export default function ActForm({ service, act, theme, presetPatient, staffService, onSaved }: Props) {
+export default function ActForm({ service, act, theme, presetPatient, staffService, onSaved, fixedPatient, onSubmit, submitLabel = "Enregistrer le geste" }: Props) {
   const [values, setValues] = useState<Record<string, ActValue>>({});
   const [patient, setPatient] = useState<NursingPatient | null>(presetPatient ?? null);
   const [subjectUserId, setSubjectUserId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<NursingActView | null>(null);
+  const [saved, setSaved] = useState<SaveOutcome | null>(null);
   const Icon = iconFor(act.icon);
 
   useEffect(() => { setValues({}); setSaved(null); setError(null); setSubjectUserId(""); }, [act.code]);
@@ -268,7 +274,7 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
   const missing = act.fields.filter((field) => (field.required || (field.type === "checklist" && field.requireAll && field.items.length > 0)) && (
     field.type === "checklist" && field.requireAll ? !Array.isArray(values[field.key]) || (values[field.key] as string[]).length !== field.items.length : isEmpty(values[field.key])
   ));
-  const subjectMissing = (act.subject === "patient" && !patient) || (act.subject === "staff" && !subjectUserId);
+  const subjectMissing = (act.subject === "patient" && !patient && !fixedPatient) || (act.subject === "staff" && !subjectUserId);
   const liveAlerts = act.fields.filter((field) => fieldAlert(field, values[field.key])).length + (previewAlert ? 1 : 0);
 
   const setValue = (key: string, value: ActValue | undefined) => setValues((current) => {
@@ -287,17 +293,21 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
         if (isEmpty(value)) continue;
         clean[field.key] = field.type === "number" ? Number(String(value).replace(",", ".")) : value;
       }
-      const result = await recordNursingAct({
-        service,
-        actCode: act.code,
-        patientId: act.subject === "patient" ? patient?.id : undefined,
-        subjectUserId: act.subject === "staff" ? subjectUserId : undefined,
-        values: clean,
-      });
-      setSaved(result);
+      if (onSubmit) {
+        setSaved(await onSubmit(clean));
+      } else {
+        const result = await recordNursingAct({
+          service,
+          actCode: act.code,
+          patientId: act.subject === "patient" ? patient?.id : undefined,
+          subjectUserId: act.subject === "staff" ? subjectUserId : undefined,
+          values: clean,
+        });
+        setSaved(result);
+        onSaved?.(result);
+      }
       setValues({});
       setSubjectUserId("");
-      onSaved(result);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Le geste n’a pas pu être enregistré.");
     } finally {
@@ -319,14 +329,14 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
         <div className={`mt-5 flex items-start gap-3 rounded-2xl p-4 text-sm ${saved.alert ? "bg-rose-50 text-rose-900 dark:bg-rose-500/10 dark:text-rose-100" : "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100"}`} role="status">
           {saved.alert ? <AlertTriangle size={18} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0" />}
           <div>
-            <p className="font-semibold">{saved.alert ? "Geste enregistré — situation à signaler au médecin" : "Geste enregistré"}</p>
+            <p className="font-semibold">{saved.title ?? (saved.alert ? "Geste enregistré — situation à signaler au médecin" : "Geste enregistré")}</p>
             {saved.alertReasons.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4">{saved.alertReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
           </div>
         </div>
       )}
 
       <div className="mt-6 space-y-6">
-        {act.subject === "patient" && (
+        {act.subject === "patient" && !fixedPatient && (
           <div>
             <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> Patient</p>
             <PatientPicker value={patient} onChange={setPatient} />
@@ -365,7 +375,7 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
           <button type="button" disabled={saving || subjectMissing || missing.length > 0} onClick={submit}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${theme.solid}`}>
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-            Enregistrer le geste
+            {submitLabel}
           </button>
         </div>
       </div>

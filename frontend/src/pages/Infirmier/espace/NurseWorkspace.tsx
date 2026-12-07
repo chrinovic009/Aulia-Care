@@ -14,6 +14,7 @@ import {
 } from "../../../api/nursing";
 import ActForm from "./ActForm";
 import ActHistory from "./ActHistory";
+import AntenatalTab from "./AntenatalTab";
 import ServiceBanner from "./ServiceBanner";
 import { FAMILY_THEME, iconFor } from "./nursingTheme";
 import { CompetenciesTab, OverviewTab, PatientsTab, TeamTab } from "./WorkspaceTabs";
@@ -77,7 +78,7 @@ export default function NurseWorkspace() {
   };
 
   useEffect(() => {
-    if (!service || !act) return;
+    if (!service || !act || act.flow === "antenatal") return;
     let alive = true;
     setHistoryLoading(true);
     fetchNursingActs({ service: service.code, actCode: act.code, limit: 20 })
@@ -150,7 +151,8 @@ export default function NurseWorkspace() {
         {tab === "patients" && (
           <PatientsTab service={service} theme={theme} onChoose={(patient, code) => { setPresetPatient(patient); go({ onglet: code }); }} />
         )}
-        {act && (
+        {act?.flow === "antenatal" && <AntenatalTab act={act} theme={theme} />}
+        {act && act.flow !== "antenatal" && (
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <ActForm service={service.code} act={act} theme={theme} presetPatient={presetPatient} staffService={service.code === "HEAD_NURSE" ? ledService : null}
               onSaved={(saved) => { setHistory((current) => [saved, ...current].slice(0, 20)); void loadWorkspace(); }} />

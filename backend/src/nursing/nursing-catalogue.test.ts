@@ -3,9 +3,9 @@ import test from 'node:test';
 import { ActValidationError, findAct, NURSING_FAMILIES, NURSING_SERVICES, validateAct } from './nursing-catalogue';
 import { activeServices } from './nursing-assignment';
 
-test('catalogue : 17 services répartis en 5 familles, chacun avec ses gestes et ses compétences', () => {
-  assert.equal(NURSING_SERVICES.length, 17);
-  assert.equal(new Set(NURSING_SERVICES.map((service) => service.code)).size, 17);
+test('catalogue : 18 services répartis en 5 familles, chacun avec ses gestes et ses compétences', () => {
+  assert.equal(NURSING_SERVICES.length, 18);
+  assert.equal(new Set(NURSING_SERVICES.map((service) => service.code)).size, 18);
   for (const service of NURSING_SERVICES) {
     assert.ok(NURSING_FAMILIES[service.family], `${service.code} : famille connue`);
     assert.ok(service.acts.length >= 2, `${service.code} : au moins deux gestes`);

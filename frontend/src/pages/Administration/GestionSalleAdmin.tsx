@@ -1,454 +1,366 @@
-import { useEffect, useMemo, useState } from "react";
-import { Bed, DoorOpen, Hospital, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bed, Check, DoorOpen, Hospital, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { apiFetch } from "../../config/api";
 import { Modal } from "../../components/ui/modal";
+import { AddressFields, AddressLine } from "../../components/common/PlaceAddress";
+import { hasAddress, type PlaceAddress } from "../../components/common/placeAddressFormat";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge } from "./adminUi";
+import { ROOM_KINDS, roomKindMeta, type RoomKind } from "./roomKinds";
 
-type RoomRecord = {
+type StaffMember = { id: string; firstName?: string | null; lastName?: string | null; displayName?: string | null; primaryRole?: string | null };
+
+type RoomRecord = PlaceAddress & {
   id: string;
+  kind: RoomKind;
   number: string;
   name?: string | null;
-  location?: string | null;
   status: string;
-  serviceUnit?: { name?: string; department?: { name?: string } };
+  paramedicalService?: { id: string; name: string } | null;
+  serviceUnit?: { id?: string; name?: string; department?: { name?: string } };
   staffAssignments?: Array<{ user?: StaffMember | null }>;
-  beds?: Array<{ code: string; status: string; hospitalization?: { patient?: { firstName?: string; lastName?: string }; status?: string } | null }>;
+  beds?: Array<{ id?: string; code: string; status: string; hospitalization?: { patient?: { firstName?: string; lastName?: string } } | null }>;
 };
 
-type RoomPayload = {
-  rooms?: RoomRecord[];
-  operatingRooms?: Array<{ id: string; name: string; location?: string; capacity: number; active: boolean; surgeries?: Array<{ status?: string; procedureName?: string; scheduledAt?: string }> }>;
-};
-
+type OperatingRoom = { id: string; name: string; location?: string; capacity: number; active: boolean; surgeries?: Array<{ status?: string; procedureName?: string }> };
 type ServiceUnit = { id: string; name: string; department?: { name?: string } };
-type StaffMember = { id: string; firstName?: string | null; lastName?: string | null; displayName?: string | null; primaryRole?: string | null };
-type ServiceCatalog = {
-  id: string;
-  name: string;
-  responsables?: Array<{ user?: { firstName?: string | null; lastName?: string | null; displayName?: string | null } | null }>;
-};
+type ServiceCatalog = { id: string; name: string; isParamedical?: boolean; active?: boolean };
 
-const normalize = (value: string) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+type RoomForm = PlaceAddress & { kind: RoomKind | ""; number: string; name: string; serviceUnitId: string; paramedicalServiceId: string; status: string; staffUserIds: string[] };
 
-const isCabinetRoom = (room: RoomRecord) => {
-  const haystack = normalize(`${room.number || ""} ${room.serviceUnit?.name || ""}`);
-  return haystack.includes("cabinet");
-};
+const emptyForm = (): RoomForm => ({ kind: "", number: "", name: "", building: "", floor: "", wing: "", location: "", serviceUnitId: "", paramedicalServiceId: "", status: "AVAILABLE", staffUserIds: [] });
 
-const isAdministrativeRoom = (room: RoomRecord) => {
-  const haystack = normalize(`${room.number || ""} ${room.serviceUnit?.name || ""}`);
-  return ["administratif", "admin", "secretariat", "secretaire", "caisse", "accueil", "reception", "receptionniste"].some((keyword) => haystack.includes(keyword));
-};
+const field = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 
-const translateBedStatus = (status: string) => {
-  switch (status?.toUpperCase()) {
-    case "FREE": return "Libre";
-    case "OCCUPIED": return "Occupé";
-    case "RESERVED": return "Réservé";
-    case "MAINTENANCE": return "Maintenance";
-    default: return status || "Inconnu";
-  }
-};
+const personName = (user?: StaffMember | null) => (user ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.displayName || "—" : "—");
+const ROOM_STATUS: Record<string, string> = { AVAILABLE: "Disponible", OCCUPIED: "Occupée", MAINTENANCE: "Maintenance" };
+const BED_STATUS: Record<string, string> = { FREE: "Libre", OCCUPIED: "Occupé", RESERVED: "Réservé", MAINTENANCE: "Maintenance", CLEANING: "Nettoyage" };
 
-const translateRoomStatus = (status: string) => {
-  switch (status?.toUpperCase()) {
-    case "AVAILABLE": return "Disponible";
-    case "OCCUPIED": return "Occupée";
-    case "MAINTENANCE": return "Maintenance";
-    default: return status || "Inconnu";
-  }
-};
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Action impossible.");
 
-const personName = (user?: { firstName?: string | null; lastName?: string | null; displayName?: string | null } | null) => {
-  if (!user) return "-";
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  return fullName || user.displayName || "-";
-};
+/** The room form: its use first, then its precise address and its team. */
+function RoomFormFields({ form, setForm, units, services, staff, editing }: {
+  form: RoomForm;
+  setForm: (updater: (current: RoomForm) => RoomForm) => void;
+  units: ServiceUnit[];
+  services: ServiceCatalog[];
+  staff: StaffMember[];
+  editing: boolean;
+}) {
+  const paramedical = services.filter((service) => service.isParamedical && service.active !== false);
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">À quoi sert cette salle ? <span className="text-rose-500">*</span></p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ROOM_KINDS.map((meta) => {
+            const active = form.kind === meta.kind;
+            return (
+              <button key={meta.kind} type="button" onClick={() => setForm((current) => ({ ...current, kind: meta.kind }))} aria-pressed={active}
+                className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition ${active ? "border-teal-500 bg-teal-50/60 ring-2 ring-teal-500/20 dark:bg-teal-500/10" : "border-slate-200 hover:border-slate-300 dark:border-slate-700"}`}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${meta.tone}`}><meta.icon size={17} /></span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">{meta.label}{active && <Check size={14} className="text-teal-600" />}</span>
+                  <span className="block text-xs leading-4 text-slate-500 dark:text-slate-400">{meta.description}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input value={form.number} onChange={(event) => setForm((current) => ({ ...current, number: event.target.value }))} placeholder="Numéro de porte *" className={field} />
+        <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom (ex. Cabinet cardiologie) *" className={field} />
+      </div>
+
+      <AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <select value={form.serviceUnitId} onChange={(event) => setForm((current) => ({ ...current, serviceUnitId: event.target.value }))} className={field}>
+          <option value="">Unité de service *</option>
+          {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.department?.name ? `${unit.department.name} — ` : ""}{unit.name}</option>)}
+        </select>
+        {form.kind === "PARAMEDICAL" ? (
+          <select value={form.paramedicalServiceId} onChange={(event) => setForm((current) => ({ ...current, paramedicalServiceId: event.target.value }))} className={field}>
+            <option value="">Service paramédical *</option>
+            {paramedical.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
+          </select>
+        ) : editing ? (
+          <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} className={field}>
+            {Object.entries(ROOM_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        ) : <span />}
+      </div>
+
+      <fieldset className="rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+        <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-600 dark:text-slate-300"><Users size={13} /> Personnel de la salle <span className="font-normal text-slate-400">(facultatif)</span></legend>
+        <div className="grid max-h-40 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
+          {staff.map((member) => {
+            const checked = form.staffUserIds.includes(member.id);
+            return (
+              <label key={member.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-900">
+                <input type="checkbox" checked={checked} onChange={() => setForm((current) => ({ ...current, staffUserIds: checked ? current.staffUserIds.filter((id) => id !== member.id) : [...current.staffUserIds, member.id] }))} />
+                <span className="truncate">{personName(member)} <span className="text-slate-400">· {member.primaryRole || "Personnel"}</span></span>
+              </label>
+            );
+          })}
+          {!staff.length && <p className="text-xs text-slate-500">Aucun personnel actif.</p>}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+const formReady = (form: RoomForm) => Boolean(form.kind && form.number.trim() && form.name.trim() && form.serviceUnitId && hasAddress(form) && (form.kind !== "PARAMEDICAL" || form.paramedicalServiceId));
+
+const payloadOf = (form: RoomForm) => ({
+  kind: form.kind,
+  number: form.number.trim(),
+  name: form.name.trim(),
+  building: form.building?.trim(),
+  floor: form.floor?.trim(),
+  wing: form.wing?.trim() || undefined,
+  location: form.location?.trim() || undefined,
+  serviceUnitId: form.serviceUnitId,
+  paramedicalServiceId: form.kind === "PARAMEDICAL" ? form.paramedicalServiceId : undefined,
+  staffUserIds: form.staffUserIds,
+});
 
 export default function GestionSalleAdmin() {
-  const [payload, setPayload] = useState<RoomPayload>({});
+  const [rooms, setRooms] = useState<RoomRecord[]>([]);
+  const [operatingRooms, setOperatingRooms] = useState<OperatingRoom[]>([]);
   const [units, setUnits] = useState<ServiceUnit[]>([]);
-  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [services, setServices] = useState<ServiceCatalog[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [roomForm, setRoomForm] = useState({ number: "", name: "", location: "", serviceUnitId: "", staffUserIds: [] as string[] });
-  const [bedForm, setBedForm] = useState({ roomId: "", code: "" });
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<RoomKind | "ALL">("ALL");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<RoomRecord | null>(null);
+  const [form, setForm] = useState<RoomForm>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [bedFor, setBedFor] = useState<RoomRecord | null>(null);
+  const [bedCode, setBedCode] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<RoomRecord | null>(null);
   const [operatingForm, setOperatingForm] = useState({ name: "", location: "", capacity: "1" });
-  const [editingRoom, setEditingRoom] = useState<RoomRecord | null>(null);
-  const [editingOperatingRoom, setEditingOperatingRoom] = useState<NonNullable<RoomPayload['operatingRooms']>[number] | null>(null);
-  const [deleteRoomTarget, setDeleteRoomTarget] = useState<RoomRecord | null>(null);
-  const [deleteOperatingRoomTarget, setDeleteOperatingRoomTarget] = useState<NonNullable<RoomPayload['operatingRooms']>[number] | null>(null);
-  const [roomEditForm, setRoomEditForm] = useState({ number: "", name: "", location: "", serviceUnitId: "", status: "AVAILABLE", staffUserIds: [] as string[] });
-  const [operatingRoomEditForm, setOperatingRoomEditForm] = useState({ name: "", location: "", capacity: "1", active: true });
+  const [deleteOperating, setDeleteOperating] = useState<OperatingRoom | null>(null);
 
-  useEffect(() => {
-    const load = () => Promise.all([
-      apiFetch<RoomPayload>("/administration/rooms").catch(() => ({})),
-      apiFetch<ServiceUnit[]>("/administration/service-units").catch(() => []),
-      apiFetch<ServiceCatalog[]>("/services").catch(() => []),
-      apiFetch<StaffMember[]>("/administration/room-staff").catch(() => []),
-    ])
-      .then(([roomsData, unitsData, servicesData, staffData]) => {
-        setPayload(roomsData);
-        setUnits(unitsData);
-        setServices(servicesData);
-        setStaff(staffData);
-      })
-      .finally(() => setIsLoading(false));
-    load();
-    window.addEventListener("aulia:administrationUpdated", load);
-    return () => window.removeEventListener("aulia:administrationUpdated", load);
-  }, []);
-
-  const reload = async () => {
+  const load = useCallback(async () => {
     const [roomsData, unitsData, servicesData, staffData] = await Promise.all([
-      apiFetch<RoomPayload>("/administration/rooms").catch(() => ({})),
+      apiFetch<{ rooms?: RoomRecord[]; operatingRooms?: OperatingRoom[] }>("/administration/rooms").catch(() => ({ rooms: [], operatingRooms: [] })),
       apiFetch<ServiceUnit[]>("/administration/service-units").catch(() => []),
       apiFetch<ServiceCatalog[]>("/services").catch(() => []),
       apiFetch<StaffMember[]>("/administration/room-staff").catch(() => []),
     ]);
-    setPayload(roomsData); setUnits(unitsData); setServices(servicesData); setStaff(staffData);
+    setRooms(roomsData.rooms ?? []);
+    setOperatingRooms(roomsData.operatingRooms ?? []);
+    setUnits(unitsData);
+    setServices(servicesData);
+    setStaff(staffData);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const onUpdate = () => { void load(); };
+    window.addEventListener("aulia:administrationUpdated", onUpdate);
+    return () => window.removeEventListener("aulia:administrationUpdated", onUpdate);
+  }, [load]);
+
+  const counts = useMemo(() => Object.fromEntries(ROOM_KINDS.map((meta) => [meta.kind, rooms.filter((room) => room.kind === meta.kind).length])) as Record<RoomKind, number>, [rooms]);
+  const visible = filter === "ALL" ? rooms : rooms.filter((room) => room.kind === filter);
+  const beds = rooms.flatMap((room) => room.beds ?? []);
+  const incomplete = rooms.filter((room) => !hasAddress(room)).length;
+
+  const openCreate = () => { setForm(emptyForm()); setError(null); setCreating(true); };
+  const openEdit = (room: RoomRecord) => {
+    setForm({
+      kind: room.kind, number: room.number, name: room.name ?? "", building: room.building ?? "", floor: room.floor ?? "", wing: room.wing ?? "", location: room.location ?? "",
+      serviceUnitId: room.serviceUnit?.id ?? units.find((unit) => unit.name === room.serviceUnit?.name)?.id ?? "",
+      paramedicalServiceId: room.paramedicalService?.id ?? "", status: room.status || "AVAILABLE",
+      staffUserIds: (room.staffAssignments ?? []).map((assignment) => assignment.user?.id).filter((id): id is string => Boolean(id)),
+    });
+    setError(null);
+    setEditing(room);
+  };
+  const closeForm = () => { setCreating(false); setEditing(null); };
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      if (editing) await apiFetch(`/administration/rooms/${editing.id}`, { method: "PATCH", body: JSON.stringify({ ...payloadOf(form), status: form.status, paramedicalServiceId: form.kind === "PARAMEDICAL" ? form.paramedicalServiceId : null }) });
+      else await apiFetch("/administration/rooms", { method: "POST", body: JSON.stringify(payloadOf(form)) });
+      closeForm();
+      await load();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const createRoom = async () => {
-    if (!roomForm.number || !roomForm.name || !roomForm.location || !roomForm.serviceUnitId) return;
-    await apiFetch("/administration/rooms", { method: "POST", body: JSON.stringify(roomForm) });
-    setRoomForm({ number: "", name: "", location: "", serviceUnitId: "", staffUserIds: [] });
-    await reload();
+  const addBed = async () => {
+    if (!bedFor || !bedCode.trim()) return;
+    try {
+      await apiFetch("/administration/beds", { method: "POST", body: JSON.stringify({ roomId: bedFor.id, code: bedCode.trim() }) });
+      setBedFor(null);
+      setBedCode("");
+      await load();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
   };
 
-  const createBed = async () => {
-    if (!bedForm.roomId || !bedForm.code) return;
-    await apiFetch("/administration/beds", { method: "POST", body: JSON.stringify(bedForm) });
-    setBedForm({ roomId: "", code: "" });
-    await reload();
+  const removeRoom = async () => {
+    if (!deleteTarget) return;
+    await apiFetch(`/administration/rooms/${deleteTarget.id}`, { method: "DELETE" }).catch(() => undefined);
+    setDeleteTarget(null);
+    await load();
   };
 
   const createOperatingRoom = async () => {
-    if (!operatingForm.name) return;
+    if (!operatingForm.name.trim()) return;
     await apiFetch("/administration/operating-rooms", { method: "POST", body: JSON.stringify({ ...operatingForm, capacity: Number(operatingForm.capacity || 1) }) });
     setOperatingForm({ name: "", location: "", capacity: "1" });
-    await reload();
+    await load();
   };
 
-  const openRoomEditModal = (room: RoomRecord) => {
-    setEditingRoom(room);
-    setRoomEditForm({ number: room.number || "", name: room.name || "", location: room.location || "", serviceUnitId: room.serviceUnit?.name ? (units.find((unit) => unit.name === room.serviceUnit?.name)?.id || "") : "", status: room.status || "AVAILABLE", staffUserIds: (room.staffAssignments || []).map((assignment) => assignment.user?.id).filter((id): id is string => Boolean(id)) });
+  const removeOperatingRoom = async () => {
+    if (!deleteOperating) return;
+    await apiFetch(`/administration/operating-rooms/${deleteOperating.id}`, { method: "DELETE" }).catch(() => undefined);
+    setDeleteOperating(null);
+    await load();
   };
-
-  const closeRoomEditModal = () => {
-    setEditingRoom(null);
-    setRoomEditForm({ number: "", name: "", location: "", serviceUnitId: "", status: "AVAILABLE", staffUserIds: [] });
-  };
-
-  const saveRoom = async () => {
-    if (!editingRoom) return;
-    await apiFetch(`/administration/rooms/${editingRoom.id}`, { method: "PATCH", body: JSON.stringify(roomEditForm) });
-    closeRoomEditModal();
-    await reload();
-  };
-
-  const confirmDeleteRoom = async () => {
-    if (!deleteRoomTarget) return;
-    await apiFetch(`/administration/rooms/${deleteRoomTarget.id}`, { method: "DELETE" });
-    setDeleteRoomTarget(null);
-    await reload();
-  };
-
-  const openOperatingRoomEditModal = (room: NonNullable<RoomPayload['operatingRooms']>[number]) => {
-    setEditingOperatingRoom(room);
-    setOperatingRoomEditForm({ name: room.name || "", location: room.location || "", capacity: String(room.capacity || 1), active: Boolean(room.active) });
-  };
-
-  const closeOperatingRoomEditModal = () => {
-    setEditingOperatingRoom(null);
-    setOperatingRoomEditForm({ name: "", location: "", capacity: "1", active: true });
-  };
-
-  const saveOperatingRoom = async () => {
-    if (!editingOperatingRoom) return;
-    await apiFetch(`/administration/operating-rooms/${editingOperatingRoom.id}`, { method: "PATCH", body: JSON.stringify({ ...operatingRoomEditForm, capacity: Number(operatingRoomEditForm.capacity || 1) }) });
-    closeOperatingRoomEditModal();
-    await reload();
-  };
-
-  const confirmDeleteOperatingRoom = async () => {
-    if (!deleteOperatingRoomTarget) return;
-    await apiFetch(`/administration/operating-rooms/${deleteOperatingRoomTarget.id}`, { method: "DELETE" });
-    setDeleteOperatingRoomTarget(null);
-    await reload();
-  };
-
-  const serviceMap = useMemo(() => {
-    const map = new Map<string, ServiceCatalog>();
-    for (const service of services) {
-      map.set(normalize(service.name), service);
-    }
-    return map;
-  }, [services]);
-
-  const getResponsibleName = (room: RoomRecord) => {
-    const serviceName = room.serviceUnit?.name || "";
-    const service = serviceMap.get(normalize(serviceName));
-    return (service?.responsables || []).map((item) => personName(item.user)).filter(Boolean).join(", ") || "-";
-  };
-
-  const assignedStaffLabel = (room: RoomRecord) => (room.staffAssignments || [])
-    .map((assignment) => personName(assignment.user))
-    .filter((name) => name !== "-")
-    .join(", ") || "Aucun personnel affecté";
-
-  const toggleStaff = (userId: string, target: "create" | "edit") => {
-    const update = (ids: string[]) => ids.includes(userId) ? ids.filter((id) => id !== userId) : [...ids, userId];
-    if (target === "create") setRoomForm((current) => ({ ...current, staffUserIds: update(current.staffUserIds) }));
-    else setRoomEditForm((current) => ({ ...current, staffUserIds: update(current.staffUserIds) }));
-  };
-
-  const cabinetRooms = useMemo(() => (payload.rooms || []).filter((room) => isCabinetRoom(room)), [payload]);
-  const administrativeRooms = useMemo(() => (payload.rooms || []).filter((room) => isAdministrativeRoom(room)), [payload]);
-  const bedroomRooms = useMemo(() => (payload.rooms || []).filter((room) => !isCabinetRoom(room) && !isAdministrativeRoom(room)), [payload]);
-
-  const metrics = useMemo(() => {
-    const rooms = payload.rooms || [];
-    const beds = rooms.flatMap((room) => room.beds || []);
-    return {
-      rooms: rooms.length,
-      beds: beds.length,
-      free: beds.filter((bed) => bed.status === "FREE").length,
-      occupied: beds.filter((bed) => bed.status !== "FREE").length,
-      operatingRooms: payload.operatingRooms?.length || 0,
-    };
-  }, [payload]);
 
   return (
-    <AdminPageShell title="Salles" subtitle="Suivi des chambres, lits et disponibilites d'hospitalisation.">
+    <AdminPageShell title="Salles" subtitle="Chaque salle a son usage et son adresse précise : chambres, cabinets, infirmeries, salles paramédicales, attente, réception, caisse et bureaux.">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<DoorOpen size={20} />} label="Salles" value={metrics.rooms} />
-        <StatCard icon={<Bed size={20} />} label="Lits" value={metrics.beds} tone="blue" />
-        <StatCard icon={<Hospital size={20} />} label="Lits libres" value={metrics.free} tone="green" />
-        <StatCard icon={<ShieldAlert size={20} />} label="Lits occupes/reserves" value={metrics.occupied} tone="amber" />
-        <StatCard icon={<Hospital size={20} />} label="Blocs operatoires" value={metrics.operatingRooms} tone="violet" />
+        <StatCard icon={<DoorOpen size={20} />} label="Salles" value={rooms.length} />
+        <StatCard icon={<Bed size={20} />} label="Lits (libres / total)" value={`${beds.filter((bed) => bed.status === "FREE").length} / ${beds.length}`} tone="blue" />
+        <StatCard icon={<Hospital size={20} />} label="Blocs opératoires" value={operatingRooms.length} tone="violet" />
+        <StatCard icon={<MapPin size={20} />} label="Adresses à compléter" value={incomplete} tone={incomplete ? "amber" : "green"} />
       </div>
 
-      <Panel title="Occupation des salles" subtitle="Les cabinets et salles administratives sont affichés avec leur responsable et leur disponibilité, sans lits ni patient assigné.">
-        <div className="space-y-6">
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-700">Cabinets</h3>
-            <DataTable
-              headers={["Cabinet", "Département", "Unité", "Responsable", "Personnel", "Disponibilité", "Actions"]}
-              empty={isLoading ? "Chargement des cabinets..." : "Aucun cabinet configuré."}
-              rows={cabinetRooms.map((room) => [
-                <span key="room" className="font-semibold text-slate-900 dark:text-white">{room.number}</span>,
-                room.serviceUnit?.department?.name || "-",
-                room.serviceUnit?.name || "-",
-                getResponsibleName(room),
-                assignedStaffLabel(room),
-                <StatusBadge key="status" label={translateRoomStatus(room.status)} tone={room.status === "AVAILABLE" ? "green" : "amber"} />,
-                <div key="actions" className="flex gap-2">
-                  <button onClick={() => openRoomEditModal(room)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100" title="Modifier"><Pencil size={16} /></button>
-                  <button onClick={() => setDeleteRoomTarget(room)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 size={16} /></button>
-                </div>,
-              ])}
-            />
+      <Panel title="Salles de l’établissement" subtitle="Filtrez par usage. Les lits se placent uniquement dans les chambres d’hospitalisation.">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            <button type="button" onClick={() => setFilter("ALL")} className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filter === "ALL" ? "bg-aulia-navy text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>Toutes · {rooms.length}</button>
+            {ROOM_KINDS.map((meta) => (
+              <button key={meta.kind} type="button" onClick={() => setFilter(meta.kind)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filter === meta.kind ? "bg-aulia-navy text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>
+                <meta.icon size={13} />{meta.plural} · {counts[meta.kind] ?? 0}
+              </button>
+            ))}
           </div>
-
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-700">Chambres</h3>
-            <DataTable
-              headers={["Chambre", "Département", "Unité", "Personnel", "Lits", "Patient assigné", "Disponibles", "Statut", "Actions"]}
-              empty={isLoading ? "Chargement des chambres..." : "Aucune chambre configurée."}
-              rows={bedroomRooms.map((room) => {
-                const beds = room.beds || [];
-                const free = beds.filter((bed) => bed.status === "FREE").length;
-                return [
-                  <span key="room" className="font-semibold text-slate-900 dark:text-white">{room.number}</span>,
-                  room.serviceUnit?.department?.name || "-",
-                  room.serviceUnit?.name || "-",
-                  assignedStaffLabel(room),
-                  beds.map((bed) => `${bed.code} (${translateBedStatus(bed.status)})`).join(", ") || "-",
-                  beds.map((bed) => [bed.hospitalization?.patient?.firstName, bed.hospitalization?.patient?.lastName].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "-",
-                  `${free}/${beds.length}`,
-                  <StatusBadge key="status" label={translateRoomStatus(room.status)} tone={room.status === "AVAILABLE" ? "green" : "amber"} />,
-                  <div key="actions" className="flex gap-2">
-                    <button onClick={() => openRoomEditModal(room)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100" title="Modifier"><Pencil size={16} /></button>
-                    <button onClick={() => setDeleteRoomTarget(room)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 size={16} /></button>
-                  </div>,
-                ];
-              })}
-            />
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-700">Salles administratives</h3>
-            <DataTable
-              headers={["Salle", "Département", "Unité", "Responsable", "Disponibilité", "Actions"]}
-              empty={isLoading ? "Chargement des salles administratives..." : "Aucune salle administrative configurée."}
-              rows={administrativeRooms.map((room) => [
-                <span key="room" className="font-semibold text-slate-900 dark:text-white">{room.number}</span>,
-                room.serviceUnit?.department?.name || "-",
-                room.serviceUnit?.name || "-",
-                getResponsibleName(room),
-                <StatusBadge key="status" label={translateRoomStatus(room.status)} tone={room.status === "AVAILABLE" ? "green" : "amber"} />,
-                <div key="actions" className="flex gap-2">
-                  <button onClick={() => openRoomEditModal(room)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100" title="Modifier"><Pencil size={16} /></button>
-                  <button onClick={() => setDeleteRoomTarget(room)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 size={16} /></button>
-                </div>,
-              ])}
-            />
-          </div>
+          <button type="button" onClick={openCreate} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-aulia-teal px-4 text-sm font-semibold text-white shadow-sm hover:bg-aulia-teal/90"><Plus size={16} /> Nouvelle salle</button>
         </div>
+
+        {loading ? (
+          <div className="mt-5 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{[0, 1, 2].map((item) => <div key={item} className="h-40 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />)}</div>
+        ) : visible.length === 0 ? (
+          <p className="mt-5 rounded-2xl border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700">Aucune salle de ce type pour le moment.</p>
+        ) : (
+          <ul className="mt-5 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+            {visible.map((room) => {
+              const meta = roomKindMeta(room.kind);
+              const roomBeds = room.beds ?? [];
+              const free = roomBeds.filter((bed) => bed.status === "FREE").length;
+              return (
+                <li key={room.id} className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
+                  <div className="flex items-start gap-3">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${meta.tone}`}><meta.icon size={20} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-slate-900 dark:text-white">{room.name || meta.label}</p>
+                      <p className="text-xs text-slate-500">{meta.label} · Porte {room.number}</p>
+                    </div>
+                    <StatusBadge label={ROOM_STATUS[room.status] ?? room.status} tone={room.status === "AVAILABLE" ? "green" : "amber"} />
+                  </div>
+                  <div className="mt-3 space-y-1.5">
+                    <AddressLine address={room} />
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{[room.serviceUnit?.department?.name, room.serviceUnit?.name].filter(Boolean).join(" — ") || "—"}</p>
+                    {room.paramedicalService && <p className="text-xs font-medium text-violet-700 dark:text-violet-300">Service : {room.paramedicalService.name}</p>}
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{(room.staffAssignments ?? []).map((item) => personName(item.user)).join(", ") || "Aucun personnel affecté"}</p>
+                  </div>
+                  {meta.beds && (
+                    <div className="mt-3 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-900">
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{free} lit{free > 1 ? "s" : ""} libre{free > 1 ? "s" : ""} sur {roomBeds.length}</p>
+                      {roomBeds.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {roomBeds.map((bed) => (
+                            <span key={bed.code} className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${bed.status === "FREE" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`} title={[bed.hospitalization?.patient?.firstName, bed.hospitalization?.patient?.lastName].filter(Boolean).join(" ")}>
+                              {bed.code} · {BED_STATUS[bed.status] ?? bed.status}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                    {meta.beds && <button type="button" onClick={() => { setBedFor(room); setBedCode(""); }} className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-500/30 dark:text-sky-300"><Bed size={14} /> Ajouter un lit</button>}
+                    <button type="button" onClick={() => openEdit(room)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"><Pencil size={14} /> Modifier</button>
+                    <button type="button" onClick={() => setDeleteTarget(room)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"><Trash2 size={14} /> Supprimer</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Panel>
 
-      <Panel title="Blocs operatoires" subtitle="Gestion des salles de chirurgie et activite planifiee.">
+      <Panel title="Blocs opératoires" subtitle="Salles de chirurgie et activité planifiée.">
         <DataTable
-          headers={["Bloc", "Localisation", "Capacite", "Interventions recentes", "Statut", "Actions"]}
-          rows={(payload.operatingRooms || []).map((room) => [
+          headers={["Bloc", "Localisation", "Capacité", "Interventions récentes", "Statut", ""]}
+          empty="Aucun bloc opératoire."
+          rows={operatingRooms.map((room) => [
             room.name,
-            room.location || "-",
+            room.location || "—",
             room.capacity,
-            room.surgeries?.slice(0, 3).map((surgery) => surgery.procedureName || surgery.status).join(", ") || "-",
+            room.surgeries?.slice(0, 3).map((surgery) => surgery.procedureName || surgery.status).join(", ") || "—",
             <StatusBadge key="status" label={room.active ? "Actif" : "Inactif"} tone={room.active ? "green" : "amber"} />,
-            <div key="actions" className="flex gap-2">
-              <button onClick={() => openOperatingRoomEditModal(room)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100" title="Modifier"><Pencil size={16} /></button>
-              <button onClick={() => setDeleteOperatingRoomTarget(room)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 size={16} /></button>
-            </div>,
+            <button key="delete" type="button" onClick={() => setDeleteOperating(room)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 size={16} /></button>,
           ])}
         />
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
+          <input value={operatingForm.name} onChange={(event) => setOperatingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom du bloc" className={field} />
+          <input value={operatingForm.location} onChange={(event) => setOperatingForm((current) => ({ ...current, location: event.target.value }))} placeholder="Localisation (bâtiment, niveau)" className={field} />
+          <input value={operatingForm.capacity} onChange={(event) => setOperatingForm((current) => ({ ...current, capacity: event.target.value }))} type="number" min="1" className={field} aria-label="Capacité" />
+          <button type="button" onClick={createOperatingRoom} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-aulia-navy px-4 text-sm font-semibold text-white"><Plus size={16} /> Ajouter</button>
+        </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Nouvelle salle">
-          <div className="space-y-3">
-            <input value={roomForm.number} onChange={(event) => setRoomForm((current) => ({ ...current, number: event.target.value }))} placeholder="Numero de salle" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={roomForm.name} onChange={(event) => setRoomForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom de salle (ex. Cabinet cardiologie)" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={roomForm.location} onChange={(event) => setRoomForm((current) => ({ ...current, location: event.target.value }))} placeholder="Emplacement / adresse interne" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <select value={roomForm.serviceUnitId} onChange={(event) => setRoomForm((current) => ({ ...current, serviceUnitId: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Unite de service</option>
-              {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.department?.name ? `${unit.department.name} - ` : ""}{unit.name}</option>)}
-            </select>
-            <fieldset className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-              <legend className="px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Personnel associé à cette salle</legend>
-              <p className="mb-2 text-xs text-slate-500">Facultatif. Seuls les personnels actifs de cet établissement sont proposés.</p>
-              <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
-                {staff.map((member) => <label key={member.id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-900"><input type="checkbox" checked={roomForm.staffUserIds.includes(member.id)} onChange={() => toggleStaff(member.id, "create")} /><span>{personName(member)} <span className="text-slate-400">· {member.primaryRole || "Personnel"}</span></span></label>)}
-                {!staff.length && <p className="text-xs text-slate-500">Aucun personnel actif disponible.</p>}
-              </div>
-            </fieldset>
-            <button onClick={createRoom} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-aulia-teal px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17} /> Ajouter la salle</button>
-          </div>
-        </Panel>
-
-        <Panel title="Nouveau lit">
-          <div className="space-y-3">
-            <select value={bedForm.roomId} onChange={(event) => setBedForm((current) => ({ ...current, roomId: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Salle</option>
-              {(payload.rooms || []).map((room) => <option key={room.id} value={room.id}>{room.number}</option>)}
-            </select>
-            <input value={bedForm.code} onChange={(event) => setBedForm((current) => ({ ...current, code: event.target.value }))} placeholder="Code du lit" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <button onClick={createBed} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17} /> Ajouter le lit</button>
-          </div>
-        </Panel>
-
-        <Panel title="Nouveau bloc operatoire">
-          <div className="space-y-3">
-            <input value={operatingForm.name} onChange={(event) => setOperatingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom du bloc" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={operatingForm.location} onChange={(event) => setOperatingForm((current) => ({ ...current, location: event.target.value }))} placeholder="Localisation" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={operatingForm.capacity} onChange={(event) => setOperatingForm((current) => ({ ...current, capacity: event.target.value }))} type="number" placeholder="Capacite" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <button onClick={createOperatingRoom} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:text-slate-200"><Plus size={17} /> Ajouter le bloc</button>
-          </div>
-        </Panel>
-      </div>
-
-      <Modal isOpen={Boolean(editingRoom)} onClose={closeRoomEditModal} className="max-w-xl p-0">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-slate-900">Modifier la salle</h3>
-          <div className="mt-5 space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Numéro</label>
-              <input value={roomEditForm.number} onChange={(event) => setRoomEditForm((current) => ({ ...current, number: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Nom de la salle</label>
-              <input value={roomEditForm.name} onChange={(event) => setRoomEditForm((current) => ({ ...current, name: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Emplacement / adresse interne</label>
-              <input value={roomEditForm.location} onChange={(event) => setRoomEditForm((current) => ({ ...current, location: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Unité de service</label>
-              <select value={roomEditForm.serviceUnitId} onChange={(event) => setRoomEditForm((current) => ({ ...current, serviceUnitId: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm">
-                <option value="">Sélectionner</option>
-                {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.department?.name ? `${unit.department.name} - ` : ""}{unit.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Statut</label>
-              <select value={roomEditForm.status} onChange={(event) => setRoomEditForm((current) => ({ ...current, status: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm">
-                <option value="AVAILABLE">AVAILABLE</option>
-                <option value="OCCUPIED">OCCUPIED</option>
-                <option value="MAINTENANCE">MAINTENANCE</option>
-              </select>
-            </div>
-            <fieldset className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-              <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">Personnel associé</legend>
-              <p className="mb-2 text-xs text-slate-500">Ces personnes seront utilisées pour orienter les patients vers la bonne salle.</p>
-              <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
-                {staff.map((member) => <label key={member.id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-900"><input type="checkbox" checked={roomEditForm.staffUserIds.includes(member.id)} onChange={() => toggleStaff(member.id, "edit")} /><span>{personName(member)} <span className="text-xs text-slate-400">· {member.primaryRole || "Personnel"}</span></span></label>)}
-                {!staff.length && <p className="text-xs text-slate-500">Aucun personnel actif disponible.</p>}
-              </div>
-            </fieldset>
-          </div>
-          <div className="mt-6 flex justify-end gap-2">
-            <button onClick={closeRoomEditModal} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Annuler</button>
-            <button onClick={saveRoom} className="rounded-lg bg-aulia-teal px-4 py-2 text-sm font-semibold text-white">Enregistrer</button>
+      <Modal isOpen={creating || Boolean(editing)} onClose={closeForm} className="max-w-2xl p-0">
+        <div className="max-h-[90dvh] overflow-y-auto p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? "Modifier la salle" : "Nouvelle salle"}</h3>
+          <p className="mt-0.5 text-sm text-slate-500">L’adresse précise permet d’orienter le patient sans qu’il se perde.</p>
+          <div className="mt-5"><RoomFormFields form={form} setForm={setForm} units={units} services={services} staff={staff} editing={Boolean(editing)} /></div>
+          {error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={closeForm} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200">Annuler</button>
+            <button type="button" onClick={save} disabled={saving || !formReady(form)} className="rounded-xl bg-aulia-teal px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{editing ? "Enregistrer" : "Créer la salle"}</button>
           </div>
         </div>
       </Modal>
 
-      <Modal isOpen={Boolean(deleteRoomTarget)} onClose={() => setDeleteRoomTarget(null)} className="max-w-lg p-0">
+      <Modal isOpen={Boolean(bedFor)} onClose={() => setBedFor(null)} className="max-w-md p-0">
         <div className="p-6">
-          <h3 className="text-lg font-semibold text-slate-900">Confirmer la suppression</h3>
-          <p className="mt-2 text-sm text-slate-500">Voulez-vous vraiment supprimer la salle <span className="font-semibold text-slate-800">{deleteRoomTarget?.number}</span> ?</p>
-          <div className="mt-6 flex justify-end gap-2">
-            <button onClick={() => setDeleteRoomTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Non</button>
-            <button onClick={confirmDeleteRoom} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Oui, supprimer</button>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Ajouter un lit</h3>
+          <p className="mt-0.5 text-sm text-slate-500">{bedFor?.name} · Porte {bedFor?.number}</p>
+          <input value={bedCode} onChange={(event) => setBedCode(event.target.value)} placeholder="Code du lit (ex. 201-C)" className={`${field} mt-4`} />
+          {error && <p className="mt-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={() => setBedFor(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Annuler</button>
+            <button type="button" onClick={addBed} disabled={!bedCode.trim()} className="rounded-xl bg-aulia-teal px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Ajouter</button>
           </div>
         </div>
       </Modal>
 
-      <Modal isOpen={Boolean(editingOperatingRoom)} onClose={closeOperatingRoomEditModal} className="max-w-xl p-0">
+      <Modal isOpen={Boolean(deleteTarget) || Boolean(deleteOperating)} onClose={() => { setDeleteTarget(null); setDeleteOperating(null); }} className="max-w-md p-0">
         <div className="p-6">
-          <h3 className="text-lg font-semibold text-slate-900">Modifier le bloc opératoire</h3>
-          <div className="mt-5 space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Nom</label>
-              <input value={operatingRoomEditForm.name} onChange={(event) => setOperatingRoomEditForm((current) => ({ ...current, name: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Localisation</label>
-              <input value={operatingRoomEditForm.location} onChange={(event) => setOperatingRoomEditForm((current) => ({ ...current, location: event.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Capacité</label>
-              <input value={operatingRoomEditForm.capacity} onChange={(event) => setOperatingRoomEditForm((current) => ({ ...current, capacity: event.target.value }))} type="number" min="1" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            </div>
-            <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={operatingRoomEditForm.active} onChange={(event) => setOperatingRoomEditForm((current) => ({ ...current, active: event.target.checked }))} /> Actif</label>
-          </div>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Supprimer {deleteTarget ? `la salle ${deleteTarget.name || deleteTarget.number}` : `le bloc ${deleteOperating?.name ?? ""}`} ?</h3>
+          <p className="mt-2 text-sm text-slate-500">Cette action est définitive. Une salle avec un lit occupé ne peut pas être supprimée.</p>
           <div className="mt-6 flex justify-end gap-2">
-            <button onClick={closeOperatingRoomEditModal} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Annuler</button>
-            <button onClick={saveOperatingRoom} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Enregistrer</button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal isOpen={Boolean(deleteOperatingRoomTarget)} onClose={() => setDeleteOperatingRoomTarget(null)} className="max-w-lg p-0">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-slate-900">Confirmer la suppression</h3>
-          <p className="mt-2 text-sm text-slate-500">Voulez-vous vraiment supprimer le bloc opératoire <span className="font-semibold text-slate-800">{deleteOperatingRoomTarget?.name}</span> ?</p>
-          <div className="mt-6 flex justify-end gap-2">
-            <button onClick={() => setDeleteOperatingRoomTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Non</button>
-            <button onClick={confirmDeleteOperatingRoom} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Oui, supprimer</button>
+            <button type="button" onClick={() => { setDeleteTarget(null); setDeleteOperating(null); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Annuler</button>
+            <button type="button" onClick={deleteTarget ? removeRoom : removeOperatingRoom} className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white">Supprimer</button>
           </div>
         </div>
       </Modal>

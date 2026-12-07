@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { addressPatch, PlaceAddress, requireAddress } from '../core/place-address';
 import { ServiceCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
@@ -100,7 +101,9 @@ export class ServicesService {
     }
     // Services that were deactivated during a configuration removal are revived
     // instead of causing a uniqueness error. Their clinical invoice history stays intact.
+    const address = requireAddress(data);
     const serviceData = {
+      ...address,
       name: data.name.trim(),
       description: data.description?.trim() || null,
       active: data.active ?? true,
@@ -120,6 +123,7 @@ export class ServicesService {
         departmentId,
         actor.clinicId,
         category,
+        address,
       );
     }
 
@@ -240,7 +244,9 @@ export class ServicesService {
         );
       }
     }
-    const updateData: { name?: string; description?: string | null; active?: boolean; isParamedical?: boolean; category?: ServiceCategory } = {
+    const address = addressPatch(dto);
+    const updateData: { name?: string; description?: string | null; active?: boolean; isParamedical?: boolean; category?: ServiceCategory } & Partial<PlaceAddress> = {
+      ...address,
       ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
       ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
       ...(dto.active !== undefined ? { active: dto.active } : {}),
@@ -251,7 +257,10 @@ export class ServicesService {
     } else if (dto.name) {
       updateData.isParamedical = isParamedicalServiceName(dto.name);
     }
-    return this.prisma.service.update({ where: { id }, data: updateData });
+    const updated = await this.prisma.service.update({ where: { id }, data: updateData });
+    // The unit routing the service keeps the same address.
+    if (Object.keys(address).length) await this.prisma.serviceUnit.updateMany({ where: { clinicId: actor.clinicId, name: { equals: existing.name, mode: 'insensitive' } }, data: address });
+    return updated;
   }
 
   async remove(id: string, actorId?: string) {
@@ -312,7 +321,7 @@ export class ServicesService {
     return;
   }
 
-  private async ensureServiceUnitForDepartment(serviceName: string, departmentId: string, clinicId: string, category: ServiceCategory) {
+  private async ensureServiceUnitForDepartment(serviceName: string, departmentId: string, clinicId: string, category: ServiceCategory, address?: PlaceAddress) {
     await this.prisma.serviceUnit.upsert({
       where: {
         departmentId_name: {
@@ -320,12 +329,12 @@ export class ServicesService {
           name: serviceName,
         },
       },
-      update: { category },
+      update: { category, ...(address ?? {}) },
       create: {
         name: serviceName,
         departmentId,
         clinicId,
-        location: null,
+        ...(address ?? { location: null }),
         contactNumber: null,
         active: true,
         category,
