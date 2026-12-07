@@ -1,5 +1,13 @@
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, Hourglass } from "lucide-react";
-import { type AntenatalCare, formatShortDate, VISIT_STATUS } from "../../api/antenatal";
+import { type AntenatalBilling, type AntenatalCare, formatShortDate, invoiceStatusLabel, VISIT_STATUS } from "../../api/antenatal";
+
+const BILL_TONE: Record<string, string> = { PAID: "bg-emerald-50 text-emerald-700", COVERED: "bg-sky-50 text-sky-700", CANCELLED: "bg-slate-100 text-slate-500" };
+
+/** Invoice of a CPN (or of the pregnancy package): amount and where it stands at the cashier. */
+function BillChip({ bill, prefix = "" }: { bill?: AntenatalBilling; prefix?: string }) {
+  if (!bill) return null;
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${BILL_TONE[bill.status] ?? "bg-amber-50 text-amber-800"}`}>{prefix}{new Intl.NumberFormat("fr-FR").format(bill.amount)} CDF · {invoiceStatusLabel(bill.status)}</span>;
+}
 
 const weeksBetween = (from: string, to: string) => Math.floor((new Date(to).getTime() - new Date(from).getTime()) / (7 * 86_400_000));
 
@@ -23,6 +31,8 @@ export default function AntenatalTimeline({ care }: { care: AntenatalCare }) {
         </div>
       </div>
 
+      {care.packageBilling && <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">Forfait CPN de la grossesse <BillChip bill={care.packageBilling} /></p>}
+
       <div>
         <div className="flex items-center justify-between text-xs text-slate-500"><span>Début</span><span>40 SA</span></div>
         <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -44,7 +54,7 @@ export default function AntenatalTimeline({ care }: { care: AntenatalCare }) {
               <div className="rounded-2xl border border-slate-100 p-3.5 dark:border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-slate-900 dark:text-white">CPN {visit.number}{visit.slot ? <span className="ml-1.5 text-sm font-normal text-slate-500">· {visit.slot.label}</span> : <span className="ml-1.5 text-sm font-normal text-slate-500">· visite supplémentaire</span>}</p>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.tone}`}>{status.label}</span>
+                  <span className="flex flex-wrap items-center gap-1.5"><BillChip bill={visit.billing} /><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.tone}`}>{status.label}</span></span>
                 </div>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <Clock3 size={12} />

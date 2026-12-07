@@ -1,5 +1,4 @@
-import { AddressFields } from "../../components/common/PlaceAddress";
-import { hasAddress } from "../../components/common/placeAddressFormat";
+import ConsultationTariffsPanel from "./ConsultationTariffsPanel";
 import { useEffect, useMemo, useState } from "react";
 import { Building2, Layers3, MapPin, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { apiFetch } from "../../config/api";
@@ -87,7 +86,7 @@ export default function GestionDepartAdmin() {
   const [isLoading, setIsLoading] = useState(true);
   const [departmentForm, setDepartmentForm] = useState({ name: "", code: "", type: "MEDICAL", description: "", isParamedical: false });
   const [departmentChoice, setDepartmentChoice] = useState("");
-  const [unitForm, setUnitForm] = useState({ name: "", departmentId: "", building: "", floor: "", wing: "", location: "", price: "" });
+  const [unitForm, setUnitForm] = useState({ name: "", departmentId: "", price: "" });
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Department | null>(null);
   const [editForm, setEditForm] = useState({ name: "", code: "", type: "MEDICAL", description: "", isParamedical: false });
@@ -199,11 +198,6 @@ export default function GestionDepartAdmin() {
   const createUnit = async () => {
     const name = unitForm.name?.trim() || "";
     if (!name || !unitForm.departmentId) return;
-    if (!hasAddress(unitForm)) {
-      window.alert("L’adresse précise est obligatoire : indiquez au moins le bâtiment et le niveau.");
-      return;
-    }
-    const address = { building: unitForm.building.trim(), floor: unitForm.floor.trim(), wing: unitForm.wing.trim() || undefined, location: unitForm.location.trim() || undefined };
 
     const normalized = normalize(name).replace(/[^a-z0-9]/g, '');
     const department = departments.find((item) => item.id === unitForm.departmentId);
@@ -211,8 +205,11 @@ export default function GestionDepartAdmin() {
       || normalize(department?.name || '').includes('administration')
       || ['reception', 'accueil', 'caisse', 'cashier', 'finance', 'comptabilite', 'secretariat', 'gestion'].some((keyword) => normalized.includes(keyword));
 
-    if (!isInternal && (!unitForm.price || Number(unitForm.price) <= 0)) {
-      window.alert('Le tarif est requis pour les services proposés aux patients. Les unités administratives n’en ont jamais.');
+    // The tariff is optional: nursing care, for instance, is not billed; a unit
+    // with sub-services gets its prices from its responsable (Prestations & tarifs).
+    const price = unitForm.price.trim() ? Number(unitForm.price) : null;
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+      window.alert('Le tarif doit être un montant positif, ou laissé vide.');
       return;
     }
 
@@ -224,7 +221,6 @@ export default function GestionDepartAdmin() {
           description: `Service ${name}`,
           departmentId: unitForm.departmentId,
           active: true,
-          ...address,
         }),
       });
 
@@ -234,15 +230,14 @@ export default function GestionDepartAdmin() {
           name,
           departmentId: unitForm.departmentId,
           active: true,
-          ...address,
         }),
       });
 
-      if (!isInternal) {
+      if (!isInternal && price !== null) {
         try {
           await apiFetch(`/services/${service.id}/prices`, {
             method: "POST",
-            body: JSON.stringify({ prix: Number(unitForm.price), actif: true }),
+            body: JSON.stringify({ prix: price, actif: true }),
           });
         } catch (err: any) {
           console.error('Failed to add price:', err);
@@ -251,7 +246,7 @@ export default function GestionDepartAdmin() {
         }
       }
 
-      setUnitForm({ name: "", departmentId: "", building: "", floor: "", wing: "", location: "", price: "" });
+      setUnitForm({ name: "", departmentId: "", price: "" });
       await reload();
     } catch (error: any) {
       console.error(error);
@@ -375,12 +370,14 @@ export default function GestionDepartAdmin() {
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
             <input value={unitForm.name} onChange={(event) => setUnitForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom de l'unité" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            {unitIsAdministrative ? <div className="flex min-h-11 items-center rounded-lg border border-aulia-teal/25 bg-aulia-teal/10 px-3 text-sm text-aulia-navy dark:text-teal-100">Unité administrative interne : aucun tarif patient.</div> : <input value={unitForm.price} onChange={(event) => setUnitForm((current) => ({ ...current, price: event.target.value }))} placeholder="Tarif CDF" type="number" min="0" step="0.01" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />}
-            <div className="md:col-span-2"><AddressFields value={unitForm} onChange={(next) => setUnitForm((current) => ({ ...current, ...next, building: next.building ?? "", floor: next.floor ?? "", wing: next.wing ?? "", location: next.location ?? "" }))} /></div>
-            <button onClick={createUnit} disabled={!hasAddress(unitForm)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:col-span-2"><Plus size={17} /> Ajouter l'unité</button>
+            {unitIsAdministrative ? <div className="flex min-h-11 items-center rounded-lg border border-aulia-teal/25 bg-aulia-teal/10 px-3 text-sm text-aulia-navy dark:text-teal-100">Unité administrative interne : aucun tarif patient.</div> : <input value={unitForm.price} onChange={(event) => setUnitForm((current) => ({ ...current, price: event.target.value }))} placeholder="Tarif CDF (facultatif)" type="number" min="0" step="0.01" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />}
+            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400 md:col-span-2">Sans tarif si l’unité n’est pas facturée (soins infirmiers) ou si ses prix dépendent de ses sous-services : son responsable les crée dans « Prestations & tarifs ». L’adresse précise se donne pour chaque salle de l’unité.</p>
+            <button onClick={createUnit} disabled={!unitForm.name.trim() || !unitForm.departmentId} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:col-span-2"><Plus size={17} /> Ajouter l'unité</button>
           </div>
         </Panel>
       </div>
+
+      <ConsultationTariffsPanel />
 
       <Modal isOpen={Boolean(editingDepartment)} onClose={closeEditModal} className="max-w-2xl p-0">
         <div className="p-6">

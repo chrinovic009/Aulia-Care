@@ -24,6 +24,30 @@ export function requireAddress(input: PlaceAddressInput): PlaceAddress {
   return { building, floor, wing: clean(input.wing, 'Aile ou couloir', 80) || null, location: clean(input.location, 'Repère', 240) || null };
 }
 
+/**
+ * Address of a unit or a service, now optional: the precise address belongs
+ * to the rooms. When one is given it must still be complete.
+ */
+export function optionalAddress(input: PlaceAddressInput): PlaceAddress | null {
+  const given = [input.building, input.floor, input.wing, input.location].some((value) => (value ?? '').toString().trim());
+  return given ? requireAddress(input) : null;
+}
+
+type LocatedPlace = PlaceAddressInput & { name?: string | null; number?: string | null };
+
+/**
+ * Where a catalogue service is: its own address when it has one, otherwise
+ * the first located room attached to it (paramedical rooms, then the rooms of
+ * the unit bearing its name).
+ */
+export function placeOfService(service: PlaceAddressInput, rooms: LocatedPlace[]): PlaceAddressInput | null {
+  if (hasAddress(service)) return service;
+  const room = rooms.find((item) => hasAddress(item));
+  if (!room) return null;
+  const label = [room.name, room.number ? `salle ${room.number}` : null].filter(Boolean).join(' · ');
+  return { building: room.building, floor: room.floor, wing: room.wing ?? null, location: [label || null, room.location || null].filter(Boolean).join(' — ') || null };
+}
+
 /** Address changes on an update: only the parts sent, never emptied. */
 export function addressPatch(input: PlaceAddressInput): Partial<PlaceAddress> {
   const patch: Partial<PlaceAddress> = {};

@@ -6,7 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedActor, ClinicContextService } from '../core/clinic-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffAvailabilityService } from './staff-availability.service';
-import { formatAddress, hasAddress } from '../core/place-address';
+import { formatAddress } from '../core/place-address';
 
 type Authed = { user?: AuthenticatedActor };
 const ORIENTING_ROLES = ['RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'MIDWIFE', 'ADMIN', 'SUPER_ADMIN', 'SURGEON', 'ANESTHESIOLOGIST'] as const;
@@ -35,13 +35,17 @@ export class StaffingController {
       select: { id: true, name: true, building: true, floor: true, wing: true, location: true, staff: { where: { actif: true }, select: { userId: true } }, responsables: { where: { actif: true }, select: { userId: true } } },
     });
     const members = new Map(services.map((service) => [service.id, [...new Set([...service.staff, ...service.responsables].map((item) => item.userId))]]));
-    const states = await this.availability.availability([...members.values()].flat(), actor.clinicId);
+    const [states, places] = await Promise.all([
+      this.availability.availability([...members.values()].flat(), actor.clinicId),
+      this.availability.servicePlaces(actor.clinicId, services),
+    ]);
     return services.map((service) => {
       const ids = members.get(service.id) ?? [];
       const onDuty = ids.filter((id) => states.get(id)?.available).length;
-      const address = formatAddress(service);
-      const located = hasAddress(service);
-      return { id: service.id, name: service.name, address, staff: ids.length, onDuty, available: onDuty > 0 && located, reason: !located ? 'Adresse du service à compléter' : ids.length === 0 ? 'Aucun personnel affecté' : onDuty === 0 ? 'Personne en poste en ce moment' : null };
+      const place = places.get(service.id) ?? null;
+      const address = place ? formatAddress(place) : null;
+      const located = Boolean(place);
+      return { id: service.id, name: service.name, address, staff: ids.length, onDuty, available: onDuty > 0 && located, reason: !located ? 'Aucune salle avec adresse' : ids.length === 0 ? 'Aucun personnel affecté' : onDuty === 0 ? 'Personne en poste en ce moment' : null };
     });
   }
 

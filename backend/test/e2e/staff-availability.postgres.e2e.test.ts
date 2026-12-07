@@ -55,11 +55,20 @@ test('PostgreSQL : un patient n’est jamais orienté vers un service sans perso
     await assert.rejects(() => availability.assertServiceStaffed(empty.id, clinic.id, now), /aucun personnel affecté/);
     const nowhere = await prisma.service.create({ data: { clinicId: clinic.id, name: `Sans adresse ${suffix}`, category: ServiceCategory.OTHER_CLINICAL, staff: { create: [{ userId: onDuty.user.id }] } } });
     await assert.rejects(() => availability.assertServiceStaffed(nowhere.id, clinic.id, now), /adresse précise/);
+    // The address is given with the rooms: a located room attached to the service is enough.
+    const department = await prisma.department.create({ data: { clinicId: clinic.id, name: `Labo ${suffix}`, code: `L-${suffix}`, type: 'LABORATORY' } });
+    const unit = await prisma.serviceUnit.create({ data: { clinicId: clinic.id, departmentId: department.id, name: `Unité ${suffix}`, category: ServiceCategory.LABORATORY } });
+    await prisma.room.create({ data: { number: `S-${suffix}`, name: 'Prélèvements', kind: 'PARAMEDICAL', serviceUnitId: unit.id, paramedicalServiceId: nowhere.id, building: 'C', floor: '2' } });
+    assert.match((await availability.availableStaffOfService(nowhere.id, clinic.id, now)).address ?? '', /Bâtiment C · Niveau 2 — Prélèvements · salle S-/);
+    assert.deepEqual(await availability.assertServiceStaffed(nowhere.id, clinic.id, now), [onDuty.user.id]);
     await assert.rejects(() => availability.assertServiceStaffed(resting.id, clinic.id, now), /Personne n’est en poste/);
     assert.deepEqual(await availability.assertServiceStaffed(staffed.id, clinic.id, now), [onDuty.user.id]);
     assert.deepEqual(await availability.availableWithRole([RoleSlug.PHYSICIAN], clinic.id, now), [onDuty.user.id]);
   } finally {
     if (clinicId) {
+      await prisma.room.deleteMany({ where: { serviceUnit: { clinicId } } }).catch(() => undefined);
+      await prisma.serviceUnit.deleteMany({ where: { clinicId } }).catch(() => undefined);
+      await prisma.department.deleteMany({ where: { clinicId } }).catch(() => undefined);
       await prisma.serviceStaff.deleteMany({ where: { service: { clinicId } } }).catch(() => undefined);
       await prisma.service.deleteMany({ where: { clinicId } }).catch(() => undefined);
       await prisma.leaveRequest.deleteMany({ where: { employee: { clinicId } } }).catch(() => undefined);

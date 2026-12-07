@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { addressPatch, PlaceAddress, requireAddress } from '../core/place-address';
+import { addressPatch, optionalAddress, PlaceAddress } from '../core/place-address';
 import { ServiceCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
@@ -101,9 +101,10 @@ export class ServicesService {
     }
     // Services that were deactivated during a configuration removal are revived
     // instead of causing a uniqueness error. Their clinical invoice history stays intact.
-    const address = requireAddress(data);
+    // The precise address is given with each room; a service may still carry one.
+    const address = optionalAddress(data);
     const serviceData = {
-      ...address,
+      ...(address ?? {}),
       name: data.name.trim(),
       description: data.description?.trim() || null,
       active: data.active ?? true,
@@ -123,7 +124,7 @@ export class ServicesService {
         departmentId,
         actor.clinicId,
         category,
-        address,
+        address ?? undefined,
       );
     }
 

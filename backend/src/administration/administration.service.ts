@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BedStatus, Prisma, RoomKind, RoomStatus } from '@prisma/client';
-import { addressPatch, requireAddress } from '../core/place-address';
+import { addressPatch, optionalAddress, requireAddress } from '../core/place-address';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
 import { UpdateClinicBrandingDto } from './dto/update-clinic-branding.dto';
@@ -435,7 +435,8 @@ export class AdministrationService {
     const name = String(data.name || '').trim();
     if (!name) throw new BadRequestException('Le nom de l’unité est obligatoire.');
     const category = categoryForDepartmentType(department.type);
-    const address = requireAddress(data);
+    // The precise address is given with each room of the unit.
+    const address = optionalAddress(data) ?? {};
     const prior = await this.prisma.serviceUnit.findFirst({ where: { departmentId: department.id, clinicId: actor.clinicId, name } });
     const created = prior
       ? await this.prisma.serviceUnit.update({ where: { id: prior.id }, data: { deletedAt: null, ...address, contactNumber: data.contactNumber ?? null, active: data.active ?? true, category } })

@@ -364,6 +364,8 @@ const developerNavItems: NavItem[] = [
 ];
 
 const othersItems: NavItem[] = [];
+/** Unit responsables build their services and prices; physicians, reception and cashier bill them. */
+const PRESTATION_ROLES = ["ADMIN", "MEDICAL_DIRECTOR", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "RADIOLOGIST", "LAB_MANAGER", "CASHIER", "RECEPTIONIST"];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -415,7 +417,7 @@ const AppSidebar: React.FC = () => {
     };
   }, [currentUser?.id, currentUser?.clinicId, currentUser?.primaryRole]);
   // The personal HR space keeps the menu of the person's own workspace.
-  const sectionPath = location.pathname.startsWith("/mon-espace-rh") && currentUser ? getHomePath(currentUser) : location.pathname;
+  const sectionPath = (location.pathname.startsWith("/mon-espace-rh") || location.pathname.startsWith("/prestations")) && currentUser ? getHomePath(currentUser) : location.pathname;
   const isDirectorSection = sectionPath.startsWith("/medical-director");
   const isReceptionSection = sectionPath.startsWith("/reception");
   const isNurseSection = sectionPath.startsWith("/nurse");
@@ -458,6 +460,7 @@ const AppSidebar: React.FC = () => {
   if(hasRole(currentUser,"MEDICAL_DIRECTOR")) extras.push({icon:<DocsIcon/>,name:"Direction médicale",path:"/medical-director"});
   if(currentUser?.primaryRole==="PHYSICIAN") extras.push({icon:<ChatIcon/>,name:"Avis spécialisés",path:"/doctor/referrals"});
   if(currentUser?.primaryRole && !["PATIENT","DEV"].includes(currentUser.primaryRole)) extras.push({icon:<CalenderIcon/>,name:"Mon espace RH",path:"/mon-espace-rh"});
+  if(currentUser?.primaryRole && PRESTATION_ROLES.includes(currentUser.primaryRole)) extras.push({icon:<BoxCubeIcon/>,name:"Prestations & tarifs",path:"/prestations"});
   if(currentUser?.primaryRole==="ADMIN" || currentUser?.primaryRole==="SUPER_ADMIN") extras.push({icon:<UserCircleIcon/>,name:"Médecin directeur",path:currentUser.primaryRole==="ADMIN"?"/administration/medical-director":"/admin/medical-director"});
   const visibleNavItems = [...(isDirectorSection ? doctorNavItems : activeNavItems),...extras];
   const [lockedItem, setLockedItem] = useState<NavItem | null>(null);

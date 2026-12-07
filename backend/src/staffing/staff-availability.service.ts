@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { RoleSlug } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { hasAddress } from '../core/place-address';
+import { formatAddress, hasAddress, PlaceAddressInput, placeOfService } from '../core/place-address';
 import { UsersService } from '../users/users.service';
 
 /** Why a member of staff cannot receive a patient right now. */
@@ -92,22 +92,49 @@ export class StaffAvailabilityService {
   }
 
   /** Members of a catalogue service (staff and leads) who are on duty now. */
+  /**
+   * Where each catalogue service is: its own address, or the address of a
+   * room attached to it (paramedical room, or room of the unit of that name).
+   */
+  async servicePlaces(clinicId: string, services: Array<{ id: string; name: string } & PlaceAddressInput>) {
+    const places = new Map<string, PlaceAddressInput | null>();
+    const unlocated = services.filter((service) => !hasAddress(service));
+    for (const service of services) if (hasAddress(service)) places.set(service.id, service);
+    if (!unlocated.length) return places;
+    const located = { building: { not: null }, floor: { not: null } };
+    const roomSelect = { building: true, floor: true, wing: true, location: true, name: true, number: true } as const;
+    const [paramedicalRooms, units] = await Promise.all([
+      this.prisma.room.findMany({ where: { paramedicalServiceId: { in: unlocated.map((service) => service.id) }, ...located }, orderBy: { number: 'asc' }, select: { ...roomSelect, paramedicalServiceId: true } }),
+      this.prisma.serviceUnit.findMany({
+        where: { clinicId, deletedAt: null, OR: unlocated.map((service) => ({ name: { equals: service.name, mode: 'insensitive' as const } })) },
+        select: { name: true, rooms: { where: located, orderBy: { number: 'asc' }, select: roomSelect } },
+      }),
+    ]);
+    for (const service of unlocated) {
+      const own = paramedicalRooms.filter((room) => room.paramedicalServiceId === service.id);
+      const unitRooms = units.filter((unit) => unit.name.toLowerCase() === service.name.toLowerCase()).flatMap((unit) => unit.rooms);
+      places.set(service.id, placeOfService(service, [...own, ...unitRooms]));
+    }
+    return places;
+  }
+
   async availableStaffOfService(serviceId: string, clinicId: string, now = new Date()) {
     const service = await this.prisma.service.findFirst({
       where: { id: serviceId, clinicId },
       select: { id: true, name: true, building: true, floor: true, wing: true, location: true, staff: { where: { actif: true }, select: { userId: true } }, responsables: { where: { actif: true }, select: { userId: true } } },
     });
-    if (!service) return { service: null, members: [] as string[], available: [] as string[] };
+    if (!service) return { service: null, place: null, members: [] as string[], available: [] as string[] };
+    const place = (await this.servicePlaces(clinicId, [service])).get(service.id) ?? null;
     const members = [...new Set([...service.staff, ...service.responsables].map((item) => item.userId))];
     const states = await this.availability(members, clinicId, now);
-    return { service, members, available: members.filter((id) => states.get(id)?.available) };
+    return { service, place, address: place ? formatAddress(place) : null, members, available: members.filter((id) => states.get(id)?.available) };
   }
 
   /** Refuses sending a patient to a service that has nobody on duty. */
   async assertServiceStaffed(serviceId: string, clinicId: string, now = new Date()) {
-    const { service, members, available } = await this.availableStaffOfService(serviceId, clinicId, now);
+    const { service, place, members, available } = await this.availableStaffOfService(serviceId, clinicId, now);
     if (!service) throw new BadRequestException('Service introuvable dans cet établissement.');
-    if (!hasAddress(service)) throw new BadRequestException(`Le service « ${service.name} » n’a pas d’adresse précise (bâtiment et niveau) : complétez-la dans Administration > Services avant d’y orienter un patient.`);
+    if (!place) throw new BadRequestException(`Le service « ${service.name} » n’a aucune salle avec une adresse précise (bâtiment et niveau) : ajoutez-lui une salle dans Administration > Salles avant d’y orienter un patient.`);
     if (!members.length) throw new BadRequestException(`Le service « ${service.name} » n’a aucun personnel affecté : le patient ne peut pas y être orienté.`);
     if (!available.length) throw new BadRequestException(`Personne n’est en poste en ce moment au service « ${service.name} » (absents, en repos ou dans un autre shift).`);
     return available;

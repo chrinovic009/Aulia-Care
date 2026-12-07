@@ -3,17 +3,29 @@ import { AlertTriangle, Baby, CheckCircle2, HeartHandshake, Loader2, Search, Use
 import PageMeta from "../../components/common/PageMeta";
 import AntenatalTimeline from "../../components/antenatal/AntenatalTimeline";
 import {
+  antenatalPricingLabel,
   fetchAntenatalCare,
   fetchAntenatalWomen,
   fetchMaternityStaffing,
   openAntenatalCare,
+  invoiceStatusLabel,
   recordAntenatalArrival,
   type AntenatalCare,
+  type AntenatalPricing,
   type AntenatalWoman,
 } from "../../api/antenatal";
 
 const field = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 const card = "rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900";
+
+/** What the reception tells the woman about payment after opening or arrival. */
+const billingNote = (care: AntenatalCare) => {
+  const waiting = care.visits.find((visit) => visit.id === care.waitingVisitId);
+  const bill = waiting?.billing ?? (waiting?.number === 1 ? care.packageBilling : null);
+  if (bill) return ` Facture CPN de ${new Intl.NumberFormat("fr-FR").format(bill.amount)} CDF : ${invoiceStatusLabel(bill.status)}.`;
+  if (care.pricing?.mode === "PER_PREGNANCY") return " Visite incluse dans le forfait de la grossesse.";
+  return " CPN gratuite : aucune facture.";
+};
 
 const initials = (name?: string | null) => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
 
@@ -28,7 +40,7 @@ export default function CpnReception() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<AntenatalWoman | null>(null);
   const [care, setCare] = useState<AntenatalCare | null>(null);
-  const [staffing, setStaffing] = useState<{ onDuty: number; available: boolean } | null>(null);
+  const [staffing, setStaffing] = useState<{ onDuty: number; available: boolean; pricing?: AntenatalPricing } | null>(null);
   const [mode, setMode] = useState<"lmp" | "weeks">("lmp");
   const [form, setForm] = useState({ lastMenstrualPeriod: "", gestationalWeeks: "", gravida: "", parity: "" });
   const [saving, setSaving] = useState(false);
@@ -67,7 +79,7 @@ export default function CpnReception() {
     try {
       const next = await action();
       setCare(next);
-      setNotice(message);
+      setNotice(`${message}${billingNote(next)}`);
       setWomen((current) => current.map((woman) => woman.id === next.patient.id ? { ...woman, care: { id: next.id, weeks: next.weeks, expectedDeliveryDate: next.expectedDeliveryDate, visitsDone: next.visits.filter((visit) => visit.status === "DONE").length, waiting: true } } : woman));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Action impossible.");
@@ -103,6 +115,7 @@ export default function CpnReception() {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">Réception · Maternité</p>
               <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">Consultations prénatales</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">CPN recentrée : quatre contacts (avant 16 semaines, 24–28, vers 32 et à 36 semaines). Chaque arrivée est envoyée aux infirmiers de la maternité en poste.</p>
+              <p className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">Tarif : {antenatalPricingLabel(staffing?.pricing)}</p>
             </div>
           </div>
           <div className={`shrink-0 rounded-2xl px-4 py-3 ring-1 ${maternityClosed ? "bg-white text-rose-700 ring-white" : "bg-white/10 ring-white/20"}`}>

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, RoleSlug } from '@prisma/client';
+import { chargeInvoiceToSubscription } from '../billing/subscription-coverage';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
 import { findAct } from '../nursing/nursing-catalogue';
 import { activeServices } from '../nursing/nursing-assignment';
@@ -17,6 +18,7 @@ import {
   slotOf,
   startOfDay,
 } from './antenatal-calendar';
+import { AntenatalCharge, antenatalCharge, AntenatalPricing, FREE_ANTENATAL } from './antenatal-pricing';
 
 const RECEPTION: RoleSlug[] = [RoleSlug.RECEPTIONIST, RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN];
 const READERS: RoleSlug[] = [...RECEPTION, RoleSlug.NURSE, RoleSlug.MIDWIFE, RoleSlug.PHYSICIAN, RoleSlug.MEDICAL_DIRECTOR];
@@ -40,7 +42,7 @@ const CARE_INCLUDE = {
   visits: {
     orderBy: { number: 'asc' as const },
     select: {
-      id: true, number: true, windowStart: true, windowEnd: true, status: true, arrivedAt: true, completedAt: true, gestationalWeeks: true, dangerSigns: true, referred: true,
+      id: true, number: true, windowStart: true, windowEnd: true, status: true, arrivedAt: true, completedAt: true, gestationalWeeks: true, dangerSigns: true, referred: true, invoiceId: true,
       nurse: { select: { id: true, firstName: true, lastName: true } },
       nursingAct: { select: { id: true, values: true, alert: true, alertReasons: true, performedAt: true } },
     },
@@ -48,6 +50,7 @@ const CARE_INCLUDE = {
 } satisfies Prisma.AntenatalCareInclude;
 
 type CareRow = Prisma.AntenatalCareGetPayload<{ include: typeof CARE_INCLUDE }>;
+type InvoiceState = { id: string; status: string; totalAmount: Prisma.Decimal };
 
 /**
  * Antenatal follow-up (CPN recentrée): the reception opens it for a woman and
@@ -87,8 +90,24 @@ export class AntenatalService {
 
   async maternityStaffing(actorInput?: AuthenticatedActor) {
     const actor = await this.actor(actorInput, READERS, 'Accès réservé au personnel.');
-    const nurses = await this.maternityNursesOnDuty(actor.clinicId);
-    return { onDuty: nurses.length, available: nurses.length > 0 };
+    const [nurses, pricing] = await Promise.all([this.maternityNursesOnDuty(actor.clinicId), this.pricing(actor.clinicId)]);
+    return { onDuty: nurses.length, available: nurses.length > 0, pricing };
+  }
+
+  /** How the establishment bills the CPN (free until it says otherwise). */
+  async pricing(clinicId: string): Promise<AntenatalPricing> {
+    const row = await this.prisma.antenatalPricing.findUnique({ where: { clinicId }, select: { mode: true, amount: true } });
+    return row ? { mode: row.mode, amount: Number(row.amount) } : FREE_ANTENATAL;
+  }
+
+  /** CPN invoice for the cashier (or the company subscription), at the price of the day. */
+  private async bill(tx: Prisma.TransactionClient, actor: OperationalClinicActor, patientId: string, charge: AntenatalCharge, origin: string) {
+    const invoice = await tx.invoice.create({
+      data: { clinicId: actor.clinicId, patientId, issuedById: actor.id, type: 'SERVICE', status: 'PENDING', totalAmount: charge.amount, balanceDue: charge.amount, remarks: `${origin} - ${charge.label}` },
+    });
+    await tx.invoiceLine.create({ data: { invoiceId: invoice.id, label: charge.label, quantity: 1, unitPrice: charge.amount, totalAmount: charge.amount } });
+    await chargeInvoiceToSubscription(tx, patientId, actor.clinicId, invoice.id, charge.label, charge.amount, null);
+    return invoice.id;
   }
 
   private async requireMaternityOpen(clinicId: string) {
@@ -170,29 +189,40 @@ export class AntenatalService {
     await this.requireMaternityOpen(actor.clinicId);
 
     const plan = planVisits(lastMenstrualPeriod, now);
+    const pricing = await this.pricing(actor.clinicId);
     try {
-      const care = await this.prisma.antenatalCare.create({
-        data: {
-          clinicId: actor.clinicId,
-          patientId: patient.id,
-          lastMenstrualPeriod,
-          expectedDeliveryDate: expectedDelivery(lastMenstrualPeriod),
-          gravida,
-          parity,
-          registeredById: actor.id,
-          visits: {
-            create: plan.map((visit) => ({
-              clinicId: actor.clinicId,
-              number: visit.number,
-              windowStart: visit.windowStart,
-              windowEnd: visit.windowEnd,
-              ...(visit.number === 1 ? { status: 'WAITING' as const, arrivedAt: now, arrivalRecordedById: actor.id } : {}),
-            })),
+      const careId = await this.prisma.$transaction(async (tx) => {
+        const care = await tx.antenatalCare.create({
+          data: {
+            clinicId: actor.clinicId,
+            patientId: patient.id,
+            lastMenstrualPeriod,
+            expectedDeliveryDate: expectedDelivery(lastMenstrualPeriod),
+            gravida,
+            parity,
+            registeredById: actor.id,
+            visits: {
+              create: plan.map((visit) => ({
+                clinicId: actor.clinicId,
+                number: visit.number,
+                windowStart: visit.windowStart,
+                windowEnd: visit.windowEnd,
+                ...(visit.number === 1 ? { status: 'WAITING' as const, arrivedAt: now, arrivalRecordedById: actor.id } : {}),
+              })),
+            },
           },
-        },
-        include: CARE_INCLUDE,
+          select: { id: true, visits: { where: { number: 1 }, select: { id: true } } },
+        });
+        // The first visit is today: billed now, per visit or as the pregnancy package.
+        const charge = antenatalCharge(pricing, 'OPEN', 1);
+        if (charge) {
+          const invoiceId = await this.bill(tx, actor, patient.id, charge, `AntenatalCare:${care.id}`);
+          if (pricing.mode === 'PER_PREGNANCY') await tx.antenatalCare.update({ where: { id: care.id }, data: { invoiceId } });
+          else if (care.visits[0]) await tx.antenatalVisit.update({ where: { id: care.visits[0].id }, data: { invoiceId } });
+        }
+        return care.id;
       });
-      return this.view(care, now);
+      return this.care(careId, actorInput);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Cette patiente a déjà un suivi de grossesse en cours : enregistrez simplement son arrivée.');
@@ -210,16 +240,28 @@ export class AntenatalService {
     if (care.visits.some((visit) => visit.status === 'WAITING')) throw new ConflictException('Une visite CPN de cette patiente attend déjà la maternité.');
     await this.requireMaternityOpen(actor.clinicId);
     const now = new Date();
+    const pricing = await this.pricing(actor.clinicId);
     const next = care.visits.find((visit) => visit.status === 'PLANNED');
-    if (next) {
-      await this.prisma.antenatalVisit.update({ where: { id: next.id }, data: { status: 'WAITING', arrivedAt: now, arrivalRecordedById: actor.id } });
-    } else {
-      // The four contacts are done: an extra visit until delivery.
-      const number = (care.visits.at(-1)?.number ?? 0) + 1;
-      await this.prisma.antenatalVisit.create({
-        data: { clinicId: actor.clinicId, careId: care.id, number, windowStart: startOfDay(now), windowEnd: new Date(startOfDay(now).getTime() + DAY_MS - 1), status: 'WAITING', arrivedAt: now, arrivalRecordedById: actor.id },
-      });
-    }
+    await this.prisma.$transaction(async (tx) => {
+      let visit: { id: string; number: number };
+      if (next) {
+        const moved = await tx.antenatalVisit.updateMany({ where: { id: next.id, status: 'PLANNED' }, data: { status: 'WAITING', arrivedAt: now, arrivalRecordedById: actor.id } });
+        if (!moved.count) throw new ConflictException('L’arrivée de cette patiente vient d’être enregistrée.');
+        visit = next;
+      } else {
+        // The four contacts are done: an extra visit until delivery.
+        const number = (care.visits.at(-1)?.number ?? 0) + 1;
+        visit = await tx.antenatalVisit.create({
+          data: { clinicId: actor.clinicId, careId: care.id, number, windowStart: startOfDay(now), windowEnd: new Date(startOfDay(now).getTime() + DAY_MS - 1), status: 'WAITING', arrivedAt: now, arrivalRecordedById: actor.id },
+          select: { id: true, number: true },
+        });
+      }
+      const charge = antenatalCharge(pricing, 'ARRIVAL', visit.number);
+      if (charge) {
+        const invoiceId = await this.bill(tx, actor, care.patientId, charge, `AntenatalVisit:${visit.id}`);
+        await tx.antenatalVisit.update({ where: { id: visit.id }, data: { invoiceId } });
+      }
+    });
     return this.care(care.id, actorInput);
   }
 
@@ -228,10 +270,19 @@ export class AntenatalService {
     const actor = await this.actor(actorInput, READERS, 'Accès réservé au personnel.');
     const care = await this.prisma.antenatalCare.findFirst({ where: { id: careId, clinicId: actor.clinicId }, include: CARE_INCLUDE });
     if (!care) throw new NotFoundException('Suivi de grossesse introuvable.');
-    return this.view(care, new Date());
+    const invoiceIds = [care.invoiceId, ...care.visits.map((visit) => visit.invoiceId)].filter((id): id is string => Boolean(id));
+    const [invoices, pricing] = await Promise.all([
+      invoiceIds.length ? this.prisma.invoice.findMany({ where: { id: { in: invoiceIds }, clinicId: actor.clinicId }, select: { id: true, status: true, totalAmount: true } }) : Promise.resolve([] as InvoiceState[]),
+      this.pricing(actor.clinicId),
+    ]);
+    return this.view(care, new Date(), new Map(invoices.map((invoice) => [invoice.id, invoice])), pricing);
   }
 
-  private view(care: CareRow, now: Date) {
+  private view(care: CareRow, now: Date, invoices = new Map<string, InvoiceState>(), pricing: AntenatalPricing = FREE_ANTENATAL) {
+    const billing = (invoiceId: string | null) => {
+      const invoice = invoiceId ? invoices.get(invoiceId) : null;
+      return invoice ? { invoiceId: invoice.id, status: invoice.status, amount: Number(invoice.totalAmount) } : null;
+    };
     const weeks = gestationalWeeks(care.lastMenstrualPeriod, now);
     const previous = care.visits
       .filter((visit) => visit.status === 'DONE' && visit.completedAt && visit.nursingAct)
@@ -250,6 +301,8 @@ export class AntenatalService {
       gravida: care.gravida,
       parity: care.parity,
       calendar: CPN_SLOTS,
+      pricing,
+      packageBilling: billing(care.invoiceId),
       visits: care.visits.map((visit) => {
         const slot = slotOf(care.lastMenstrualPeriod, visit.windowStart, visit.windowEnd);
         const late = visit.status === 'PLANNED' && visit.windowEnd.getTime() < now.getTime();
@@ -265,6 +318,7 @@ export class AntenatalService {
           gestationalWeeks: visit.gestationalWeeks,
           dangerSigns: visit.dangerSigns,
           referred: visit.referred,
+          billing: billing(visit.invoiceId),
           nurse: visit.nurse ? fullName(visit.nurse) : null,
           values: visit.nursingAct?.values ?? null,
           alertReasons: visit.nursingAct?.alertReasons ?? [],

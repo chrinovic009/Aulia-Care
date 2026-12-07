@@ -114,10 +114,8 @@ export default function GestionServAdmin() {
         description: form.description.trim(),
         active: form.active,
         isParamedical: form.isParamedical,
-        building: form.building.trim(),
-        floor: form.floor.trim(),
-        wing: form.wing.trim(),
-        location: form.location.trim(),
+        // The precise address is given with the rooms; it is only sent when complete.
+        ...(hasAddress(form) ? { building: form.building.trim(), floor: form.floor.trim(), wing: form.wing.trim(), location: form.location.trim() } : {}),
       }),
     });
     closeEditModal();
@@ -149,7 +147,7 @@ export default function GestionServAdmin() {
             headers={["Service", "Responsable", "Equipe", "Tarif actif", "Statut"]}
             empty={isLoading ? "Chargement des services..." : "Aucun service enregistre."}
             rows={services.map((service) => [
-              <div key="service"><p className="font-semibold text-slate-900 dark:text-white">{service.name} {service.isParamedical ? <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Paramédical</span> : null}</p><p className="text-xs text-slate-500">{service.description || "-"}</p><div className="mt-1"><AddressLine address={service} /></div></div>,
+              <div key="service"><p className="font-semibold text-slate-900 dark:text-white">{service.name} {service.isParamedical ? <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Paramédical</span> : null}</p><p className="text-xs text-slate-500">{service.description || "-"}</p><div className="mt-1">{hasAddress(service) ? <AddressLine address={service} /> : <span className="text-xs text-slate-500">Adresse : celle de ses salles</span>}</div></div>,
               service.responsables?.map((item) => userName(item.user)).filter(Boolean).join(", ") || "-",
               service.staff?.map((item) => userName(item.user)).filter(Boolean).slice(0, 3).join(", ") || `${service.staff?.length || 0} membre(s)`,
               service.tarifs?.[0]?.prix ? formatMoney(service.tarifs[0].prix) : "-",
@@ -203,7 +201,11 @@ export default function GestionServAdmin() {
               <label className="mb-1 block text-sm font-medium text-slate-700">Description</label>
               <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={4} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
             </div>
-            <AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, building: next.building ?? "", floor: next.floor ?? "", wing: next.wing ?? "", location: next.location ?? "" }))} />
+            <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+              <summary className="cursor-pointer text-sm font-medium text-slate-700">Adresse du service (facultative)</summary>
+              <p className="mt-2 text-xs text-slate-500">L’adresse précise se donne pour chaque salle (Administration › Salles). Sans adresse ici, le patient est envoyé à l’adresse d’une salle de ce service.</p>
+              <div className="mt-3"><AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, building: next.building ?? "", floor: next.floor ?? "", wing: next.wing ?? "", location: next.location ?? "" }))} /></div>
+            </details>
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={form.isParamedical} onChange={(event) => setForm((current) => ({ ...current, isParamedical: event.target.checked }))} /> Paramédical</label>
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} /> Actif</label>
@@ -211,7 +213,7 @@ export default function GestionServAdmin() {
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <button onClick={closeEditModal} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Annuler</button>
-            <button onClick={saveService} disabled={!hasAddress(form)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Enregistrer</button>
+            <button onClick={saveService} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Enregistrer</button>
           </div>
         </div>
       </Modal>

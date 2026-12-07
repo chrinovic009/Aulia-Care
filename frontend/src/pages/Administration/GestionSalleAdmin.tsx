@@ -22,7 +22,7 @@ type RoomRecord = PlaceAddress & {
 };
 
 type OperatingRoom = { id: string; name: string; location?: string; capacity: number; active: boolean; surgeries?: Array<{ status?: string; procedureName?: string }> };
-type ServiceUnit = { id: string; name: string; department?: { name?: string } };
+type ServiceUnit = PlaceAddress & { id: string; name: string; department?: { name?: string } };
 type ServiceCatalog = { id: string; name: string; isParamedical?: boolean; active?: boolean };
 
 type RoomForm = PlaceAddress & { kind: RoomKind | ""; number: string; name: string; serviceUnitId: string; paramedicalServiceId: string; status: string; staffUserIds: string[] };
@@ -73,10 +73,12 @@ function RoomFormFields({ form, setForm, units, services, staff, editing }: {
         <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom (ex. Cabinet cardiologie) *" className={field} />
       </div>
 
-      <AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
-
       <div className="grid gap-3 sm:grid-cols-2">
-        <select value={form.serviceUnitId} onChange={(event) => setForm((current) => ({ ...current, serviceUnitId: event.target.value }))} className={field}>
+        <select value={form.serviceUnitId} onChange={(event) => {
+          const unit = units.find((item) => item.id === event.target.value);
+          // The address the unit was given before rooms carried it is proposed for its new rooms.
+          setForm((current) => ({ ...current, serviceUnitId: event.target.value, ...(!hasAddress(current) && unit && hasAddress(unit) ? { building: unit.building ?? "", floor: unit.floor ?? "", wing: unit.wing ?? "", location: unit.location ?? "" } : {}) }));
+        }} className={field}>
           <option value="">Unité de service *</option>
           {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.department?.name ? `${unit.department.name} — ` : ""}{unit.name}</option>)}
         </select>
@@ -90,6 +92,11 @@ function RoomFormFields({ form, setForm, units, services, staff, editing }: {
             {Object.entries(ROOM_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         ) : <span />}
+      </div>
+
+      <div>
+        <AddressFields value={form} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
+        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">C’est cette adresse qu’on annonce au patient orienté vers la salle et vers son service.</p>
       </div>
 
       <fieldset className="rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">

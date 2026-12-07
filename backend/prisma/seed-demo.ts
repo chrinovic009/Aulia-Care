@@ -272,6 +272,33 @@ async function seedHumanResources(tx: Prisma.TransactionClient) {
   });
 }
 
+/**
+ * Chirurgie générale DEMO: its responsable (the demo surgeon) has built the
+ * unit's services as in a real hospital, with a price on each act.
+ */
+async function seedCareOfferings(tx: Prisma.TransactionClient) {
+  const departmentId = '31111111-1111-4111-8111-111111111116';
+  const unitId = '61111111-1111-4111-8111-111111111115';
+  const surgeonId = accounts.find((account) => account.username === 'demo.chirurgien')!.id;
+  await tx.department.upsert({ where: { id: departmentId }, update: {}, create: { id: departmentId, clinicId: CLINIC_ID, name: 'Chirurgie DEMO', code: 'DEMO-CHI', type: DepartmentType.SURGERY, sourceNode: DEMO_SOURCE_NODE } });
+  await tx.serviceUnit.upsert({ where: { id: unitId }, update: {}, create: { id: unitId, clinicId: CLINIC_ID, departmentId, name: 'Chirurgie générale DEMO', category: ServiceCategory.OTHER_CLINICAL, active: true, sourceNode: DEMO_SOURCE_NODE } });
+  await tx.serviceUnitResponsable.upsert({ where: { serviceUnitId_userId: { serviceUnitId: unitId, userId: surgeonId } }, update: { active: true }, create: { clinicId: CLINIC_ID, serviceUnitId: unitId, userId: surgeonId } });
+  const items: Array<[string, string | null, string, number | null, number]> = [
+    ['9e111111-1111-4111-8111-111111111111', null, 'Chirurgie viscérale et digestive', null, 0],
+    ['9e111111-1111-4111-8111-111111111112', '9e111111-1111-4111-8111-111111111111', 'Appendicectomie', 350000, 0],
+    ['9e111111-1111-4111-8111-111111111113', '9e111111-1111-4111-8111-111111111111', 'Cure de hernie inguinale', 250000, 1],
+    ['9e111111-1111-4111-8111-111111111114', null, 'Chirurgie orthopédique', null, 1],
+    ['9e111111-1111-4111-8111-111111111115', '9e111111-1111-4111-8111-111111111114', 'Réduction de fracture', 150000, 0],
+    ['9e111111-1111-4111-8111-111111111116', '9e111111-1111-4111-8111-111111111114', 'Plâtre', 40000, 1],
+  ];
+  for (const [id, parentId, name, price, position] of items) {
+    await tx.careOffering.upsert({ where: { id }, update: {}, create: { id, clinicId: CLINIC_ID, serviceUnitId: unitId, parentId, name, price, position, createdById: surgeonId } });
+    if (price !== null && !(await tx.careOfferingPrice.findFirst({ where: { offeringId: id }, select: { id: true } }))) {
+      await tx.careOfferingPrice.create({ data: { clinicId: CLINIC_ID, offeringId: id, amount: price, setById: surgeonId } });
+    }
+  }
+}
+
 async function seedCareUnits(tx: Prisma.TransactionClient) {
   const byUsername = (username: string) => accounts.find((account) => account.username === username)!.id;
   const units = [
@@ -836,6 +863,7 @@ async function main() {
     // Patient portal: the first fictitious patient signs in as demo.patient.
     await tx.patient.update({ where: { id: patientData[0].id }, data: { portalUserId: accounts.find((account) => account.username === 'demo.patient')!.id } });
     await seedCareUnits(tx);
+    await seedCareOfferings(tx);
     await seedHumanResources(tx);
     }
   // The full demo writes a few hundred rows: Prisma's 5 s default is too short on a loaded laptop.

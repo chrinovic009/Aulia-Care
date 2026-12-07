@@ -3,6 +3,9 @@ import type { ActValue } from "./nursing";
 
 export type CpnSlot = { key: string; label: string; fromWeek: number; toWeek: number; target: string };
 export type AntenatalVisitStatus = "PLANNED" | "WAITING" | "DONE" | "MISSED";
+export type AntenatalBillingMode = "FREE" | "PER_VISIT" | "PER_PREGNANCY";
+export type AntenatalPricing = { mode: AntenatalBillingMode; amount: number };
+export type AntenatalBilling = { invoiceId: string; status: string; amount: number } | null;
 
 export type AntenatalVisit = {
   id: string;
@@ -16,6 +19,7 @@ export type AntenatalVisit = {
   gestationalWeeks: number | null;
   dangerSigns: string[];
   referred: boolean;
+  billing?: AntenatalBilling;
   nurse: string | null;
   values: Record<string, ActValue> | null;
   alertReasons: string[];
@@ -31,6 +35,8 @@ export type AntenatalCare = {
   gravida: number | null;
   parity: number | null;
   calendar: CpnSlot[];
+  pricing?: AntenatalPricing;
+  packageBilling?: AntenatalBilling;
   visits: AntenatalVisit[];
   waitingVisitId: string | null;
   recommendations: string[];
@@ -52,7 +58,7 @@ export type AntenatalQueue = {
 export const fetchAntenatalWomen = (search = "") =>
   apiFetch<AntenatalWoman[]>(`/antenatal/women${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ""}`);
 
-export const fetchMaternityStaffing = () => apiFetch<{ onDuty: number; available: boolean }>("/antenatal/maternity-staffing");
+export const fetchMaternityStaffing = () => apiFetch<{ onDuty: number; available: boolean; pricing?: AntenatalPricing }>("/antenatal/maternity-staffing");
 
 export const openAntenatalCare = (payload: { patientId: string; lastMenstrualPeriod?: string; gestationalWeeks?: number; gravida?: number; parity?: number }) =>
   apiFetch<AntenatalCare>("/antenatal/cares", { method: "POST", body: JSON.stringify(payload) });
@@ -78,3 +84,13 @@ export const VISIT_STATUS: Record<AntenatalVisitStatus, { label: string; tone: s
   DONE: { label: "Réalisée", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200" },
   MISSED: { label: "Manquée", tone: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200" },
 };
+
+/** "CPN gratuite", "5 000 CDF par visite", "20 000 CDF par grossesse" */
+export function antenatalPricingLabel(pricing?: AntenatalPricing | null) {
+  if (!pricing || pricing.mode === "FREE" || !(pricing.amount > 0)) return "CPN gratuite";
+  const amount = `${new Intl.NumberFormat("fr-FR").format(pricing.amount)} CDF`;
+  return pricing.mode === "PER_VISIT" ? `${amount} par visite` : `${amount} par grossesse (toutes les visites)`;
+}
+
+const INVOICE_STATUS: Record<string, string> = { PENDING: "à régler à la caisse", ISSUED: "à régler à la caisse", PARTIALLY_PAID: "partiellement réglée", PAID: "réglée", COVERED: "prise en charge (abonnement)", CANCELLED: "annulée" };
+export const invoiceStatusLabel = (status: string) => INVOICE_STATUS[status] ?? status;

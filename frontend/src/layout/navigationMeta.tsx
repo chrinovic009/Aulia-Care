@@ -75,7 +75,7 @@ export const NAV_META: Record<string, Meta> = {
   // Super administration, platform, shared
   "/admin": { icon: LayoutDashboard, tint: T.home }, "/admin/messages": { icon: MessageCircle, tint: T.talk, badge: "messages" }, "/admin/rh": { icon: IdCard, tint: T.people, badge: "hrAdmin" },
   "/admin/identite": { icon: Hospital, tint: T.admin }, "/admin/profile": { icon: CircleUserRound, tint: T.admin }, "/admin/medical-director": { icon: BadgeCheck, tint: T.admin },
-  "/dev/couches": { icon: Layers3, tint: T.admin }, "/unites": { icon: Ambulance, tint: T.care, badge: "units" }, "/mon-espace-rh": { icon: CalendarHeart, tint: T.people, badge: "hrSelf" },
+  "/dev/couches": { icon: Layers3, tint: T.admin }, "/unites": { icon: Ambulance, tint: T.care, badge: "units" }, "/mon-espace-rh": { icon: CalendarHeart, tint: T.people, badge: "hrSelf" }, "/prestations": { icon: Receipt, tint: T.money },
 };
 
 export const metaFor = (path?: string): Meta | undefined => (path ? NAV_META[path] ?? NAV_META[path.replace(/\/$/, "")] : undefined);
