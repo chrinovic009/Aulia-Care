@@ -41,7 +41,7 @@ export class StaffAvailabilityService {
     if (!ids.length) return result;
     const employees = await this.prisma.employee.findMany({
       where: { userId: { in: ids }, clinicId, status: 'ACTIVE', user: { status: 'ACTIVE', deletedAt: null } },
-      select: { id: true, userId: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true },
+      select: { id: true, userId: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true, permanentWorkDays: true },
     });
     const byUser = new Map(employees.map((employee) => [employee.userId as string, employee]));
     const employeeIds = employees.map((employee) => employee.id);

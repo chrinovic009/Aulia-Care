@@ -3433,6 +3433,8 @@ model Employee {
   rotationDays          Int                  @default(3)
   /// End of the permanent day shift in local hospital time (HH:mm). Start is always 07:30.
   permanentShiftEndTime String?              @default("17:30")
+  /// Own working days of a permanent rota ("1,2,3,4,5"); null follows the establishment's HR week.
+  permanentWorkDays     String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   attendances           Attendance[]
@@ -3801,6 +3803,8 @@ enum RoleSlug {
   LAB_TECHNICIAN
   LAB_MANAGER
   RADIOLOGIST
+  /// Carries out the imaging exams; the radiologist in charge interprets and validates.
+  RADIOLOGY_TECHNICIAN
   SURGEON
   ANESTHESIOLOGIST
   PHARMACIST
@@ -3808,7 +3812,8 @@ enum RoleSlug {
   PATIENT
   FINANCE
   PARAMEDIC
-  DISPATCHER
+  /// Dialysis staff (formerly the regulator role; regulation now lives in the ambulance unit).
+  DIALYSIS_STAFF
   MIDWIFE
 }
 

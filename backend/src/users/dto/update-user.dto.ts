@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsEmail, IsEnum, IsInt, IsNumber, IsOptional, IsString, Matches, Max, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsInt, IsNumber, IsOptional, IsString, Matches, Max, Min, MinLength } from 'class-validator';
 import { EmployeeShiftPattern, RoleSlug, UserStatus } from '@prisma/client';
 
 export class UpdateUserDto {
@@ -160,4 +160,7 @@ export class UpdateUserDto {
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
   @IsOptional()
   permanentShiftEndTime?: string;
+
+  @IsOptional() @IsArray() @ArrayMaxSize(7) @IsInt({ each: true }) @Min(1, { each: true }) @Max(7, { each: true })
+  permanentWorkDays?: number[] | null;
 }

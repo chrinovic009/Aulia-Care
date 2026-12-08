@@ -13,7 +13,7 @@ type Authed = { user?: { userId?: string } };
 /** Every staff member has an HR space; patients and the platform DEV do not. */
 const STAFF = [
   'SUPER_ADMIN', 'ADMIN', 'FINANCE', 'CASHIER', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE',
-  'PARAMEDIC', 'DISPATCHER', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'PHARMACIST', 'MEDICAL_DIRECTOR',
+  'PARAMEDIC', 'DIALYSIS_STAFF', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST', 'MEDICAL_DIRECTOR',
 ] as const;
 const READERS = ['FINANCE', 'ADMIN', 'SUPER_ADMIN'] as const;
 
@@ -64,13 +64,13 @@ export class HrController {
   @Get('employees/:id/contracts') @Roles(...READERS)
   contractHistory(@Param('id', ParseUUIDPipe) id: string, @Request() req: Authed) { return this.contracts.history(id, req.user); }
 
-  @Post('employees/:id/contracts') @Roles('FINANCE', 'ADMIN')
+  @Post('employees/:id/contracts') @Roles('FINANCE', 'ADMIN', 'SUPER_ADMIN')
   createContract(@Param('id', ParseUUIDPipe) id: string, @Body() body: ContractDto, @Request() req: Authed) { return this.contracts.create(id, body, req.user); }
 
-  @Post('employees/:id/salary') @Roles('FINANCE', 'ADMIN')
+  @Post('employees/:id/salary') @Roles('FINANCE', 'ADMIN', 'SUPER_ADMIN')
   changeSalary(@Param('id', ParseUUIDPipe) id: string, @Body() body: SalaryChangeDto, @Request() req: Authed) { return this.contracts.changeSalary(id, body, req.user); }
 
-  @Patch('contracts/:id') @Roles('FINANCE', 'ADMIN')
+  @Patch('contracts/:id') @Roles('FINANCE', 'ADMIN', 'SUPER_ADMIN')
   updateContract(@Param('id', ParseUUIDPipe) id: string, @Body() body: ContractUpdateDto, @Request() req: Authed) { return this.contracts.update(id, body, req.user); }
 
   // ------------------------------------------------------------- payroll
@@ -93,22 +93,22 @@ export class HrController {
   @Get('leaves') @Roles(...READERS)
   leaves(@Query('status') status: string | undefined, @Request() req: Authed) { return this.leave.leaves(status || undefined, req.user); }
 
-  @Post('leaves/:id/decide') @Roles('ADMIN')
+  @Post('leaves/:id/decide') @Roles('ADMIN', 'SUPER_ADMIN')
   decideLeave(@Param('id', ParseUUIDPipe) id: string, @Body() body: DecisionDto, @Request() req: Authed) { return this.leave.decideLeave(id, body, req.user); }
 
   @Get('replacements') @Roles(...READERS)
   replacements(@Query('status') status: string | undefined, @Request() req: Authed) { return this.leave.replacements(status || undefined, req.user); }
 
-  @Post('replacements/:id/decide') @Roles('ADMIN')
+  @Post('replacements/:id/decide') @Roles('ADMIN', 'SUPER_ADMIN')
   decideReplacement(@Param('id', ParseUUIDPipe) id: string, @Body() body: DecisionDto, @Request() req: Authed) { return this.leave.decideReplacement(id, body, req.user); }
 
   // ------------------------------------------------------------- attendance
   @Get('attendance') @Roles(...READERS)
   attendanceReport(@Query('month') month: string, @Request() req: Authed) { return this.attendance.report(month, req.user); }
 
-  @Post('attendance/absences') @Roles('ADMIN')
+  @Post('attendance/absences') @Roles('ADMIN', 'SUPER_ADMIN')
   recordAbsence(@Body() body: AbsenceDto, @Request() req: Authed) { return this.attendance.recordAbsence(body, req.user); }
 
-  @Post('attendance/:id/justify') @Roles('ADMIN')
+  @Post('attendance/:id/justify') @Roles('ADMIN', 'SUPER_ADMIN')
   justify(@Param('id', ParseUUIDPipe) id: string, @Body() body: JustificationDto, @Request() req: Authed) { return this.attendance.justify(id, body, req.user); }
 }

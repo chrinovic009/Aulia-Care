@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { RoleSlug } from '@prisma/client';
 import { AuthenticatedActor } from '../core/clinic-context.service';
 import { clinicDate, clinicWallClockToUtc } from '../core/clinic-time';
 import { PrismaService } from '../prisma/prisma.service';
-import { formatDuration, isLeaveType, leaveEntitlement, LEAVE_TYPES, workingDaysBetween } from './domain/hr-rules';
+import { formatDuration, isLeaveType, leaveEntitlement, LEAVE_TYPES, payRates, workingDaysBetween } from './domain/hr-rules';
 import { HrAttendanceService } from './hr-attendance.service';
 import { HR_ROLES, HrAccess } from './hr-access';
 import { calendarIso, parseCalendarDate } from './hr-dates';
@@ -52,15 +53,19 @@ export class HrLeaveService {
     const clock = await this.access.clock(actor.clinicId);
     const local = clinicDate(new Date(), clock.timezone);
     const month = `${local.year}-${String(local.month).padStart(2, '0')}`;
-    const [balance, leaves, asked, askedOfMe, facts, payslips] = await Promise.all([
+    const [balance, leaves, asked, askedOfMe, facts, payslips, rules, contract] = await Promise.all([
       this.balance(actor.clinicId, employee),
       this.prisma.leaveRequest.findMany({ where: { employeeId: employee.id }, orderBy: { requestedAt: 'desc' }, take: 50 }),
       this.prisma.replacementRequest.findMany({ where: { requesterId: employee.id }, include: { replacer: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.prisma.replacementRequest.findMany({ where: { replacerId: employee.id }, include: { requester: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.attendance.monthFacts(actor.clinicId, month, [employee.id]),
       this.payroll.mine(employee.id),
+      this.access.rules(actor.clinicId),
+      this.prisma.employeeContract.findFirst({ where: { employeeId: employee.id, active: true, salary: { not: null } }, orderBy: { startDate: 'desc' }, select: { salary: true, currency: true } }),
     ]);
     const fact = facts.get(employee.id);
+    const salary = contract?.salary === null || contract?.salary === undefined ? null : Number(contract.salary);
+    const rates = salary === null ? null : payRates(salary, rules);
     return {
       employee: { id: employee.id, name: employeeName(employee), position: employee.position, hireDate: employee.hireDate },
       leaveTypes: Object.entries(LEAVE_TYPES).map(([code, type]) => ({ code, label: type.label, deductsBalance: type.deductsBalance })),
@@ -73,6 +78,16 @@ export class HrLeaveService {
         lateCount: fact.lateEntries.length, lateDuration: formatDuration(fact.lateMinutes), lateEntries: fact.lateEntries, absences: fact.absences,
       },
       payslips,
+      /** How a lateness or an absence is deducted, with this month's figures so far. */
+      deductionRule: {
+        approved: rules.attendanceDeductionsApproved, graceMinutes: rules.lateGraceMinutes,
+        monthlyWorkingHours: rules.monthlyWorkingHours, workingDaysPerMonth: rules.workingDaysPerMonth,
+        salary, currency: contract?.currency ?? clock.currency,
+        perMinute: rates && Math.round(rates.perMinute * 100) / 100, perDay: rates && Math.round(rates.perDay * 100) / 100,
+        lateMinutes: fact?.lateMinutes ?? 0, absentDays: fact?.absentDays ?? 0,
+        lateAmount: rates && fact ? Math.round(rates.perMinute * fact.lateMinutes * 100) / 100 : null,
+        absenceAmount: rates && fact ? Math.round(rates.perDay * fact.absentDays * 100) / 100 : null,
+      },
     };
   }
 
@@ -118,7 +133,7 @@ export class HrLeaveService {
       });
       await this.access.notify([replacer.userId], 'Demande de remplacement', `${employeeName(employee)} vous demande de le remplacer du ${input.startDate} au ${input.endDate}.`, 'replacement-request', replacement.id);
     }
-    await this.access.notify(await this.access.administratorIds(actor.clinicId), `Demande : ${LEAVE_TYPES[input.type].label}`, `${employeeName(employee)} — du ${input.startDate} au ${input.endDate} (${days} j).`, 'leave-request', leave.id);
+    await this.access.notify(await this.access.managerIds(actor.clinicId, actor.id), `Demande : ${LEAVE_TYPES[input.type].label}`, `${employeeName(employee)} — du ${input.startDate} au ${input.endDate} (${days} j).`, 'leave-request', leave.id);
     return this.leaveView(leave);
   }
 
@@ -157,7 +172,7 @@ export class HrLeaveService {
     const status = input.accept ? 'PENDING_ADMIN' : 'DECLINED';
     const updated = await this.prisma.replacementRequest.update({ where: { id }, data: { status, colleagueNote: input.note?.trim() || null, colleagueRespondedAt: new Date() } });
     await this.access.notify([row.requester.userId], input.accept ? 'Remplacement accepté' : 'Remplacement refusé', `${employeeName(employee)} ${input.accept ? 'accepte' : 'refuse'} de vous remplacer${input.accept ? ' ; l’administration doit encore valider' : ''}.`, 'replacement-request', id);
-    if (input.accept) await this.access.notify(await this.access.administratorIds(actor.clinicId), 'Remplacement à valider', `${employeeName(employee)} remplacera ${employeeName(row.requester)}.`, 'replacement-request', id);
+    if (input.accept) await this.access.notify(await this.access.managerIds(actor.clinicId, row.requester.userId), 'Remplacement à valider', `${employeeName(employee)} remplacera ${employeeName(row.requester)}.`, 'replacement-request', id);
     return this.replacementView(updated);
   }
 
@@ -174,15 +189,18 @@ export class HrLeaveService {
     const actor = await this.access.actor(actorInput, HR_ROLES.readers, 'Congés réservés à la finance et à l’administration.');
     const rows = await this.prisma.leaveRequest.findMany({
       where: { employee: { clinicId: actor.clinicId }, ...(status ? { status: status as 'PENDING' } : {}) },
-      include: { employee: { select: { id: true, firstName: true, lastName: true, position: true, hireDate: true, department: { select: { name: true } } } }, decidedBy: { select: { displayName: true, firstName: true, lastName: true } } },
+      include: { employee: { select: { id: true, userId: true, firstName: true, lastName: true, position: true, hireDate: true, department: { select: { name: true } } } }, decidedBy: { select: { displayName: true, firstName: true, lastName: true } } },
       orderBy: [{ status: 'asc' }, { startDate: 'desc' }], take: 500,
     });
     const balances = new Map<string, Awaited<ReturnType<HrLeaveService['balance']>>>();
     for (const row of rows) if (row.leaveType === 'ANNUAL' && row.status === 'PENDING' && !balances.has(row.employeeId)) balances.set(row.employeeId, await this.balance(actor.clinicId, row.employee));
+    const decidable = new Map<string, boolean>();
+    for (const row of rows) if (row.employee.userId && !decidable.has(row.employee.userId)) decidable.set(row.employee.userId, await this.access.canDecideFor(actor, row.employee.userId));
     return {
       canDecide: this.access.hasRole(actor, HR_ROLES.decisions),
       leaves: rows.map((row) => ({
         ...this.leaveView(row),
+        canDecide: decidable.get(row.employee.userId ?? '') ?? this.access.hasRole(actor, [RoleSlug.ADMIN]),
         employee: { id: row.employee.id, name: employeeName(row.employee), position: row.employee.position, department: row.employee.department?.name ?? null },
         decidedBy: row.decidedBy ? row.decidedBy.displayName || `${row.decidedBy.firstName} ${row.decidedBy.lastName}` : null,
         balance: balances.get(row.employeeId) ?? null,
@@ -195,7 +213,7 @@ export class HrLeaveService {
     const leave = await this.prisma.leaveRequest.findFirst({ where: { id, employee: { clinicId: actor.clinicId } }, include: { employee: { select: { id: true, userId: true, hireDate: true, firstName: true, lastName: true } } } });
     if (!leave) throw new NotFoundException('Demande introuvable dans votre établissement.');
     if (leave.status !== 'PENDING') throw new ConflictException('Cette demande a déjà été traitée.');
-    if (leave.employee.userId === actor.id) throw new ForbiddenException('Votre propre demande doit être décidée par un autre administrateur.');
+    await this.access.assertCanDecideFor(actor, leave.employee.userId);
     if (!['APPROVE', 'REJECT'].includes(input.decision)) throw new BadRequestException('Décision attendue : APPROVE ou REJECT.');
     const note = input.note?.trim() || null;
     if (input.decision === 'REJECT' && !note) throw new BadRequestException('Indiquez la raison du refus.');
@@ -218,12 +236,14 @@ export class HrLeaveService {
     const actor = await this.access.actor(actorInput, HR_ROLES.readers, 'Remplacements réservés à la finance et à l’administration.');
     const rows = await this.prisma.replacementRequest.findMany({
       where: { clinicId: actor.clinicId, ...(status ? { status } : {}) },
-      include: { requester: { select: { firstName: true, lastName: true, position: true } }, replacer: { select: { firstName: true, lastName: true, position: true } } },
+      include: { requester: { select: { userId: true, firstName: true, lastName: true, position: true } }, replacer: { select: { firstName: true, lastName: true, position: true } } },
       orderBy: { createdAt: 'desc' }, take: 500,
     });
+    const decidable = new Map<string, boolean>();
+    for (const row of rows) if (row.requester.userId && !decidable.has(row.requester.userId)) decidable.set(row.requester.userId, await this.access.canDecideFor(actor, row.requester.userId));
     return {
       canDecide: this.access.hasRole(actor, HR_ROLES.decisions),
-      replacements: rows.map((row) => ({ ...this.replacementView(row), requester: employeeName(row.requester), requesterPosition: row.requester.position, replacer: employeeName(row.replacer), replacerPosition: row.replacer.position })),
+      replacements: rows.map((row) => ({ ...this.replacementView(row), canDecide: decidable.get(row.requester.userId ?? '') ?? this.access.hasRole(actor, [RoleSlug.ADMIN]), requester: employeeName(row.requester), requesterPosition: row.requester.position, replacer: employeeName(row.replacer), replacerPosition: row.replacer.position })),
     };
   }
 
@@ -232,6 +252,7 @@ export class HrLeaveService {
     const actor = await this.access.actor(actorInput, HR_ROLES.decisions, 'Seule l’administration valide un remplacement.');
     const row = await this.prisma.replacementRequest.findFirst({ where: { id, clinicId: actor.clinicId }, include: { requester: { select: { userId: true, firstName: true, lastName: true } }, replacer: { select: { id: true, userId: true, firstName: true, lastName: true } } } });
     if (!row) throw new NotFoundException('Remplacement introuvable dans votre établissement.');
+    await this.access.assertCanDecideFor(actor, row.requester.userId);
     if (row.status !== 'PENDING_ADMIN') throw new ConflictException(row.status === 'PENDING_COLLEAGUE' ? 'Le collègue n’a pas encore accepté.' : 'Ce remplacement a déjà été traité.');
     const note = input.note?.trim() || null;
     if (input.decision === 'REJECT' && !note) throw new BadRequestException('Indiquez la raison du refus.');

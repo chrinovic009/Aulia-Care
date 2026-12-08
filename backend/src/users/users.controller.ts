@@ -30,6 +30,7 @@ export class UsersController {
     'LAB_MANAGER',
     'LAB_TECHNICIAN',
     'RADIOLOGIST',
+    'RADIOLOGY_TECHNICIAN',
     'PHARMACIST',
     'CASHIER',
     'FINANCE',
@@ -38,7 +39,7 @@ export class UsersController {
     'ANESTHESIOLOGIST',
     'MIDWIFE',
     'PARAMEDIC',
-    'DISPATCHER',
+    'DIALYSIS_STAFF',
   )
   findContacts(@Request() req: any) {
     return this.usersService.findContactsForRole(req.user?.role, req.user?.userId);

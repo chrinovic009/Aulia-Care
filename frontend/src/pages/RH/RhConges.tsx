@@ -63,7 +63,7 @@ export default function RhConges() {
                 <td>{leave.days ?? "—"}</td>
                 <td className="text-xs">{leave.balance ? <span className={leave.days !== null && leave.days > leave.balance.remaining ? "font-semibold text-red-600" : ""}>{leave.balance.remaining} j restants</span> : leave.deductsBalance ? "" : "hors solde"}</td>
                 <td><Badge tone={LEAVE_STATUS[leave.status]?.tone}>{LEAVE_STATUS[leave.status]?.label}</Badge>{leave.decidedBy && <span className="block text-xs text-slate-500">par {leave.decidedBy}</span>}{leave.decisionNote && <span className="block text-xs text-slate-500">{leave.decisionNote}</span>}</td>
-                <td className="space-x-1 whitespace-nowrap text-right">{leaves.canDecide && leave.status === "PENDING" && <><Button small onClick={() => decideLeave(leave, "APPROVE")}>Accorder</Button><Button small tone="danger" onClick={() => decideLeave(leave, "REJECT")}>Refuser</Button></>}</td>
+                <td className="space-x-1 whitespace-nowrap text-right">{(leave.canDecide ?? leaves.canDecide) && leave.status === "PENDING" && <><Button small onClick={() => decideLeave(leave, "APPROVE")}>Accorder</Button><Button small tone="danger" onClick={() => decideLeave(leave, "REJECT")}>Refuser</Button></>}</td>
               </tr>))}</tbody>
           </table></div>
         )}
@@ -76,7 +76,7 @@ export default function RhConges() {
                 <span><span className="font-medium">{row.replacer}</span> remplace <span className="font-medium">{row.requester}</span> · {dateTime(row.startAt)} → {dateTime(row.endAt)}{row.reason ? ` · ${row.reason}` : ""}</span>
                 <span className="flex items-center gap-2">
                   <Badge tone={REPLACEMENT_STATUS[row.status]?.tone}>{REPLACEMENT_STATUS[row.status]?.label ?? row.status}</Badge>
-                  {replacements.canDecide && row.status === "PENDING_ADMIN" && <><Button small onClick={() => decideReplacement(row.id, "APPROVE")}>Valider</Button><Button small tone="danger" onClick={() => decideReplacement(row.id, "REJECT")}>Refuser</Button></>}
+                  {(row.canDecide ?? replacements.canDecide) && row.status === "PENDING_ADMIN" && <><Button small onClick={() => decideReplacement(row.id, "APPROVE")}>Valider</Button><Button small tone="danger" onClick={() => decideReplacement(row.id, "REJECT")}>Refuser</Button></>}
                 </span>
               </li>
             ))}

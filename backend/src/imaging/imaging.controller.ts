@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post,
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ImagingService } from './imaging.service';
+import { ImagingTeamService } from './imaging-team.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -16,12 +17,12 @@ interface AuthenticatedRequest {
   user?: AuthenticatedActor;
 }
 
-const IMAGING_READ_ROLES = ['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'RADIOLOGIST'] as const;
+const IMAGING_READ_ROLES = ['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN'] as const;
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('imaging')
 export class ImagingController {
-  constructor(private readonly imagingService: ImagingService) {}
+  constructor(private readonly imagingService: ImagingService, private readonly imagingTeam: ImagingTeamService) {}
 
   @Get()
   @Roles(...IMAGING_READ_ROLES)
@@ -54,7 +55,7 @@ export class ImagingController {
   }
 
   @Get('machines')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RADIOLOGIST')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN')
   findMachines(@Request() req: AuthenticatedRequest) {
     return this.imagingService.findMachines(req.user?.userId || req.user?.id);
   }
@@ -65,6 +66,18 @@ export class ImagingController {
     return this.imagingService.createMachine(body, req.user?.userId || req.user?.id);
   }
 
+  @Get('team/technicians')
+  @Roles('RADIOLOGIST')
+  technicians(@Request() req: AuthenticatedRequest) {
+    return this.imagingTeam.technicians(req.user?.userId || req.user?.id);
+  }
+
+  @Patch(':id/technician')
+  @Roles('RADIOLOGIST')
+  assignTechnician(@Param('id') id: string, @Body() body: { technicianId?: string | null }, @Request() req: AuthenticatedRequest) {
+    return this.imagingTeam.assign(id, body?.technicianId || null, req.user?.userId || req.user?.id);
+  }
+
   @Get(':id')
   @Roles(...IMAGING_READ_ROLES)
   findOne(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
@@ -72,13 +85,13 @@ export class ImagingController {
   }
 
   @Patch(':id/status')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RADIOLOGIST')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN')
   updateStatus(@Param('id') id: string, @Body() body: { status: string }, @Request() req: AuthenticatedRequest) {
     return this.imagingService.updateStatus(id, body.status, req.user?.userId || req.user?.id);
   }
 
   @Post(':id/report/previews')
-  @Roles('RADIOLOGIST')
+  @Roles('RADIOLOGIST', 'RADIOLOGY_TECHNICIAN')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PHOTO_MAX_BYTES, files: 1 } }))
   addReportPreview(@Param('id') id: string, @UploadedFile() file: MediaUpload | undefined, @Request() req: AuthenticatedRequest) {
     if (!file) throw new BadRequestException('Choisissez un aperçu JPEG, PNG ou WebP.');

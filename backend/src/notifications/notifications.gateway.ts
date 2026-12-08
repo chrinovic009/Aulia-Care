@@ -803,7 +803,8 @@ const domainsForRole = (role?: string | null): RealtimeDomain[] => {
     case 'ANESTHESIOLOGIST': return ['clinical'];
     case 'LAB_MANAGER':
     case 'LAB_TECHNICIAN': return ['laboratory'];
-    case 'RADIOLOGIST': return ['radiology'];
+    case 'RADIOLOGIST':
+    case 'RADIOLOGY_TECHNICIAN': return ['radiology'];
     case 'PHARMACIST': return ['pharmacy'];
     default: return [];
   }

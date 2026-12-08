@@ -14,7 +14,7 @@ import { DIALYSIS_DEFAULT_SETTINGS } from "../Unites/dialyse/DialyseModule";
 import { Badge, Button, Card, Empty, Field, inputClass } from "../Unites/ui";
 
 type StaffUser = { id: string; firstName: string; lastName: string; primaryRole?: string; status?: string };
-const STAFF_ROLES = ["NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DISPATCHER", "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "PHARMACIST"];
+const STAFF_ROLES = ["NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DIALYSIS_STAFF", "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "RADIOLOGY_TECHNICIAN", "PHARMACIST"];
 const ROLE_LABELS: Record<CareUnitRole, string> = { LEAD: "Responsable", MEMBER: "Membre", READ_ONLY: "Consultation seule" };
 
 /** Default settings proposed when a unit is created; everything stays editable. */

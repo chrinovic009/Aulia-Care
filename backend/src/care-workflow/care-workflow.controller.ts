@@ -39,8 +39,8 @@ type AuthedRequest = { user?: { userId?: string; id?: string; role?: string | nu
 
 /** Care staff only: access inside a unit is then decided by the person's unit assignment. */
 const CARE_STAFF = [
-  'NURSE', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DISPATCHER',
-  'RECEPTIONIST', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'PHARMACIST',
+  'NURSE', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DIALYSIS_STAFF',
+  'RECEPTIONIST', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST',
 ] as const;
 
 @UseGuards(JwtAuthGuard, RolesGuard)

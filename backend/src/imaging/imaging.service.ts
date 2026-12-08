@@ -141,11 +141,22 @@ export class ImagingService {
     return imagingRequest;
   }
 
+  /** The radiologist in charge or a radiology technician: they carry out the exams. */
+  private async requireImagingStaff(actorId?: string) {
+    const actor = await this.requireClinic(actorId);
+    if (actor.primaryRole !== 'RADIOLOGIST' && actor.primaryRole !== 'RADIOLOGY_TECHNICIAN') {
+      throw new ForbiddenException('Réservé au radiologue et aux techniciens de radiologie.');
+    }
+    return actor;
+  }
+
   async updateStatus(id: string, rawStatus: string, actorId?: string) {
     const actor = await this.requireClinic(actorId);
     const request = await this.findOne(id, actor.id);
     const status = String(rawStatus || '').toUpperCase() as ImagingRequestStatus;
     if (!Object.values(ImagingRequestStatus).includes(status)) throw new BadRequestException('Statut de radiologie invalide.');
+    const technician = actor.primaryRole === 'RADIOLOGY_TECHNICIAN';
+    if (technician && status === 'VERIFIED') throw new ForbiddenException('La validation d’un examen revient au radiologue responsable.');
     const allowedTransitions: Partial<Record<ImagingRequestStatus, ImagingRequestStatus[]>> = {
       REQUESTED: ['SCHEDULED', 'CANCELLED'],
       SCHEDULED: ['IN_PROGRESS', 'CANCELLED'],
@@ -160,7 +171,7 @@ export class ImagingService {
     }
     const mutation = await this.prisma.imagingRequest.updateMany({
       where: { id, deletedAt: null, patient: { clinicId: actor.clinicId, deletedAt: null } },
-      data: { status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) },
+      data: { status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}), ...(technician && ['IN_PROGRESS', 'COMPLETED'].includes(status) ? { technicianId: actor.id } : {}) },
     });
     if (mutation.count !== 1) throw new NotFoundException("Demande d'imagerie introuvable");
     return this.prisma.imagingRequest.findFirstOrThrow({
@@ -379,7 +390,7 @@ export class ImagingService {
   }
 
   async addReportPreview(id: string, file: MediaUpload | undefined, actorId?: string) {
-    const actor = await this.requireRadiologist(actorId);
+    const actor = await this.requireImagingStaff(actorId);
     await this.assertRequestPaid(id, actor.clinicId);
     const saved = await this.imagingPreviews.save(file);
     try {
@@ -445,6 +456,13 @@ export class ImagingService {
         data: { status: body.verified ? 'VERIFIED' : 'COMPLETED', completedAt: new Date() },
       });
       if (mutation.count !== 1) throw new NotFoundException("Demande d'imagerie introuvable");
+      if (body.verified && !existing?.verified) {
+        // The prescriber can now come back to the consultation and validate it.
+        const request = await tx.imagingRequest.findUnique({ where: { id }, select: { requestedById: true, consultationId: true, patientId: true, bodyPart: true } });
+        if (request?.requestedById) {
+          await tx.notification.create({ data: { recipientId: request.requestedById, patientId: request.patientId, title: 'Compte rendu d’imagerie disponible', message: `Le compte rendu (${request.bodyPart}) est validé : la consultation peut être reprise et validée.`, type: 'SYSTEM', relatedEntity: request.consultationId ? 'consultation' : 'imaging-request', relatedId: request.consultationId ?? id } });
+        }
+      }
       return report;
     });
   }

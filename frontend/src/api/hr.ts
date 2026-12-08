@@ -25,7 +25,7 @@ export type LeaveView = {
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; requestedAt: string; decidedAt: string | null; decisionNote: string | null; deductsBalance: boolean;
 };
 export type LeaveBalance = { year: number; months: number; acquired: number; seniorityYears: number; taken: number; pending: number; remaining: number };
-export type AdminLeave = LeaveView & { employee: { id: string; name: string; position: string | null; department: string | null }; decidedBy: string | null; balance: LeaveBalance | null };
+export type AdminLeave = LeaveView & { employee: { id: string; name: string; position: string | null; department: string | null }; decidedBy: string | null; balance: LeaveBalance | null; canDecide?: boolean };
 export type ReplacementView = { id: string; startAt: string; endAt: string; reason: string | null; status: string; colleagueNote: string | null; decisionNote: string | null; createdAt: string; leaveRequestId: string | null };
 
 export type LateEntry = { attendanceId: string; date: string; plannedStartAt: string; clockInAt: string; minutes: number; duration: string; justified: boolean; note: string | null };
@@ -40,6 +40,12 @@ export type AttendanceReport = { month: string; rows: AttendanceRow[]; biggestLa
 export type HrPolicy = { payDay: number; lateGraceMinutes: number; monthlyWorkingHours: number; workingDaysPerMonth: number; leaveDaysPerMonth: number; seniorityBonusYears: number; workWeekDays: number[]; attendanceDeductionsApproved: boolean; deductionsLegalBasis: string | null; deductionsApprovedAt: string | null; deductionsApprovedBy: string | null; canEdit: boolean };
 export type HrPolicyInput = Omit<HrPolicy, "canEdit" | "attendanceDeductionsApproved" | "deductionsApprovedAt" | "deductionsApprovedBy"> & { approveAttendanceDeductions: boolean };
 
+export type DeductionRule = {
+  approved: boolean; graceMinutes: number; monthlyWorkingHours: number; workingDaysPerMonth: number;
+  salary: number | null; currency: string; perMinute: number | null; perDay: number | null;
+  lateMinutes: number; absentDays: number; lateAmount: number | null; absenceAmount: number | null;
+};
+
 export type MySpace = {
   employee: { id: string; name: string; position: string | null; hireDate: string | null };
   leaveTypes: Array<{ code: string; label: string; deductsBalance: boolean }>;
@@ -49,6 +55,7 @@ export type MySpace = {
   replacementsAskedOfMe: Array<ReplacementView & { colleague: string }>;
   attendance: { month: string; plannedShifts: number; presentShifts: number; lateCount: number; lateDuration: string; lateEntries: LateEntry[]; absences: AbsenceEntry[] } | null;
   payslips: Payroll[];
+  deductionRule?: DeductionRule;
 };
 export type Colleague = { id: string; name: string; position: string | null; department: string | null };
 
@@ -80,7 +87,7 @@ export const hrApi = {
 
   leaves: (status?: string) => apiFetch<{ canDecide: boolean; leaves: AdminLeave[] }>(`/hr/leaves${status ? `?status=${status}` : ""}`),
   decideLeave: (id: string, body: { decision: "APPROVE" | "REJECT"; note?: string; force?: boolean }) => post(`/hr/leaves/${id}/decide`, body),
-  replacements: (status?: string) => apiFetch<{ canDecide: boolean; replacements: Array<ReplacementView & { requester: string; requesterPosition: string | null; replacer: string; replacerPosition: string | null }> }>(`/hr/replacements${status ? `?status=${status}` : ""}`),
+  replacements: (status?: string) => apiFetch<{ canDecide: boolean; replacements: Array<ReplacementView & { canDecide?: boolean; requester: string; requesterPosition: string | null; replacer: string; replacerPosition: string | null }> }>(`/hr/replacements${status ? `?status=${status}` : ""}`),
   decideReplacement: (id: string, body: { decision: "APPROVE" | "REJECT"; note?: string }) => post(`/hr/replacements/${id}/decide`, body),
 
   attendance: (month: string) => apiFetch<AttendanceReport>(`/hr/attendance?month=${month}`),

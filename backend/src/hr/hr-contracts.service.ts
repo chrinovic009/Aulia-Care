@@ -66,7 +66,7 @@ export class HrContractsService {
   /** New contract (hiring, renewal, change of type). The previous active contract ends the day before. */
   async create(employeeId: string, input: { type?: string; startDate: string; endDate?: string | null; salary: number; currency?: string; reason?: string }, actorInput?: AuthenticatedActor) {
     const actor = await this.access.actor(actorInput, HR_ROLES.contracts, 'Les contrats sont gérés par la finance et l’administration.');
-    await this.access.employeeOfClinic(actor.clinicId, employeeId);
+    await this.access.assertContractEditorFor(actor, (await this.access.employeeOfClinic(actor.clinicId, employeeId)).userId);
     const type = input.type ?? 'PERMANENT';
     if (!CONTRACT_TYPES.includes(type)) throw new BadRequestException('Type de contrat inconnu.');
     const startDate = parseCalendarDate(input.startDate, 'Début du contrat');
@@ -90,7 +90,7 @@ export class HrContractsService {
   /** Salary change, effective from a date: may be done at any time, never alters a paid payroll. */
   async changeSalary(employeeId: string, input: { salary: number; effectiveDate: string; reason?: string }, actorInput?: AuthenticatedActor) {
     const actor = await this.access.actor(actorInput, HR_ROLES.contracts, 'Les salaires sont gérés par la finance et l’administration.');
-    await this.access.employeeOfClinic(actor.clinicId, employeeId);
+    await this.access.assertContractEditorFor(actor, (await this.access.employeeOfClinic(actor.clinicId, employeeId)).userId);
     const salary = money(input.salary, 'Salaire');
     const effective = parseCalendarDate(input.effectiveDate, 'Date d’effet');
     const reason = input.reason?.trim();
@@ -117,8 +117,9 @@ export class HrContractsService {
   /** Ends a contract (end date) or changes its type. */
   async update(contractId: string, input: { endDate?: string | null; type?: string }, actorInput?: AuthenticatedActor) {
     const actor = await this.access.actor(actorInput, HR_ROLES.contracts, 'Les contrats sont gérés par la finance et l’administration.');
-    const contract = await this.prisma.employeeContract.findFirst({ where: { id: contractId, employee: { clinicId: actor.clinicId } } });
+    const contract = await this.prisma.employeeContract.findFirst({ where: { id: contractId, employee: { clinicId: actor.clinicId } }, include: { employee: { select: { userId: true } } } });
     if (!contract) throw new NotFoundException('Contrat introuvable dans votre établissement.');
+    await this.access.assertContractEditorFor(actor, contract.employee.userId);
     const data: { endDate?: Date | null; type?: ContractType } = {};
     if (input.endDate !== undefined) {
       data.endDate = input.endDate ? parseCalendarDate(input.endDate, 'Fin du contrat') : null;

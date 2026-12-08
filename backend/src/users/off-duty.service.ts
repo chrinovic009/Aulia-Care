@@ -5,8 +5,8 @@ import { UsersService } from './users.service';
 
 /** Staff whose presence is clocked; administrators, the platform and patients are never put off duty. */
 const CLOCKED_ROLES = new Set([
-  'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'PHARMACIST', 'CASHIER', 'FINANCE',
-  'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DISPATCHER',
+  'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST', 'CASHIER', 'FINANCE',
+  'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DIALYSIS_STAFF',
 ]);
 /** After a validated departure, the session stays readable at most this long (then the next arrival reopens it). */
 const OFF_DUTY_MAX_MS = 14 * 3_600_000;
@@ -43,7 +43,7 @@ export class OffDutyService {
     if (!user?.primaryRole || !CLOCKED_ROLES.has(user.primaryRole)) return { readOnly: false };
     const employee = await this.prisma.employee.findFirst({
       where: { userId, status: 'ACTIVE' },
-      select: { id: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true },
+      select: { id: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true, permanentWorkDays: true },
     });
     if (!employee) return { readOnly: false };
     const open = await this.prisma.attendance.findFirst({ where: { employeeId: employee.id, clockOutAt: null, clockInAt: { not: null } }, select: { id: true } });

@@ -29,6 +29,7 @@ const messageRoutes: Partial<Record<RoleSlug, string>> = {
   LAB_TECHNICIAN: "/laboratoire/messages",
   LAB_MANAGER: "/laboratoire/messages",
   RADIOLOGIST: "/radiologie/messages",
+  RADIOLOGY_TECHNICIAN: "/radiologie/messages",
   PHARMACIST: "/pharmacie/messages",
 };
 

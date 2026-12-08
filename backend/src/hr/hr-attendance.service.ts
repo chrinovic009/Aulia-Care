@@ -38,7 +38,7 @@ export class HrAttendanceService {
     const upper = period.end < now ? period.end : now;
     const employeeWhere = { clinicId, ...(employeeIds ? { id: { in: employeeIds } } : {}) };
     const [employees, attendances, shifts, leaves] = await Promise.all([
-      this.prisma.employee.findMany({ where: employeeWhere, select: { id: true, hireDate: true, terminationDate: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true } }),
+      this.prisma.employee.findMany({ where: employeeWhere, select: { id: true, hireDate: true, terminationDate: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true, permanentWorkDays: true } }),
       this.prisma.attendance.findMany({
         where: { employee: employeeWhere, OR: [{ plannedStartAt: { gte: period.start, lt: period.end } }, { plannedStartAt: null, OR: [{ clockInAt: { gte: period.start, lt: period.end } }, { clockInAt: null, createdAt: { gte: period.start, lt: period.end } }] }] },
         select: { id: true, employeeId: true, shiftId: true, plannedStartAt: true, clockInAt: true, status: true, justified: true, note: true, createdAt: true },
@@ -129,7 +129,8 @@ export class HrAttendanceService {
   /** The administration records an absence (justified or not) for a planned day. */
   async recordAbsence(input: { employeeId: string; date: string; justified?: boolean; note?: string }, actorInput?: AuthenticatedActor) {
     const actor = await this.access.actor(actorInput, HR_ROLES.decisions, 'Seule l’administration enregistre une absence.');
-    await this.access.employeeOfClinic(actor.clinicId, input.employeeId);
+    const target = await this.access.employeeOfClinic(actor.clinicId, input.employeeId);
+    await this.access.assertCanDecideFor(actor, target.userId);
     const clock = await this.access.clock(actor.clinicId);
     const day = parse(input.date);
     const at = clinicWallClockToUtc(day, 12, 0, clock.timezone);
@@ -146,8 +147,9 @@ export class HrAttendanceService {
   /** Justifies (or un-justifies) a lateness or an absence: a justified one is never deducted. */
   async justify(attendanceId: string, input: { justified: boolean; note?: string }, actorInput?: AuthenticatedActor) {
     const actor = await this.access.actor(actorInput, HR_ROLES.decisions, 'Seule l’administration justifie un retard ou une absence.');
-    const attendance = await this.prisma.attendance.findFirst({ where: { id: attendanceId, employee: { clinicId: actor.clinicId } }, select: { id: true, justified: true } });
+    const attendance = await this.prisma.attendance.findFirst({ where: { id: attendanceId, employee: { clinicId: actor.clinicId } }, select: { id: true, justified: true, employee: { select: { userId: true } } } });
     if (!attendance) throw new NotFoundException('Pointage introuvable dans votre établissement.');
+    await this.access.assertCanDecideFor(actor, attendance.employee.userId);
     const saved = await this.prisma.attendance.update({ where: { id: attendanceId }, data: { justified: input.justified, note: input.note?.trim() || null, recordedById: actor.id } });
     await this.access.audit(actor.id, 'Attendance', attendanceId, 'UPDATE', { event: 'ATTENDANCE_JUSTIFIED', justified: input.justified }, { justified: attendance.justified });
     return saved;

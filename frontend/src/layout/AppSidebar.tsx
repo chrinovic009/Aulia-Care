@@ -297,11 +297,15 @@ const financeNavItems: NavItem[] = [
   { icon: <LockIcon />, name: "Profil finance", path: "/finance/profile" },
 ];
 
+/** Pages of the radiologist in charge: catalogue, team and reports. */
+const RADIOLOGIST_ONLY = new Set(["/radiologie/catalogue", "/radiologie/techniciens", "/radiologie/rapports"]);
+
 const radiologyNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard Radiologie", path: "/radiologie" },
   { icon: <FolderIcon />, name: "File d'attente", path: "/radiologie/file-attente" },
   { icon: <DocsIcon />, name: "Workflow PACS / RIS", path: "/radiologie/workflow" },
   { icon: <TaskIcon />, name: "Catalogue & tarification", path: "/radiologie/catalogue" },
+  { icon: <UserCircleIcon />, name: "Techniciens", path: "/radiologie/techniciens" },
   { icon: <BoxCubeIcon />, name: "Équipements & maintenance", path: "/radiologie/equipements" },
   { icon: <CalenderIcon />, name: "Planning & agenda", path: "/radiologie/planning" },
   { icon: <TaskIcon />, name: "Dossiers & historique", path: "/radiologie/historique" },
@@ -442,7 +446,7 @@ const AppSidebar: React.FC = () => {
     : isFinanceSection
     ? financeNavItems
     : isRadiologySection
-    ? radiologyNavItems
+    ? (currentUser?.role === "RADIOLOGY_TECHNICIAN" ? radiologyNavItems.filter((item) => !RADIOLOGIST_ONLY.has(item.path ?? "")) : radiologyNavItems)
     : isAdministrationSection
     ? administrationNavItems
     : isPharmacySection

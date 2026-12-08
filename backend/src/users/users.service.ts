@@ -4,6 +4,7 @@ import { PatientWorkflowStatus, RoleSlug } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { clinicDate, clinicDateFromSerial, clinicDaySerial, clinicMinuteOfDay, clinicWallClockToUtc } from '../core/clinic-time';
 import { parseClockTime } from '../core/operational-policy';
+import { workDaysInput, worksPermanentDay } from '../core/permanent-work-days';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { isStaffRole } from '../core/tenant-roles';
@@ -373,7 +374,7 @@ export class UsersService {
   /** Resolves the employee's effective rota at the moment of clock-in. The
    * returned window is stored on Attendance so reports do not change when a
    * manager later modifies the rotation. */
-  async resolvePlannedShift(employee: { id: string; shiftPattern: string; rotationAnchorAt: Date | null; rotationDays: number; permanentShiftEndTime: string | null; clinicId: string | null }, now = new Date()) {
+  async resolvePlannedShift(employee: { id: string; shiftPattern: string; rotationAnchorAt: Date | null; rotationDays: number; permanentShiftEndTime: string | null; permanentWorkDays?: string | null; clinicId: string | null }, now = new Date()) {
     const explicit = await this.prisma.shift.findFirst({
       where: { employeeId: employee.id, startAt: { lte: now }, endAt: { gte: now } },
       select: { id: true, startAt: true, endAt: true }, orderBy: { startAt: 'desc' },
@@ -405,7 +406,7 @@ export class UsersService {
     if (employee.shiftPattern === 'PERMANENT_DAY') {
       const permanentEnd = parseClockTime(employee.permanentShiftEndTime, `${String(dayEnd.hour).padStart(2, '0')}:${String(dayEnd.minute).padStart(2, '0')}`);
       const permanentEndMinute = permanentEnd.hour * 60 + permanentEnd.minute;
-      return minute >= dayStartMinute && minute < permanentEndMinute
+      return minute >= dayStartMinute && minute < permanentEndMinute && await worksPermanentDay(this.prisma, employee, daySerial)
         ? window(localDay, dayStart, localDay, permanentEnd)
         : null;
     }
@@ -499,7 +500,7 @@ export class UsersService {
       rotationAnchorAt: dto.rotationAnchorAt ? new Date(dto.rotationAnchorAt) : null,
       // The rota is evaluated at access time; explicit Shift rows remain exceptional overrides.
       rotationDays: dto.rotationDays ?? 3,
-      permanentShiftEndTime: dto.permanentShiftEndTime ?? '17:30',
+      permanentShiftEndTime: dto.permanentShiftEndTime ?? '17:30', permanentWorkDays: workDaysInput(dto.permanentWorkDays),
     };
 
     try {
@@ -758,7 +759,7 @@ export class UsersService {
     RoleSlug.PHYSICIAN,
     RoleSlug.LAB_MANAGER,
     RoleSlug.LAB_TECHNICIAN,
-    RoleSlug.RADIOLOGIST,
+    RoleSlug.RADIOLOGIST, RoleSlug.RADIOLOGY_TECHNICIAN,
     RoleSlug.PHARMACIST,
     RoleSlug.CASHIER,
     RoleSlug.FINANCE,
@@ -780,7 +781,7 @@ export class UsersService {
       'PHYSICIAN',
       'LAB_MANAGER',
       'LAB_TECHNICIAN',
-      'RADIOLOGIST',
+      'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN',
       'PHARMACIST',
       'CASHIER',
       'FINANCE',
@@ -793,7 +794,7 @@ export class UsersService {
     PHYSICIAN: staffRoles,
     LAB_TECHNICIAN: staffRoles,
     LAB_MANAGER: staffRoles,
-    RADIOLOGIST: staffRoles,
+    RADIOLOGIST: staffRoles, RADIOLOGY_TECHNICIAN: staffRoles,
     PHARMACIST: staffRoles,
     CASHIER: staffRoles,
 
@@ -1008,7 +1009,7 @@ export class UsersService {
       },
       LAB_MANAGER: { labRequests: { some: { clinicId, deletedAt: null } } },
       LAB_TECHNICIAN: { labRequests: { some: { clinicId, deletedAt: null, items: { some: { assignedToId: userId } } } } },
-      RADIOLOGIST: { imagingRequests: { some: { clinicId, deletedAt: null } } },
+      RADIOLOGIST: { imagingRequests: { some: { clinicId, deletedAt: null } } }, RADIOLOGY_TECHNICIAN: { imagingRequests: { some: { clinicId, deletedAt: null } } },
     };
     const relation = whereByRole[String(role)];
     if (!relation) return [];
@@ -1436,7 +1437,7 @@ export class UsersService {
   }
 
   if (patient.imagingRequests.length) {
-    conditionalRoles.push(RoleSlug.RADIOLOGIST);
+    conditionalRoles.push(RoleSlug.RADIOLOGIST, RoleSlug.RADIOLOGY_TECHNICIAN);
   }
 
   if (contactIds.size === 0 && conditionalRoles.length === 0) {
@@ -1514,7 +1515,7 @@ export class UsersService {
       PHYSICIAN: 'Medecin',
       LAB_TECHNICIAN: 'Laboratoire',
       LAB_MANAGER: 'Responsable laboratoire',
-      RADIOLOGIST: 'Radiologie',
+      RADIOLOGIST: 'Radiologie', RADIOLOGY_TECHNICIAN: 'Radiologie',
       PHARMACIST: 'Pharmacie',
       CASHIER: 'Caisse',
       FINANCE: 'Finance',
@@ -1604,10 +1605,9 @@ export class UsersService {
       'shiftStartAt',
       'shiftEndAt',
       'shiftType',
-      'shiftPattern',
-      'rotationAnchorAt',
+      'shiftPattern', 'rotationAnchorAt',
       'rotationDays',
-      'permanentShiftEndTime',
+      'permanentShiftEndTime', 'permanentWorkDays',
     ]) {
       delete data[key];
     }
@@ -1621,7 +1621,7 @@ export class UsersService {
     if (dto.shiftPattern !== undefined) employeeData.shiftPattern = dto.shiftPattern;
     if (dto.rotationAnchorAt !== undefined) employeeData.rotationAnchorAt = dto.rotationAnchorAt ? new Date(dto.rotationAnchorAt) : null;
     if (dto.rotationDays !== undefined) employeeData.rotationDays = dto.rotationDays;
-    if (dto.permanentShiftEndTime !== undefined) employeeData.permanentShiftEndTime = dto.permanentShiftEndTime;
+    if (dto.permanentShiftEndTime !== undefined) employeeData.permanentShiftEndTime = dto.permanentShiftEndTime; if (dto.permanentWorkDays !== undefined) employeeData.permanentWorkDays = workDaysInput(dto.permanentWorkDays);
     if (dto.salary !== undefined) contractData.salary = dto.salary;
     if (dto.salaryFrequency !== undefined) contractData.frequency = dto.salaryFrequency;
     if (dto.contractType !== undefined) contractData.type = dto.contractType as any;
@@ -1698,7 +1698,7 @@ export class UsersService {
   async clockIn(userId: string) {
     const employee = await this.prisma.employee.findFirst({
       where: { userId, status: 'ACTIVE' },
-      select: { id: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true },
+      select: { id: true, clinicId: true, shiftPattern: true, rotationAnchorAt: true, rotationDays: true, permanentShiftEndTime: true, permanentWorkDays: true },
     });
     // Opening a screen must never fail because HR has not created the
     // employee record yet: attendance is simply not tracked for this user.

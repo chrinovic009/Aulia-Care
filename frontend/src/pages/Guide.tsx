@@ -22,11 +22,12 @@ const roleLabels: Record<RoleSlug, string> = {
   LAB_TECHNICIAN: "Technicien de laboratoire",
   LAB_MANAGER: "Responsable laboratoire",
   RADIOLOGIST: "Radiologue",
+  RADIOLOGY_TECHNICIAN: "Technicien de radiologie",
   SURGEON: "Chirurgien",
   ANESTHESIOLOGIST: "Anesthésiste",
   MIDWIFE: "Sage-femme",
   PARAMEDIC: "Ambulancier / secouriste",
-  DISPATCHER: "Régulation",
+  DIALYSIS_STAFF: "Dialyse",
   PHARMACIST: "Pharmacie",
   PATIENT: "Patient",
   CASHIER: "Caissier",
@@ -138,6 +139,17 @@ const guideByRole: Record<RoleSlug, GuideDefinition> = {
     ],
     tips: ["Conservez un format de rapport standardisé.", "Mettez à jour la disponibilité des résultats rapidement."],
   },
+  RADIOLOGY_TECHNICIAN: {
+    title: "Technicien de radiologie",
+    description: "Réalisez les examens d’imagerie de la file d’attente ; le radiologue responsable interprète et valide.",
+    route: "/radiologie",
+    tabs: ["Tableau de bord", "File d'attente", "Workflow", "Planning", "Messages"],
+    workflow: [
+      "Prenez les examens qui vous sont attribués ou ceux de la file d’attente, par ordre d’urgence.",
+      "Passez l’examen « En cours » puis « Terminé » et joignez les images : le radiologue est prévenu pour l’interprétation.",
+    ],
+    tips: ["Vérifiez l’identité du patient et les contre-indications (produit de contraste, grossesse) avant l’acquisition."],
+  },
   SURGEON: {
     title: "Chirurgien",
     description: "Pilotez les interventions, les blocs opératoires et les suivis postopératoires.",
@@ -182,9 +194,9 @@ const guideByRole: Record<RoleSlug, GuideDefinition> = {
     ],
     tips: ["Sans réseau, les observations et constantes restent saisissables et partent au retour de la connexion."],
   },
-  DISPATCHER: {
-    title: "Régulation",
-    description: "Recevez les appels, engagez les équipes et suivez les missions en cours.",
+  DIALYSIS_STAFF: {
+    title: "Dialyse",
+    description: "Accueillez les patients dialysés, conduisez les séances prescrites et documentez la surveillance.",
     route: "/unites",
     tabs: ["Mes unités de soins", "File active", "Transmissions", "Historique"],
     workflow: [

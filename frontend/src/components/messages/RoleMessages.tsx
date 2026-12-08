@@ -47,6 +47,7 @@ const roleLabels: Record<string, string> = {
   PHYSICIAN: "Médecin",
   LAB_TECHNICIAN: "Laboratoire",
   RADIOLOGIST: "Radiologie",
+  RADIOLOGY_TECHNICIAN: "Radiologie",
   PHARMACIST: "Pharmacie",
   PATIENT: "Patient",
   ADMIN: "Administration",

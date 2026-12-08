@@ -583,15 +583,7 @@ export class ConsultationsService {
     const requestedStatus = dto.status || consultation.status;
     const normalizedStatus = this.normalizeConsultationStatus(requestedStatus);
 
-    if (
-      !isAmendment &&
-      normalizedStatus === ConsultationStatus.FINALIZED &&
-      dto.attestation !== true
-    ) {
-      throw new BadRequestException(
-        'La validation exige l’attestation explicite du médecin.',
-      );
-    }
+    if (!isAmendment && normalizedStatus === ConsultationStatus.FINALIZED && dto.attestation !== true) throw new BadRequestException('La validation exige l’attestation explicite du médecin.');
 
     const clinicId = consultation.clinicId || consultation.patient?.clinicId;
     if (!clinicId) {
@@ -1206,7 +1198,7 @@ export class ConsultationsService {
     for (const invoice of coveredInvoices) {
       const serviceRoles = invoice.kind === 'LABORATORY'
         ? [RoleSlug.LAB_MANAGER, RoleSlug.LAB_TECHNICIAN]
-        : [RoleSlug.RADIOLOGIST];
+        : [RoleSlug.RADIOLOGIST, RoleSlug.RADIOLOGY_TECHNICIAN];
       const staff = await this.prisma.user.findMany({
         where: {
           clinicId,

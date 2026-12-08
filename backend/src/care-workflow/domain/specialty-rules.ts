@@ -14,8 +14,8 @@ export function assertEventProfession(role: string | null | undefined, type: str
   else if (['DELIVERY', 'BIRTH', 'NEWBORN_REGISTERED', 'PREGNANCY_OPENED', 'PREGNANCY_UPDATED'].includes(type)) allowed = MATERNITY;
   else if (type === 'SURGERY_STEP' && payload?.stage === 'ANESTHESIA') allowed = ['PHYSICIAN', 'ANESTHESIOLOGIST'];
   else if (type === 'SURGERY_STEP' && ['INCISION', 'CLOSURE'].includes(String(payload?.stage))) allowed = ['PHYSICIAN', 'SURGEON'];
-  else if (['TRIAGE', 'VITALS', 'CHECKLIST_ITEM', 'SURGERY_STEP', 'DIALYSIS_STEP', 'PRENATAL_VISIT', 'PARTOGRAM_ENTRY', 'POSTPARTUM_CHECK', 'NEWBORN_CARE', 'NEWBORN_ASSESSMENT', 'PREHOSPITAL_ASSESSMENT'].includes(type) || type.startsWith('DIALYSIS_')) allowed = CARE;
-  else if (type === 'MISSION_STEP') allowed = [...CARE, 'DISPATCHER'];
+  else if (['TRIAGE', 'VITALS', 'CHECKLIST_ITEM', 'SURGERY_STEP', 'DIALYSIS_STEP', 'PRENATAL_VISIT', 'PARTOGRAM_ENTRY', 'POSTPARTUM_CHECK', 'NEWBORN_CARE', 'NEWBORN_ASSESSMENT', 'PREHOSPITAL_ASSESSMENT'].includes(type) || type.startsWith('DIALYSIS_')) allowed = [...CARE, 'DIALYSIS_STAFF'];
+  else if (type === 'MISSION_STEP') allowed = [...CARE];
   if (allowed && (!role || !allowed.includes(role))) throw new WorkflowRuleError('PROFESSION_NOT_ALLOWED', 'Votre profession ne permet pas de prescrire, réaliser ou valider cet acte.');
 }
 export function assertStageProgress(kind: string, from: string | null, to: string, stages?: readonly string[]) {

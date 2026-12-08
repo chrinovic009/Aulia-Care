@@ -24,6 +24,7 @@ const attendanceRoles = new Set([
   "LAB_MANAGER",
   "LAB_TECHNICIAN",
   "RADIOLOGIST",
+  "RADIOLOGY_TECHNICIAN",
   "PHARMACIST",
   "CASHIER",
   "FINANCE",
@@ -31,7 +32,7 @@ const attendanceRoles = new Set([
   "ANESTHESIOLOGIST",
   "MIDWIFE",
   "PARAMEDIC",
-  "DISPATCHER",
+  "DIALYSIS_STAFF",
 ]);
 
 /**

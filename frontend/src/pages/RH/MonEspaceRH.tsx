@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { hrApi, type Colleague, type MySpace } from "../../api/hr";
+import { hrApi, type Colleague, type DeductionRule, type MySpace } from "../../api/hr";
 import { refreshNavBadges } from "../../layout/useNavBadges";
 import { Badge, Button, Card, dateTime, day, errorText, Field, inputClass, LEAVE_STATUS, Modal, money, monthLabel, Notice, PAY_STATE, REPLACEMENT_STATUS, Stat } from "./ui";
 
@@ -110,6 +110,7 @@ export default function MonEspaceRH() {
             </Card>
           )}
 
+          {space.deductionRule && <DeductionExplainer rule={space.deductionRule} />}
           <Card title="Mes fiches de paie">
             {space.payslips.length === 0 ? <p className="text-sm text-slate-500">Aucune paie pour l’instant.</p> : (
               <div className="overflow-x-auto"><table className="w-full text-left text-sm">
@@ -203,5 +204,36 @@ function ReplacementDialog({ colleagues, onClose, onDone }: { colleagues: Collea
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex justify-end gap-2"><Button tone="secondary" onClick={onClose}>Annuler</Button><Button onClick={submit} disabled={saving || !form.replacerId || !form.startAt || !form.endAt || !form.reason.trim()}>Envoyer</Button></div>
     </Modal>
+  );
+}
+
+const amount = (value: number | null, currency: string) => (value === null ? "—" : `${value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`);
+
+/** How lateness and absences are deducted from the pay, with the figures of the month so far. */
+function DeductionExplainer({ rule }: { rule: DeductionRule }) {
+  return (
+    <Card title="Comment sont calculées les retenues">
+      <div className="space-y-2 text-sm text-slate-700 dark:text-slate-200">
+        {!rule.approved && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">Les retenues pour retard et absence ne sont pas encore appliquées dans votre établissement.</p>}
+        {rule.salary === null ? <p>Votre salaire n’est pas encore enregistré : le calcul s’affichera dès qu’il le sera.</p> : (
+          <>
+            <p>Votre salaire mensuel : <strong>{amount(rule.salary, rule.currency)}</strong> pour {rule.monthlyWorkingHours} h de travail par mois.</p>
+            <p>Une minute de travail vaut donc <strong>{amount(rule.perMinute, rule.currency)}</strong> (salaire ÷ {rule.monthlyWorkingHours} h ÷ 60) et une journée <strong>{amount(rule.perDay, rule.currency)}</strong> (salaire ÷ {rule.workingDaysPerMonth} jours).</p>
+          </>
+        )}
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Vous avez <strong>{rule.graceMinutes} minutes</strong> de tolérance après l’heure prévue. Au-delà, <strong>tout le retard</strong> est retenu, minute par minute, depuis l’heure prévue.</li>
+          <li>Une absence non justifiée retire une journée de salaire.</li>
+          <li>Un retard ou une absence justifié par l’administration n’est jamais retenu.</li>
+        </ul>
+        {rule.salary !== null && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <p className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">Ce mois-ci : <strong>{rule.lateMinutes} min</strong> de retard non justifié × {amount(rule.perMinute, rule.currency)} = <strong>{amount(rule.lateAmount, rule.currency)}</strong></p>
+            <p className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">Ce mois-ci : <strong>{rule.absentDays} j</strong> d’absence non justifiée × {amount(rule.perDay, rule.currency)} = <strong>{amount(rule.absenceAmount, rule.currency)}</strong></p>
+          </div>
+        )}
+        <p className="text-xs text-slate-500">Montants indicatifs du mois en cours ; la fiche de paie validée par la finance fait foi.</p>
+      </div>
+    </Card>
   );
 }

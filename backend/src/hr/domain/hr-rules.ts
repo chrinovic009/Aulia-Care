@@ -1,5 +1,6 @@
 import { clinicDate, clinicDateFromSerial, clinicDaySerial, clinicWallClockToUtc, LocalClinicDate } from '../../core/clinic-time';
 import { parseClockTime } from '../../core/operational-policy';
+import { permanentWorkDays } from '../../core/permanent-work-days';
 
 /** Leave and events an employee can declare. Only annual leave is taken from the balance. */
 export const LEAVE_TYPES = {
@@ -106,6 +107,20 @@ export function leaveEntitlement(input: { hireDate: Date | null; asOf: Date; yea
   return { months, seniorityYears, acquired: roundHalf(months * input.rules.leaveDaysPerMonth + (bonus * months) / 12) };
 }
 
+/**
+ * What one minute and one day of work are worth from the monthly salary:
+ * salary ÷ (hours of work in a month × 60) and salary ÷ working days in a
+ * month. A lateness beyond the tolerance is deducted minute by minute, an
+ * unjustified absence day by day.
+ */
+export function payRates(monthlySalary: number, rules: Pick<HrRules, 'monthlyWorkingHours' | 'workingDaysPerMonth'>) {
+  const perMinute = rules.monthlyWorkingHours > 0 ? monthlySalary / (rules.monthlyWorkingHours * 60) : 0;
+  const perDay = rules.workingDaysPerMonth > 0 ? monthlySalary / rules.workingDaysPerMonth : 0;
+  return { perMinute, perDay };
+}
+
+const money = (value: number) => (Math.round(value * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export type PayrollLine = { kind: 'LATE' | 'ABSENCE' | 'UNPAID_LEAVE' | 'ADVANCE' | 'BONUS' | 'OTHER'; label: string; amount: number };
 
 /**
@@ -119,13 +134,12 @@ export function proposePayroll(input: {
   rules: Pick<HrRules, 'monthlyWorkingHours' | 'workingDaysPerMonth' | 'attendanceDeductionsApproved'>;
 }): { gross: number; lines: PayrollLine[]; net: number } {
   const gross = round2(input.monthlySalary * Math.min(1, Math.max(0, input.coveredDays / input.daysInMonth)));
-  const hourly = input.rules.monthlyWorkingHours > 0 ? input.monthlySalary / input.rules.monthlyWorkingHours : 0;
-  const daily = input.rules.workingDaysPerMonth > 0 ? input.monthlySalary / input.rules.workingDaysPerMonth : 0;
+  const { perMinute, perDay } = payRates(input.monthlySalary, input.rules);
   const lines: PayrollLine[] = [];
   const attendance = input.rules.attendanceDeductionsApproved;
-  if (attendance && input.lateMinutes > 0) lines.push({ kind: 'LATE', label: `Retards (${formatDuration(input.lateMinutes)})`, amount: -round2((hourly * input.lateMinutes) / 60) });
-  if (attendance && input.absentDays > 0) lines.push({ kind: 'ABSENCE', label: `Absences non justifiées (${input.absentDays} j)`, amount: -round2(daily * input.absentDays) });
-  if (input.unpaidLeaveDays > 0) lines.push({ kind: 'UNPAID_LEAVE', label: `Congé sans solde (${input.unpaidLeaveDays} j)`, amount: -round2(daily * input.unpaidLeaveDays) });
+  if (attendance && input.lateMinutes > 0) lines.push({ kind: 'LATE', label: `Retards : ${input.lateMinutes} min${input.lateMinutes >= 60 ? ` (${formatDuration(input.lateMinutes)})` : ''} × ${money(perMinute)} par minute`, amount: -round2(perMinute * input.lateMinutes) });
+  if (attendance && input.absentDays > 0) lines.push({ kind: 'ABSENCE', label: `Absences non justifiées : ${input.absentDays} j × ${money(perDay)} par jour`, amount: -round2(perDay * input.absentDays) });
+  if (input.unpaidLeaveDays > 0) lines.push({ kind: 'UNPAID_LEAVE', label: `Congé sans solde : ${input.unpaidLeaveDays} j × ${money(perDay)} par jour`, amount: -round2(perDay * input.unpaidLeaveDays) });
   // Deductions never exceed the month's pay.
   let remaining = gross;
   for (const line of lines) {
@@ -147,7 +161,7 @@ export function payrollState(payroll: { status: string; dueDate: Date | null }, 
 }
 
 type ClinicShiftClock = { timezone?: string | null; dayShiftStart?: string | null; dayShiftEnd?: string | null; nightShiftStart?: string | null; nightShiftEnd?: string | null };
-type EmployeeRota = { shiftPattern: string; rotationAnchorAt: Date | null; rotationDays: number | null; permanentShiftEndTime: string | null };
+type EmployeeRota = { shiftPattern: string; rotationAnchorAt: Date | null; rotationDays: number | null; permanentShiftEndTime: string | null; permanentWorkDays?: string | null };
 
 /**
  * Shifts an employee was expected to work in [from, to), from the same rota
@@ -171,7 +185,7 @@ export function plannedWindows(employee: EmployeeRota, clinic: ClinicShiftClock,
   for (let serial = first; serial <= last; serial += 1) {
     const day = clinicDateFromSerial(serial);
     if (employee.shiftPattern === 'PERMANENT_DAY') {
-      if (workWeekDays.includes(weekday(serial))) add(day, dayStart, day, parseClockTime(employee.permanentShiftEndTime, '17:30'));
+      if (permanentWorkDays(employee.permanentWorkDays, workWeekDays).includes(weekday(serial))) add(day, dayStart, day, parseClockTime(employee.permanentShiftEndTime, '17:30'));
       continue;
     }
     if (!employee.rotationAnchorAt) continue;

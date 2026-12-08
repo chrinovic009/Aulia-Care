@@ -1,4 +1,4 @@
-import { formatDuration } from "../../api/hr";
+import { formatDuration, hrApi } from "../../api/hr";
 import { BRAND_PRINT_FONT_CSS } from "../../config/brand";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -34,11 +34,12 @@ type RoleSlug =
   | "LAB_TECHNICIAN"
   | "LAB_MANAGER"
   | "RADIOLOGIST"
+  | "RADIOLOGY_TECHNICIAN"
   | "SURGEON"
   | "ANESTHESIOLOGIST"
   | "MIDWIFE"
   | "PARAMEDIC"
-  | "DISPATCHER"
+  | "DIALYSIS_STAFF"
   | "FINANCE"
   | "SUPER_ADMIN"
   | "PATIENT";
@@ -81,6 +82,7 @@ type AdminUser = {
     rotationAnchorAt?: string | null;
     rotationDays?: number | null;
     permanentShiftEndTime?: string | null;
+    permanentWorkDays?: string | null;
   }>;
   staff?: Array<{ service?: ServiceRecord; roleInService?: string | null }>;
   serviceResponsabilites?: Array<{ service?: ServiceRecord; principal?: boolean }>;
@@ -159,11 +161,12 @@ const roleFilters: Array<{ key: string; label: string }> = [
   { key: "LAB_TECHNICIAN", label: "Laborantins" },
   { key: "LAB_MANAGER", label: "Responsables labo" },
   { key: "RADIOLOGIST", label: "Radiologues" },
+  { key: "RADIOLOGY_TECHNICIAN", label: "Techniciens de radiologie" },
   { key: "SURGEON", label: "Chirurgiens" },
   { key: "ANESTHESIOLOGIST", label: "Anesthesistes" },
   { key: "MIDWIFE", label: "Sages-femmes" },
   { key: "PARAMEDIC", label: "Ambulanciers" },
-  { key: "DISPATCHER", label: "Régulateurs" },
+  { key: "DIALYSIS_STAFF", label: "Dialyse" },
   { key: "FINANCE", label: "Finance" },
   { key: "ACTIVE", label: "Actifs" },
   { key: "INACTIVE", label: "Inactifs" },
@@ -207,6 +210,8 @@ const emptyForm = {
   rotationAnchorAt: "",
   rotationDays: "3",
   permanentShiftEndTime: "17:30",
+  /** Own rest days of a permanent rota; null follows the establishment's week (RH → Règles). */
+  permanentWorkDays: null as number[] | null,
 };
 
 export default function GestionPersAdmin() {
@@ -361,6 +366,7 @@ export default function GestionPersAdmin() {
       rotationAnchorAt: employee?.rotationAnchorAt?.slice(0, 10) || "",
       rotationDays: String(employee?.rotationDays || 3),
       permanentShiftEndTime: employee?.permanentShiftEndTime || "17:30",
+      permanentWorkDays: employee?.permanentWorkDays ? employee.permanentWorkDays.split(",").map(Number) : null,
     });
     setShowForm(true);
     setFormError(null);
@@ -440,6 +446,7 @@ export default function GestionPersAdmin() {
         rotationAnchorAt: form.shiftMode === "ROTATION" ? form.rotationAnchorAt || undefined : undefined,
         rotationDays: form.shiftMode === "ROTATION" ? Number(form.rotationDays || 3) : undefined,
         permanentShiftEndTime: form.shiftMode === "PERMANENT" ? form.permanentShiftEndTime : undefined,
+        permanentWorkDays: form.shiftMode === "PERMANENT" ? form.permanentWorkDays : undefined,
       };
 
       // If admin marked user as department responsible and the department is a lab,
@@ -925,7 +932,7 @@ function EmployeeForm({
             <FormInput label="Salaire mensuel (CDF)" type="number" min="0" value={form.salary} onChange={(salary) => onChange({ salary })} />
             <FormSelect label="Frequence paie" value={form.salaryFrequency} onChange={(salaryFrequency) => onChange({ salaryFrequency })} options={[["MONTHLY", "Mensuel"], ["WEEKLY", "Hebdomadaire"], ["DAILY", "Journalier"]]} />
             <FormSelect label="Type de shift" value={form.shiftMode} onChange={(shiftMode) => onChange({ shiftMode: shiftMode as typeof form.shiftMode })} options={[["ROTATION", "Rotation"], ["PERMANENT", "Permanence"]]} />
-            {form.shiftMode === "ROTATION" ? <><FormInput label="Premier jour de jour" type="date" value={form.rotationAnchorAt} onChange={(rotationAnchorAt) => onChange({ rotationAnchorAt })} /><FormInput label="Nombre de jours par phase" type="number" min="1" max="31" value={form.rotationDays} onChange={(rotationDays) => onChange({ rotationDays })} /><ShiftPreview anchor={form.rotationAnchorAt} days={Number(form.rotationDays || 0)} /></> : <><FormInput label="Heure de sortie" type="time" min="07:31" value={form.permanentShiftEndTime} onChange={(permanentShiftEndTime) => onChange({ permanentShiftEndTime })} /><div className="rounded-xl border border-aulia-teal/25 bg-aulia-mist p-3 text-xs leading-5 text-aulia-navy dark:bg-slate-900 dark:text-slate-100">Entrée fixe : 07:30, tous les jours. Choisissez uniquement l’heure de sortie.</div></>}
+            {form.shiftMode === "ROTATION" ? <><FormInput label="Premier jour de jour" type="date" value={form.rotationAnchorAt} onChange={(rotationAnchorAt) => onChange({ rotationAnchorAt })} /><FormInput label="Nombre de jours par phase" type="number" min="1" max="31" value={form.rotationDays} onChange={(rotationDays) => onChange({ rotationDays })} /><ShiftPreview anchor={form.rotationAnchorAt} days={Number(form.rotationDays || 0)} /></> : <><FormInput label="Heure de sortie" type="time" min="07:31" value={form.permanentShiftEndTime} onChange={(permanentShiftEndTime) => onChange({ permanentShiftEndTime })} /><RestDaysPicker value={form.permanentWorkDays} onChange={(permanentWorkDays) => onChange({ permanentWorkDays })} /></>}
           </FormSection>
         </div>
 
@@ -1095,8 +1102,10 @@ function roleLabel(user: AdminUser) {
       return "Sage-femme";
     case "PARAMEDIC":
       return gender === "F" ? "Ambulancière" : "Ambulancier";
-    case "DISPATCHER":
-      return gender === "F" ? "Régulatrice" : "Régulateur";
+    case "DIALYSIS_STAFF":
+      return "Personnel de dialyse";
+    case "RADIOLOGY_TECHNICIAN":
+      return gender === "F" ? "Technicienne de radiologie" : "Technicien de radiologie";
     default:
       return user.primaryRole || "-";
   }
@@ -1116,3 +1125,28 @@ function buildUsername(firstName: string, lastName: string) {
     .toLowerCase();
 }
 
+
+const WEEK = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+/** Rest days of a permanent rota: the establishment's week by default, or the employee's own. */
+function RestDaysPicker({ value, onChange }: { value: number[] | null; onChange: (days: number[] | null) => void }) {
+  const [establishment, setEstablishment] = useState<number[]>([1, 2, 3, 4, 5, 6]);
+  useEffect(() => { hrApi.policy().then((policy) => setEstablishment(policy.workWeekDays)).catch(() => undefined); }, []);
+  const days = value ?? establishment;
+  const toggle = (day: number) => {
+    const next = days.includes(day) ? days.filter((item) => item !== day) : [...days, day].sort();
+    if (next.length) onChange(next);
+  };
+  return (
+    <div className="rounded-xl border border-aulia-teal/25 bg-aulia-mist p-3 text-xs leading-5 text-aulia-navy dark:bg-slate-900 dark:text-slate-100 md:col-span-2">
+      <p>Entrée fixe : 07:30. Cliquez un jour pour en faire un <strong>jour de repos</strong> (barré) ou un jour travaillé.</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {WEEK.map((label, index) => {
+          const works = days.includes(index + 1);
+          return <button key={label} type="button" onClick={() => toggle(index + 1)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${works ? "bg-aulia-teal text-white" : "border border-slate-300 text-slate-400 line-through"}`}>{label}</button>;
+        })}
+      </div>
+      <p className="mt-2">{value ? <>Jours propres à cet employé · <button type="button" onClick={() => onChange(null)} className="font-semibold underline">revenir à la semaine de l’établissement</button></> : "Semaine de l’établissement (RH → Règles)."}</p>
+    </div>
+  );
+}

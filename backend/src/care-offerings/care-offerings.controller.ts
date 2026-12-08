@@ -60,7 +60,7 @@ class ConsultationTariffsDto {
 
 type Authed = { user?: { userId?: string } };
 /** Every member of staff may open the screen; the service decides who manages and who bills. */
-const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MEDICAL_DIRECTOR', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'NURSE', 'RADIOLOGIST', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'PHARMACIST', 'CASHIER', 'RECEPTIONIST', 'FINANCE'];
+const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MEDICAL_DIRECTOR', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'NURSE', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'PHARMACIST', 'CASHIER', 'RECEPTIONIST', 'FINANCE'];
 
 /** Services of each unit, their prices and their billing; prices of the three consultations. */
 @UseGuards(JwtAuthGuard, RolesGuard)

@@ -1,5 +1,5 @@
 import ReferralPanel from './ReferralPanel';
-import { canPersistDraft, draftDiagnosis } from './draft-state';
+import { canPersistDraft, draftDiagnosis, draftRecovery, useAutosave } from './draft-state';
 import { Metric, Vital, Panel, Item, SectionBox, SuggestionInput, FormInput, FormTextArea, FormSelect, SaveFeedbackModal, ConfirmationModal, ExitConsultationModal, Empty } from "./dashboardControls";
 import { workflowStatusLabel } from "../../utils/workflowStatusLabel";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -657,7 +657,7 @@ export default function DashboardMedecin() {
   useEffect(() => {
     if (!consultationDraftKey || restoredServerDraftRef.current !== `aulia:server-draft:${currentConsultationId}` || restoredDraftRef.current === consultationDraftKey) return;
     restoredDraftRef.current = consultationDraftKey;
-    const rawDraft = window.sessionStorage.getItem(consultationDraftKey);
+    const rawDraft = draftRecovery.getItem(consultationDraftKey);
     if (!rawDraft) return;
     try {
       const draft = JSON.parse(rawDraft) as {
@@ -675,13 +675,13 @@ export default function DashboardMedecin() {
         onConfirm: () => { setClinicalForm(recoveredForm); setConsultationModule(recoveredModule); setActionMessage("Brouillon local restauré. Enregistrez-le pour le sécuriser sur le serveur."); setConfirmation(null); },
       });
     } catch {
-      window.sessionStorage.removeItem(consultationDraftKey);
+      draftRecovery.removeItem(consultationDraftKey);
     }
   }, [consultationDraftKey, draftDecisionVersion]);
 
   useEffect(() => {
     if (!consultationDraftKey || !isConsultationOpen || confirmation || restoredServerDraftRef.current !== `aulia:server-draft:${currentConsultationId}`) return;
-    window.sessionStorage.setItem(consultationDraftKey, JSON.stringify({
+    draftRecovery.setItem(consultationDraftKey, JSON.stringify({
       clinicalForm,
       consultationModule,
       capturedAt: new Date().toISOString(),
@@ -755,11 +755,11 @@ export default function DashboardMedecin() {
   };
 
   const saveDraftConsultation = async (
-    mode: "AUTO_DRAFT" | "IN_PROGRESS" = "AUTO_DRAFT",
+    mode: "AUTO_DRAFT" | "IN_PROGRESS" | "BACKGROUND" = "AUTO_DRAFT",
   ) => {
     if (isSavingConsultation || !canPersistDraft(currentConsultationId, restoredServerDraftRef.current, Boolean(confirmation || (requestedDraftId && !openedDraft)))) return;
     setIsSavingConsultation(true);
-    setActionMessage(null);
+    if (mode !== "BACKGROUND") setActionMessage(null);
     try {
     const consultationId = await ensureActiveConsultation();
     if (!consultationId) return;
@@ -814,7 +814,7 @@ export default function DashboardMedecin() {
       status: mode === "IN_PROGRESS" ? "IN_PROGRESS" : "DRAFT",
     });
       const savedDraftKey = currentUser?.id ? `aulia:consultation-draft:${currentUser.id}:${consultationId}` : consultationDraftKey;
-      if (savedDraftKey) window.sessionStorage.removeItem(savedDraftKey);
+      if (savedDraftKey) draftRecovery.removeItem(savedDraftKey);
       const isInProgress = mode === "IN_PROGRESS";
 
       const message = isInProgress
@@ -823,7 +823,7 @@ export default function DashboardMedecin() {
           : "Consultation enregistrée comme en cours. Vous pourrez la reprendre et poursuivre le dossier clinique."
         : "Brouillon de récupération enregistré automatiquement.";
 
-      setActionMessage(message);
+      if (mode !== "BACKGROUND") setActionMessage(message);
 
       setSaveFeedback(
         isInProgress
@@ -840,16 +840,14 @@ export default function DashboardMedecin() {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué.";
-      setActionMessage(message);
+      if (mode === "BACKGROUND") return; setActionMessage(message);
       setSaveFeedback({ title: "Enregistrement impossible", message, tone: "error" });
     } finally {
       setIsSavingConsultation(false);
     }
   };
 
-  // A server draft is kept whenever the clinical page loses visibility. The
-  // session copy above remains a recovery fallback if the browser is killed
-  // before the network request can finish.
+  // Server draft when the page is hidden and every 45 s of changes; the local copy covers a power cut.
   useEffect(() => {
     if (!isConsultationPage || !selectedPatient || !isConsultationOpen || !canPersistDraft(currentConsultationId, restoredServerDraftRef.current, Boolean(confirmation || (requestedDraftId && !openedDraft)))) return;
     const saveOnHide = () => {
@@ -859,6 +857,7 @@ export default function DashboardMedecin() {
     return () => document.removeEventListener("visibilitychange", saveOnHide);
   }, [isConsultationPage, selectedPatient?.id, currentConsultationId, clinicalForm, consultationModule, isConsultationOpen, confirmation, openedDraft]);
 
+  useAutosave(isConsultationPage && isConsultationOpen && Boolean(selectedPatient) && canPersistDraft(currentConsultationId, restoredServerDraftRef.current, Boolean(confirmation || (requestedDraftId && !openedDraft))), JSON.stringify([clinicalForm, consultationModule]), () => void saveDraftConsultation("BACKGROUND"));
   const validateConsultation = async () => {
     if (isSavingConsultation) return;
     if (!hasConsultationResults) {
@@ -923,7 +922,7 @@ export default function DashboardMedecin() {
       },
     });
     const savedDraftKey = currentUser?.id ? `aulia:consultation-draft:${currentUser.id}:${consultationId}` : consultationDraftKey;
-    if (savedDraftKey) window.sessionStorage.removeItem(savedDraftKey);
+    if (savedDraftKey) draftRecovery.removeItem(savedDraftKey);
     setActionMessage("Consultation validée. Mise à jour des données cliniques...");
     // Refresh local list so other panels reflect the validated consultation
     try {
@@ -993,7 +992,7 @@ export default function DashboardMedecin() {
   };
 
   const discardConsultationChanges = () => {
-    if (consultationDraftKey) window.sessionStorage.removeItem(consultationDraftKey);
+    if (consultationDraftKey) draftRecovery.removeItem(consultationDraftKey);
     setExitConsultationModal(false);
     setIsConsultationOpen(false);
     setActionMessage("Consultation fermée sans enregistrer les modifications locales.");

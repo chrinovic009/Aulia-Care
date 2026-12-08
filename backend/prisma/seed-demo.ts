@@ -50,7 +50,7 @@ const roleIds: Record<RoleSlug, string> = {
   PATIENT: '21111111-1111-4111-8111-111111111125',
   MIDWIFE: '21111111-1111-4111-8111-111111111126',
   PARAMEDIC: '21111111-1111-4111-8111-111111111127',
-  DISPATCHER: '21111111-1111-4111-8111-111111111128',
+  DIALYSIS_STAFF: '21111111-1111-4111-8111-111111111128',
 } as Record<RoleSlug, string>;
 
 const demoRoles = [
@@ -185,7 +185,7 @@ const attendanceRoles = new Set<RoleSlug>([
   RoleSlug.ANESTHESIOLOGIST,
   RoleSlug.MIDWIFE,
   RoleSlug.PARAMEDIC,
-  RoleSlug.DISPATCHER,
+  RoleSlug.DIALYSIS_STAFF,
 ]);
 
 /** The public baseline intentionally contains accounts and patients only.

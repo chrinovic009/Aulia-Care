@@ -1,3 +1,4 @@
+import { purgeDraftRecoveries } from "../pages/Medecin/draft-state";
 import {
   createContext,
   useContext,
@@ -19,11 +20,12 @@ export type RoleSlug =
   | "LAB_TECHNICIAN"
   | "LAB_MANAGER"
   | "RADIOLOGIST"
+  | "RADIOLOGY_TECHNICIAN"
   | "SURGEON"
   | "ANESTHESIOLOGIST"
   | "MIDWIFE"
   | "PARAMEDIC"
-  | "DISPATCHER"
+  | "DIALYSIS_STAFF"
   | "PHARMACIST"
   | "FINANCE"
   | "PATIENT"
@@ -180,11 +182,12 @@ const knownRoles = new Set<RoleSlug>([
   "LAB_TECHNICIAN",
   "LAB_MANAGER",
   "RADIOLOGIST",
+  "RADIOLOGY_TECHNICIAN",
   "SURGEON",
   "ANESTHESIOLOGIST",
   "MIDWIFE",
   "PARAMEDIC",
-  "DISPATCHER",
+  "DIALYSIS_STAFF",
   "PHARMACIST",
   "FINANCE",
   "PATIENT",
@@ -222,12 +225,13 @@ export function getRedirectPath(role: RoleSlug) {
     LAB_TECHNICIAN: "/laboratoire",
     LAB_MANAGER: "/laboratoire",
     RADIOLOGIST: "/radiologie",
+    RADIOLOGY_TECHNICIAN: "/radiologie",
     // Unit-based professions work from their care units.
     SURGEON: "/unites",
     ANESTHESIOLOGIST: "/unites",
     MIDWIFE: "/unites",
     PARAMEDIC: "/unites",
-    DISPATCHER: "/unites",
+    DIALYSIS_STAFF: "/unites",
     PHARMACIST: "/pharmacie",
     PATIENT: "/patient",
     ADMIN: "/administration",
@@ -256,8 +260,8 @@ export function getHomePath(user: Pick<AuthUser, "primaryRole" | "specialty" | "
 }
 
 const UNIT_ROLES: ReadonlySet<RoleSlug> = new Set<RoleSlug>([
-  "NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DISPATCHER",
-  "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "PHARMACIST",
+  "NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DIALYSIS_STAFF",
+  "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "RADIOLOGY_TECHNICIAN", "PHARMACIST",
 ]);
 
 /**
@@ -285,11 +289,12 @@ export function getGuidePath(role: RoleSlug) {
     LAB_TECHNICIAN: "/laboratoire/guide",
     LAB_MANAGER: "/laboratoire/guide",
     RADIOLOGIST: "/radiologie/guide",
+    RADIOLOGY_TECHNICIAN: "/radiologie/guide",
     SURGEON: "/unites",
     ANESTHESIOLOGIST: "/unites",
     MIDWIFE: "/unites",
     PARAMEDIC: "/unites",
-    DISPATCHER: "/unites",
+    DIALYSIS_STAFF: "/unites",
     PHARMACIST: "/pharmacie/guide",
     PATIENT: "/guide",
     ADMIN: "/administration/guide",
@@ -705,6 +710,7 @@ export function AuthProvider({
    * Déconnexion.
    */
   const logout = () => {
+    purgeDraftRecoveries();
     void fetch(
       `${API_BASE_URL}/auth/logout`,
       {

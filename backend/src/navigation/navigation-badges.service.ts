@@ -55,7 +55,7 @@ export class NavigationBadgesService {
       add('labActivity', () => this.prisma.labRequest.count({ where: { clinicId, deletedAt: null, status: { in: ['REQUESTED', 'COLLECTED', 'RECEIVED', 'IN_ANALYSIS'] }, requestedAt: { gte: since } } }), 'analyse(s) à traiter');
       add('labValidations', () => this.prisma.labRequest.count({ where: { clinicId, deletedAt: null, status: { in: ['TECHNICAL_VALIDATION', 'BIOLOGICAL_VALIDATION'] } } }), 'résultat(s) à valider');
     }
-    if (has(RoleSlug.RADIOLOGIST)) {
+    if (has(RoleSlug.RADIOLOGIST, RoleSlug.RADIOLOGY_TECHNICIAN)) {
       add('radiologyQueue', () => this.prisma.imagingRequest.count({ where: { clinicId, deletedAt: null, status: { in: ['REQUESTED', 'SCHEDULED'] }, createdAt: { gte: since } } }), 'examen(s) en attente');
     }
     if (has(RoleSlug.PHARMACIST)) {

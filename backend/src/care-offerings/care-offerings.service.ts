@@ -19,7 +19,7 @@ const MANAGERS: RoleSlug[] = [RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN];
 /** Who may put a unit's services on a patient's invoice. Nursing care is not billed. */
 export const BILLING_ROLES: RoleSlug[] = [
   RoleSlug.PHYSICIAN, RoleSlug.SURGEON, RoleSlug.ANESTHESIOLOGIST, RoleSlug.MEDICAL_DIRECTOR, RoleSlug.MIDWIFE,
-  RoleSlug.RADIOLOGIST, RoleSlug.CASHIER, RoleSlug.RECEPTIONIST, RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN,
+  RoleSlug.RADIOLOGIST, RoleSlug.RADIOLOGY_TECHNICIAN, RoleSlug.CASHIER, RoleSlug.RECEPTIONIST, RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN,
 ];
 
 const ROW_SELECT = { id: true, parentId: true, name: true, code: true, description: true, price: true, active: true, position: true } as const;

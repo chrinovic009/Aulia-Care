@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDuration, leaveEntitlement, lateMinutes, monthPeriod, netOf, payrollDueDate, payrollState, plannedWindows, proposePayroll, workingDaysBetween, DEFAULT_HR_RULES } from './hr-rules';
+import { formatDuration, leaveEntitlement, lateMinutes, monthPeriod, netOf, payrollDueDate, payrollState, payRates, plannedWindows, proposePayroll, workingDaysBetween, DEFAULT_HR_RULES } from './hr-rules';
 
 test('lateness is shown in hours and minutes beyond 60 minutes', () => {
   assert.equal(formatDuration(45), '45 min');
@@ -74,4 +74,13 @@ test('sans approbation écrite de l’établissement, aucun retard ni absence n�
   const proposal = proposePayroll({ monthlySalary: 1000, daysInMonth: 30, coveredDays: 30, lateMinutes: 226, absentDays: 2, unpaidLeaveDays: 1, rules });
   assert.deepEqual(proposal.lines.map((line) => line.kind), ['UNPAID_LEAVE']);
   assert.equal(proposal.net, 960);
+});
+
+test('le salaire donne la valeur d’une minute et d’une journée de travail', () => {
+  const rates = payRates(390_000, { monthlyWorkingHours: 195, workingDaysPerMonth: 26 });
+  assert.equal(rates.perMinute, 390_000 / (195 * 60));
+  assert.equal(rates.perDay, 15_000);
+  const proposal = proposePayroll({ monthlySalary: 390_000, daysInMonth: 30, coveredDays: 30, lateMinutes: 12, absentDays: 0, unpaidLeaveDays: 0, rules: { monthlyWorkingHours: 195, workingDaysPerMonth: 26, attendanceDeductionsApproved: true } });
+  assert.equal(proposal.lines[0].amount, -400);
+  assert.match(proposal.lines[0].label, /12 min × 33,33 par minute/);
 });
