@@ -37,6 +37,8 @@ export type ConsultationTariffs = {
   general: { price: number | null; since: string | null };
   special: { price: number | null; since: string | null };
   antenatal: { mode: AntenatalBillingMode; amount: number; updatedAt: string | null };
+  /** Returning patients: fiche still valid N days, and/or a lower price (null: not used). */
+  fiche: { validityDays: number | null; returningDiscountPercent: number | null };
 };
 export type OfferingDraft = { name: string; code?: string; description?: string; price?: number | null };
 
@@ -57,7 +59,7 @@ export const fetchBillingCatalogue = (search = "") =>
 export const billOfferings = (payload: { patientId: string; items: Array<{ offeringId: string; quantity: number }>; note?: string }) =>
   apiFetch<BillResult>("/care-offerings/invoices", { method: "POST", ...json(payload) });
 export const fetchConsultationTariffs = () => apiFetch<ConsultationTariffs>("/care-offerings/consultation-tariffs");
-export const saveConsultationTariffs = (payload: { general?: number | null; special?: number | null; antenatal?: { mode: AntenatalBillingMode; amount?: number | null } }) =>
+export const saveConsultationTariffs = (payload: { general?: number | null; special?: number | null; antenatal?: { mode: AntenatalBillingMode; amount?: number | null }; fiche?: { validityDays: number | null; returningDiscountPercent: number | null } }) =>
   apiFetch<ConsultationTariffs>("/care-offerings/consultation-tariffs", { method: "PUT", ...json(payload) });
 
 export const money = (value: number | null | undefined) => (value === null || value === undefined ? "Sans tarif" : `${new Intl.NumberFormat("fr-FR").format(value)} CDF`);

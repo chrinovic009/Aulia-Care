@@ -238,6 +238,11 @@ const doctorNavItems: NavItem[] = [
     path: "/doctor/hospitalizations",
   },
   {
+    icon: <CalenderIcon />,
+    name: "Mes rendez-vous",
+    path: "/doctor/appointments",
+  },
+  {
     icon: <LockIcon />,
     name: "Bloc opératoire",
     path: "/doctor/surgery",

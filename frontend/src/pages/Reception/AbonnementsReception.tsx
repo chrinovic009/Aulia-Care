@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, FileText, Plus, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
+import RosterImportPanel from "./RosterImportPanel";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatDate, formatMoney } from "../Administration/adminUi";
 import { ClientPagination, useClientPagination } from "../../components/common/ClientPagination";
 import {
@@ -239,6 +240,7 @@ export default function AbonnementsReception() {
                 <button onClick={saveCoverage} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Enregistrer la politique de couverture</button>
               </div>
             </Panel>}
+            {selectedCompany && <RosterImportPanel key={selectedCompany.id} companyId={selectedCompany.id} companyName={selectedCompany.name} lastPeriod={selectedCompany.rosterPeriod} onApplied={() => void load(selectedCompany.id)} />}
             <Panel title="Employés de l'entreprise" subtitle="Pré-enregistrez les agents couverts avant leur première admission.">
               <div className="mb-5 grid gap-3 lg:grid-cols-4">
                 <Input label="Prénom" value={employeeForm.firstName} onChange={(value) => setEmployeeForm((current) => ({ ...current, firstName: value }))} />

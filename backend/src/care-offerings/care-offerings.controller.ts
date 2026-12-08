@@ -44,10 +44,18 @@ class AntenatalPricingDto {
   @IsOptional() @IsNumber() @Min(0) amount?: number | null;
 }
 
+class FichePolicyDto {
+  /** Empty: the fiche does not stay valid. */
+  @IsOptional() @IsInt() @Min(1) @Max(365) validityDays?: number | null;
+  /** Empty: no lower price for returning patients. */
+  @IsOptional() @IsInt() @Min(1) @Max(100) returningDiscountPercent?: number | null;
+}
+
 class ConsultationTariffsDto {
   @IsOptional() @IsNumber() @Min(0) general?: number | null;
   @IsOptional() @IsNumber() @Min(0) special?: number | null;
   @IsOptional() @ValidateNested() @Type(() => AntenatalPricingDto) antenatal?: AntenatalPricingDto;
+  @IsOptional() @ValidateNested() @Type(() => FichePolicyDto) fiche?: FichePolicyDto;
 }
 
 type Authed = { user?: { userId?: string } };

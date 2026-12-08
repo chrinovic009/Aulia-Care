@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma, AuditAction, PatientWorkflowStatus, RoleSlug, VitalType } from '@prisma/client';
+import { decideAdmissionFiche } from './admission-fiche';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
 import { CreatePatientDto } from './dto/create-patient.dto';
@@ -378,7 +379,7 @@ export class PatientsService {
             },
           },
           subscriptionEmployees: {
-            where: { deletedAt: null },
+            where: { deletedAt: null, status: 'ACTIVE' },
             select: {
               policyNumber: true,
               company: { select: { name: true, status: true } },
@@ -590,7 +591,7 @@ export class PatientsService {
               nationality: true, profession: true, priority: true,
               admissionType: true, workflowStatus: true,
               service: { select: { id: true, name: true } },
-              subscriptionEmployees: { where: { deletedAt: null }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
+              subscriptionEmployees: { where: { deletedAt: null, status: 'ACTIVE' }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
               medicalHistories: { where: { kind: 'NURSE_ORIENTATION' }, select: { details: true }, orderBy: { eventDate: 'desc' }, take: 1 },
             },
           });
@@ -671,7 +672,7 @@ export class PatientsService {
               profession: true,
               nationality: true,
               service: { select: { id: true, name: true } },
-              subscriptionEmployees: { where: { deletedAt: null }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
+              subscriptionEmployees: { where: { deletedAt: null, status: 'ACTIVE' }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
               medicalHistories: { where: { kind: 'NURSE_ORIENTATION' }, select: { details: true }, orderBy: { eventDate: 'desc' }, take: 1 },
             },
       take: 20,
@@ -1647,8 +1648,10 @@ export class PatientsService {
         clinicId,
       );
 
-    const admissionFee =
-      this.getActiveServicePrice(billableService);
+    const basePrice = this.getActiveServicePrice(billableService);
+    // A returning patient: the establishment's fiche rule (still valid, lower price, or none).
+    const fiche = isParamedicalVoucher ? null : await decideAdmissionFiche(this.prisma as never, clinicId, selectedExistingPatient?.id ?? null, basePrice);
+    const admissionFee = fiche?.amount ?? basePrice;
 
     const invoiceType =
       isParamedicalVoucher
@@ -1656,7 +1659,7 @@ export class PatientsService {
         : 'ADMISSION_FEE';
 
     const isSpecialist =
-      admissionFee > 30000 ||
+      basePrice > 30000 ||
       this.normalizeText(
         createAdmissionDto.consultationKind,
       ).includes('special');
@@ -1710,7 +1713,7 @@ export class PatientsService {
       insuranceNumber:
         createAdmissionDto.insuranceNumber,
 
-      workflowStatus: isCorporateSubscriber
+      workflowStatus: isCorporateSubscriber || admissionFee === 0
         ? PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE
         : PatientWorkflowStatus.EN_ATTENTE_DE_PAIEMENT,
 
@@ -1840,7 +1843,7 @@ if (isParamedicalVoucher) {
               */
               clinicId,
 
-              status: 'PENDING',
+              status: admissionFee === 0 ? 'PAID' : 'PENDING',
               issuedAt: new Date(),
               totalAmount: admissionFee,
               balanceDue: admissionFee,
@@ -1864,7 +1867,7 @@ if (isParamedicalVoucher) {
           data: {
             invoiceId: invoice.id,
             serviceId: billableService.id,
-            label: invoiceLabel,
+            label: fiche?.note ? `${invoiceLabel} — ${fiche.note}` : invoiceLabel,
             quantity: 1,
             unitPrice: admissionFee,
             totalAmount: admissionFee,
@@ -1896,7 +1899,7 @@ if (isParamedicalVoucher) {
                 createAdmissionDto.admissionType ||
                 'Admission réception',
 
-              status: isCorporateSubscriber
+              status: isCorporateSubscriber || admissionFee === 0
                 ? 'ORIENTED'
                 : 'AWAITING_PAYMENT',
 
@@ -1906,6 +1909,7 @@ if (isParamedicalVoucher) {
               metadata: {
                 isReturningPatient:
                   Boolean(selectedExistingPatient),
+                ficheRule: fiche?.rule ?? null,
 
                 consultationKind:
                   isSpecialist
@@ -2154,6 +2158,7 @@ if (isParamedicalVoucher) {
 
       message: isCorporateSubscriber
         ? 'Admission enregistrée pour abonné entreprise. Paiement géré par la société et non requis immédiatement.'
+        : admissionFee === 0 ? `${fiche?.note ?? 'Fiche encore valable'} : rien à payer, le patient est orienté vers l’infirmerie.`
         : 'Admission enregistrée et facture créée. Le caissier a été notifié.',
     };
   }

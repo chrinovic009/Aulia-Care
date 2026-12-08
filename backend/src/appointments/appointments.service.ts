@@ -509,6 +509,7 @@ export class AppointmentsService {
       include: {
         patient: true,
         serviceUnit: true,
+        physician: { select: { id: true, firstName: true, lastName: true, displayName: true } },
         consultation: { select: { id: true, status: true, createdAt: true } },
       },
       orderBy: { scheduledAt: 'desc' },

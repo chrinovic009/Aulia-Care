@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Baby, Check, Stethoscope, UserRoundSearch } from "lucide-react";
+import { Baby, Check, History, Stethoscope, UserRoundSearch } from "lucide-react";
 import type { AntenatalBillingMode } from "../../api/antenatal";
 import { fetchConsultationTariffs, money, saveConsultationTariffs, type ConsultationTariffs } from "../../api/careOfferings";
 
@@ -22,6 +22,8 @@ export default function ConsultationTariffsPanel() {
   const [special, setSpecial] = useState("");
   const [mode, setMode] = useState<AntenatalBillingMode>("FREE");
   const [amount, setAmount] = useState("");
+  const [validity, setValidity] = useState("");
+  const [discount, setDiscount] = useState("");
   const [state, setState] = useState<{ saving: boolean; message: string | null; error: boolean }>({ saving: false, message: null, error: false });
 
   const apply = (data: ConsultationTariffs) => {
@@ -30,6 +32,8 @@ export default function ConsultationTariffsPanel() {
     setSpecial(data.special.price ? String(data.special.price) : "");
     setMode(data.antenatal.mode);
     setAmount(data.antenatal.amount > 0 ? String(data.antenatal.amount) : "");
+    setValidity(data.fiche?.validityDays ? String(data.fiche.validityDays) : "");
+    setDiscount(data.fiche?.returningDiscountPercent ? String(data.fiche.returningDiscountPercent) : "");
   };
 
   useEffect(() => {
@@ -43,6 +47,7 @@ export default function ConsultationTariffsPanel() {
         general: general.trim() ? Number(general) : undefined,
         special: special.trim() ? Number(special) : undefined,
         antenatal: { mode, amount: mode === "FREE" ? 0 : Number(amount) },
+        fiche: { validityDays: validity.trim() ? Number(validity) : null, returningDiscountPercent: discount.trim() ? Number(discount) : null },
       });
       apply(data);
       setState({ saving: false, message: "Tarifs enregistrés : ils s’appliquent dès maintenant.", error: false });
@@ -57,14 +62,14 @@ export default function ConsultationTariffsPanel() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-teal-600">Tarifs</p>
-          <h2 className="mt-1 text-base font-semibold text-slate-900 dark:text-white">Les trois consultations</h2>
+          <h2 className="mt-1 text-base font-semibold text-slate-900 dark:text-white">Les trois consultations et la fiche</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Modifiables à tout moment : chaque facture garde le prix de son jour.</p>
         </div>
         <button onClick={() => void save()} disabled={state.saving || !current || (mode !== "FREE" && !(Number(amount) > 0))} className="inline-flex items-center gap-2 rounded-xl bg-aulia-navy px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           <Check size={16} /> {state.saving ? "Enregistrement…" : "Enregistrer les tarifs"}
         </button>
       </div>
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
         <div className={card}>
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Stethoscope size={16} className="text-teal-600" /> Consultation générale</p>
           <p className="mt-0.5 text-xs text-slate-500">{money(current?.general.price)} · {since(current?.general.since ?? null)}</p>
@@ -88,6 +93,16 @@ export default function ConsultationTariffsPanel() {
           {mode === "FREE"
             ? <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">Les CPN ne génèrent aucune facture.</p>
             : <input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder={mode === "PER_VISIT" ? "Prix d’une visite (CDF)" : "Forfait de la grossesse (CDF)"} className={`${field} mt-3`} />}
+        </div>
+        <div className={card}>
+          <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><History size={16} className="text-amber-600" /> Fiche des anciens patients</p>
+          <p className="mt-0.5 text-xs text-slate-500">L’une, l’autre, les deux, ou rien (même prix qu’un nouveau patient).</p>
+          <label className="mt-3 block text-xs text-slate-500">Fiche encore valable pendant (jours)
+            <input value={validity} onChange={(event) => setValidity(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Vide : pas de validité" className={`${field} mt-1`} />
+          </label>
+          <label className="mt-2 block text-xs text-slate-500">Sinon, réduction pour un ancien patient (%)
+            <input value={discount} onChange={(event) => setDiscount(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Vide : pas de réduction" className={`${field} mt-1`} />
+          </label>
         </div>
       </div>
       {state.message && <p className={`mt-3 text-sm ${state.error ? "text-rose-600" : "text-emerald-700 dark:text-emerald-300"}`}>{state.message}</p>}

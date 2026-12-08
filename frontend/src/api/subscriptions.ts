@@ -3,6 +3,8 @@ import { apiFetch } from "../config/api";
 export type SubscriptionCompany = {
   id: string;
   name: string;
+  rosterPeriod?: string | null;
+  rosterUpdatedAt?: string | null;
   legalName?: string | null;
   contractNumber?: string | null;
   phone?: string | null;

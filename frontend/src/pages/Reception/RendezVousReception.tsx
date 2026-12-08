@@ -63,7 +63,8 @@ function toReceptionRequest(appointment: any): ReceptionRequest {
     ...appointment,
     patientName: [patient.lastName, patient.firstName].filter(Boolean).join(" ") || "Patient non renseigné",
     service: appointment.serviceUnit?.name || "Service à confirmer",
-    doctorRequested: appointment.provider?.displayName || "À affecter",
+    // Booked by a physician: the appointment is with that physician.
+    doctorRequested: (appointment.physician ? appointment.physician.displayName || [appointment.physician.firstName, appointment.physician.lastName].filter(Boolean).join(" ") : null) || appointment.provider?.displayName || "À affecter",
     dateRequested: appointment.scheduledAt ? new Date(appointment.scheduledAt).toLocaleString("fr-CD") : "Non planifié",
     requestedOn: appointment.scheduledAt,
     status: receptionStatus,

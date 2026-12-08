@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import { RoleSlug, ServiceCategory } from '@prisma/client';
 import { AntenatalPricing, FREE_ANTENATAL, normalizeAntenatalPricing } from '../antenatal/antenatal-pricing';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
+import { FichePolicy, NO_FICHE_POLICY, normalizeFichePolicy } from '../patients/admission-fiche';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -18,7 +19,7 @@ type Kind = keyof typeof CONSULTATIONS;
 const MANAGERS: RoleSlug[] = [RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN];
 const READERS: RoleSlug[] = [...MANAGERS, RoleSlug.RECEPTIONIST, RoleSlug.CASHIER, RoleSlug.FINANCE, RoleSlug.MEDICAL_DIRECTOR];
 
-export type ConsultationTariffsInput = { general?: number | null; special?: number | null; antenatal?: { mode?: string; amount?: number | null } };
+export type ConsultationTariffsInput = { general?: number | null; special?: number | null; antenatal?: { mode?: string; amount?: number | null }; fiche?: { validityDays?: number | null; returningDiscountPercent?: number | null } };
 
 @Injectable()
 export class ConsultationTariffsService {
@@ -37,17 +38,19 @@ export class ConsultationTariffsService {
   }
 
   private async view(clinicId: string) {
-    const [general, special, antenatal] = await Promise.all([
+    const [general, special, antenatal, fiche] = await Promise.all([
       this.findService(clinicId, 'general'),
       this.findService(clinicId, 'special'),
       this.prisma.antenatalPricing.findUnique({ where: { clinicId }, select: { mode: true, amount: true, updatedAt: true } }),
+      this.prisma.admissionFichePolicy.findUnique({ where: { clinicId }, select: { validityDays: true, returningDiscountPercent: true } }),
     ]);
     const price = (service: Awaited<ReturnType<ConsultationTariffsService['findService']>>) => {
       const tarif = service?.active ? service.tarifs[0] : undefined;
       return { price: tarif ? Number(tarif.prix) : null, since: tarif?.dateDebut ?? null };
     };
     const pricing: AntenatalPricing = antenatal ? { mode: antenatal.mode, amount: Number(antenatal.amount) } : FREE_ANTENATAL;
-    return { general: price(general), special: price(special), antenatal: { ...pricing, updatedAt: antenatal?.updatedAt ?? null } };
+    const fichePolicy: FichePolicy = fiche ?? NO_FICHE_POLICY;
+    return { general: price(general), special: price(special), antenatal: { ...pricing, updatedAt: antenatal?.updatedAt ?? null }, fiche: fichePolicy };
   }
 
   async get(actorInput?: AuthenticatedActor) {
@@ -71,6 +74,12 @@ export class ConsultationTariffsService {
         throw new BadRequestException(error instanceof Error ? error.message : 'Tarif CPN invalide.');
       }
     }
+    let fiche: FichePolicy | null = null;
+    if (input.fiche) {
+      try { fiche = normalizeFichePolicy(input.fiche.validityDays, input.fiche.returningDiscountPercent); } catch (error) {
+        throw new BadRequestException(error instanceof Error ? error.message : 'Règle de la fiche invalide.');
+      }
+    }
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       for (const kind of consultations) {
@@ -87,6 +96,9 @@ export class ConsultationTariffsService {
         if (current === amount) continue;
         await tx.serviceTarif.updateMany({ where: { serviceId: service.id, actif: true }, data: { actif: false, dateFin: now } });
         await tx.serviceTarif.create({ data: { serviceId: service.id, prix: amount, dateDebut: now, actif: true } });
+      }
+      if (fiche) {
+        await tx.admissionFichePolicy.upsert({ where: { clinicId: actor.clinicId }, update: { ...fiche, updatedById: actor.id }, create: { clinicId: actor.clinicId, ...fiche, updatedById: actor.id } });
       }
       if (antenatal) {
         await tx.antenatalPricing.upsert({
