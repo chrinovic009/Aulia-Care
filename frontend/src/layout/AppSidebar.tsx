@@ -134,11 +134,6 @@ const receptionNavItems: NavItem[] = [
     path: "/reception/rendez-vous",
   },
   {
-    icon: <DollarLineIcon />,
-    name: "Services & tarifs",
-    path: "/reception/services",
-  },
-  {
     icon: <DocsIcon />,
     name: "Abonnements",
     path: "/reception/abonnements",

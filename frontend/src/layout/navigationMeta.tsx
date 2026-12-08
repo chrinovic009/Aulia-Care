@@ -35,7 +35,7 @@ export const NAV_META: Record<string, Meta> = {
   "/profil-securite": { icon: KeyRound, tint: T.admin }, "/profile": { icon: CircleUserRound, tint: T.admin }, "/guide": { icon: BookOpenCheck, tint: T.admin },
   // Reception
   "/reception": { icon: LayoutDashboard, tint: T.home }, "/reception/patients": { icon: Users, tint: T.people }, "/reception/admission": { icon: DoorOpen, tint: T.care },
-  "/reception/rendez-vous": { icon: CalendarClock, tint: T.people, badge: "receptionAppointments" }, "/reception/services": { icon: Receipt, tint: T.money },
+  "/reception/rendez-vous": { icon: CalendarClock, tint: T.people, badge: "receptionAppointments" },
   "/reception/abonnements": { icon: Briefcase, tint: T.money }, "/reception/cpn": { icon: Baby, tint: T.care }, "/reception/montres": { icon: Watch, tint: T.talk }, "/reception/hospitalisations": { icon: BedDouble, tint: T.care },
   "/reception/messages": { icon: MessageCircle, tint: T.talk, badge: "messages" }, "/reception/historique": { icon: History, tint: T.admin }, "/reception/profile": { icon: CircleUserRound, tint: T.admin },
   // Nursing

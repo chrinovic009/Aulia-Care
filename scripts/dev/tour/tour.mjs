@@ -233,7 +233,6 @@ await page('/reception/admission', 'Admission d’un patient', 'Enregistrement d
 await scrolled('Admission (suite)', 'Contacts familiaux, assurance ou abonnement d’entreprise, puis orientation.');
 await page('/reception/patients', 'Registre des patients', 'Recherche d’un dossier unique : un patient n’a jamais deux dossiers.');
 await page('/reception/rendez-vous', 'Rendez-vous', 'Planification des consultations et des examens.');
-await page('/reception/services', 'Services', 'Choix du service qui accueillera le patient.');
 await page('/reception/hospitalisations', 'Hospitalisations', 'Admissions en hospitalisation et attribution des lits.');
 await page('/reception/abonnements', 'Abonnements d’entreprise', 'Employés couverts par l’abonnement de leur entreprise : leurs soins sont imputés au relevé mensuel.');
 await page('/reception/historique', 'Historique de la réception', 'Trace de toutes les arrivées et orientations.');
