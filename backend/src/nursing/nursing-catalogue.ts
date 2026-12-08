@@ -118,6 +118,28 @@ const medicationAct: ActDefinition = {
     notes(),
   ],
 };
+/** General nursing care: one act for the everyday gestures, documented in a few taps. */
+const nursingCareAct: ActDefinition = {
+  code: 'NURSING_CARE', label: 'Soins infirmiers', icon: 'Bandage', subject: 'patient',
+  description: 'Injections, perfusions, pansements, prélèvements et hygiène réalisés.',
+  fields: [
+    { key: 'gestures', label: 'Soins réalisés', type: 'checklist', items: [opt('injection', 'Injection'), opt('infusion', 'Pose ou surveillance de perfusion'), opt('dressing', 'Pansement'), opt('sample', 'Prélèvement'), opt('hygiene', 'Toilette et hygiène'), opt('catheter', 'Sonde ou cathéter'), opt('positioning', 'Prévention d’escarres (mobilisation)')] },
+    { key: 'infusionSite', label: 'Point de perfusion', type: 'select', options: [opt('OK', 'Propre, perméable'), opt('RED', 'Rougeur ou douleur', true), opt('INFILTRATED', 'Infiltrée', true), opt('NONE', 'Pas de perfusion')] },
+    pain, notes(),
+  ],
+};
+/** Targeted transmission (data, action, result): the hand-off of what the next team must know. */
+const transmissionAct: ActDefinition = {
+  code: 'TRANSMISSION', label: 'Transmissions', icon: 'MessagesSquare', subject: 'patient',
+  description: 'Transmission ciblée pour la relève : cible, données, actions, résultats.',
+  fields: [
+    { key: 'target', label: 'Cible (problème suivi)', type: 'text', required: true, maxLength: 160 },
+    { key: 'data', label: 'Données observées', type: 'textarea', required: true, maxLength: 2000 },
+    { key: 'actions', label: 'Actions réalisées', type: 'textarea', maxLength: 2000 },
+    { key: 'result', label: 'Résultat et ce qui reste à faire', type: 'textarea', maxLength: 2000 },
+    { key: 'urgent', label: 'À signaler en priorité à la relève', type: 'boolean', alertWhen: true },
+  ],
+};
 const incidentAct: ActDefinition = {
   code: 'INCIDENT_REVIEW', label: 'Événements indésirables', icon: 'TriangleAlert', subject: 'unit',
   description: 'Analyse d’un événement indésirable et mesures prises.',
@@ -157,6 +179,8 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
         ],
       },
       medicationAct,
+      nursingCareAct,
+      transmissionAct,
     ],
   },
   {
@@ -367,6 +391,37 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
           notes(),
         ],
       },
+      {
+        code: 'MATERNAL_WATCH', label: 'Surveillance maternelle', icon: 'HeartPulse', subject: 'patient',
+        description: 'Constantes de la mère, dans son propre dossier : tension, pouls, respiration, température, douleur.',
+        fields: [{ ...systolic, alertAbove: 139 }, { ...diastolic, alertAbove: 89 }, heartRate, respiratoryRate, temperature, pain,
+          { key: 'headacheOrVision', label: 'Maux de tête ou troubles visuels', type: 'boolean', alertWhen: true }, notes()],
+      },
+      {
+        code: 'FETAL_WATCH', label: 'Surveillance fœtale', icon: 'Activity', subject: 'patient',
+        description: 'Cœur fœtal et mouvements, selon l’équipement et les compétences du service (rattaché au dossier de la mère).',
+        fields: [
+          { key: 'fetalHeart', label: 'Bruits du cœur fœtal', type: 'number', unit: 'bpm', min: 60, max: 220, required: true, alertBelow: 110, alertAbove: 160 },
+          { key: 'method', label: 'Méthode', type: 'select', options: [opt('PINARD', 'Stéthoscope de Pinard'), opt('DOPPLER', 'Doppler'), opt('CTG', 'Monitoring (CTG)')] },
+          { key: 'movements', label: 'Mouvements fœtaux', type: 'select', options: [opt('PRESENT', 'Présents'), opt('REDUCED', 'Diminués', true), opt('ABSENT', 'Absents', true)] },
+          notes('Observations à transmettre à la sage-femme'),
+        ],
+      },
+      {
+        code: 'NEONATAL_CARE', label: 'Soins néonatals', icon: 'Baby', subject: 'patient',
+        description: 'Surveillance du nouveau-né dans son propre dossier (jamais celui de la mère).',
+        fields: [
+          { key: 'temperature', label: 'Température', type: 'number', unit: '°C', min: 30, max: 42, step: 0.1, alertBelow: 36.5, alertAbove: 37.5 },
+          { key: 'feeding', label: 'Alimentation', type: 'select', options: [opt('BREAST', 'Sein'), opt('MIXED', 'Mixte'), opt('FORMULA', 'Lait artificiel'), opt('POOR', 'Tète mal', true)] },
+          { key: 'weight', label: 'Poids', type: 'number', unit: 'g', min: 300, max: 7000 },
+          { key: 'cord', label: 'Cordon', type: 'select', options: [opt('CLEAN', 'Propre'), opt('RED', 'Rouge ou suintant', true)] },
+          { key: 'jaundice', label: 'Ictère', type: 'boolean', alertWhen: true },
+          { key: 'respiratoryDistress', label: 'Difficulté respiratoire', type: 'boolean', alertWhen: true },
+          notes(),
+        ],
+      },
+      medicationAct,
+      transmissionAct,
     ],
   },
   {
@@ -403,6 +458,45 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
         ],
         compute: { key: 'glasgow', label: 'Score de Glasgow', unit: '/15', plus: ['eyes', 'verbal', 'motor'], alertBelow: 9, alertLabel: 'Glasgow de 8 ou moins' },
       },
+      {
+        code: 'ABCDE', label: 'Évaluation primaire ABCDE', icon: 'ShieldAlert', subject: 'patient',
+        description: 'Voies aériennes, respiration, circulation, neurologie, exposition : en une seule saisie.',
+        fields: [
+          { key: 'airway', label: 'A · Voies aériennes', type: 'select', required: true, options: [opt('CLEAR', 'Libres'), opt('AT_RISK', 'Menacées', true), opt('OBSTRUCTED', 'Obstruées', true)] },
+          respiratoryRate, spo2,
+          { key: 'breathing', label: 'B · Respiration', type: 'select', options: [opt('NORMAL', 'Normale'), opt('DISTRESS', 'Signes de détresse', true)] },
+          heartRate, systolic,
+          { key: 'capillaryRefill', label: 'C · Temps de recoloration', type: 'select', options: [opt('NORMAL', 'Moins de 3 s'), opt('SLOW', '3 s ou plus', true)] },
+          { key: 'bleeding', label: 'C · Hémorragie', type: 'boolean', alertWhen: true },
+          consciousness,
+          { key: 'glycemia', label: 'D · Glycémie', type: 'number', unit: 'g/L', min: 0.1, max: 6, step: 0.01, alertBelow: 0.7, alertAbove: 2.5 },
+          { key: 'pupils', label: 'D · Pupilles', type: 'select', options: [opt('NORMAL', 'Symétriques, réactives'), opt('ASYMMETRIC', 'Asymétriques', true), opt('FIXED', 'Aréactives', true)] },
+          temperature,
+          { key: 'exposure', label: 'E · Lésions, éruption, signes à l’examen', type: 'textarea', maxLength: 1000 },
+        ],
+      },
+      vitalsAct('CLOSE_WATCH', 'Surveillance continue'),
+      {
+        code: 'EXAMS_SAMPLES', label: 'Examens et prélèvements', icon: 'TestTube', subject: 'patient',
+        description: 'ECG, glycémie et prélèvements faits aux urgences.',
+        fields: [
+          { key: 'done', label: 'Réalisés', type: 'checklist', items: [opt('ecg', 'ECG'), opt('glycemia', 'Glycémie capillaire'), opt('blood', 'Prise de sang'), opt('urine', 'Bandelette urinaire'), opt('pregnancy', 'Test de grossesse'), opt('malaria', 'TDR paludisme')] },
+          { key: 'glycemia', label: 'Glycémie', type: 'number', unit: 'g/L', min: 0.1, max: 6, step: 0.01, alertBelow: 0.7, alertAbove: 2.5 },
+          { key: 'ecgNote', label: 'ECG : remarque pour le médecin', type: 'text', maxLength: 300 },
+          notes(),
+        ],
+      },
+      medicationAct,
+      {
+        code: 'TRANSFER', label: 'Transfert', icon: 'ArrowRightLeft', subject: 'patient',
+        description: 'Orientation du patient et ce qui est transmis à l’équipe qui le reçoit.',
+        fields: [
+          { key: 'destination', label: 'Destination', type: 'select', required: true, options: [opt('WARD', 'Hospitalisation'), opt('SURGERY', 'Bloc opératoire', true), opt('ICU', 'Soins intensifs', true), opt('OTHER_FACILITY', 'Autre établissement', true), opt('HOME', 'Retour à domicile')] },
+          { key: 'handover', label: 'Transmis à l’équipe qui reçoit', type: 'textarea', required: true, maxLength: 2000 },
+          { key: 'receivedBy', label: 'Reçu par', type: 'text', maxLength: 120 },
+        ],
+      },
+      transmissionAct,
     ],
   },
   {

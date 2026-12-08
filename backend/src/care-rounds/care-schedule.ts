@@ -12,6 +12,7 @@ export const TRIAGE_REASSESSMENT_MINUTES: Record<string, number> = { '1': 15, '2
 export const WATCHABLE_ACTS: Record<string, number> = {
   LABOR_WATCH: 30, POSTPARTUM: 30, POSTOP_WATCH: 60, RECOVERY_WATCH: 15, MONITORING: 60, GLASGOW: 60,
   FLUID_BALANCE: 240, INCUBATOR: 180, GLYCEMIA: 360, PAIN: 240, DEHYDRATION: 120, PEDIATRIC_VITALS: 240, TRIAGE: 30,
+  CLOSE_WATCH: 30, MATERNAL_WATCH: 60, FETAL_WATCH: 30, NEONATAL_CARE: 180,
 };
 
 /** Gestures whose recording ends a watch: the delivery ends the labour watch, the medical decision the reassessment. */

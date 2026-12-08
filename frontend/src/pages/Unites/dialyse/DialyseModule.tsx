@@ -9,11 +9,15 @@ import { fetchUnitEvents } from "../maternite/maternityApi";
 import { ResourcesBoard } from "../ResourcesBoard";
 import { canWrite, PatientSearch } from "../shared";
 import { Badge, Button, Card, Dialog, Empty, Field, inputClass, Stat } from "../ui";
+import { finishWorkflow, startWorkflow } from "../../../config/workflowTimer";
+import { ACCESS_FIELDS, AssessmentBoard, BIOLOGY_FIELDS, Longitudinal, VascularAccess } from "./DialysisFollowUp";
 
 export const DIALYSIS_TABS = [
-  { id: "overview", label: "Vue d’ensemble" }, { id: "patients", label: "Patients" }, { id: "records", label: "Dossiers" }, { id: "planning", label: "Planning" },
-  { id: "sessions", label: "Séances" }, { id: "monitoring", label: "Surveillance" }, { id: "prescriptions", label: "Prescriptions" }, { id: "machines", label: "Machines" },
-  { id: "consumables", label: "Consommables" }, { id: "incidents", label: "Incidents" }, { id: "maintenance", label: "Maintenance" }, { id: "reports", label: "Rapports" },
+  { id: "overview", label: "Tableau de bord" }, { id: "patients", label: "Patients dialysés" }, { id: "longitudinal", label: "Suivi longitudinal" },
+  { id: "planning", label: "Programme des séances" }, { id: "pre", label: "Évaluation pré-dialyse" }, { id: "prescriptions", label: "Prescriptions" },
+  { id: "sessions", label: "Séances en cours" }, { id: "access", label: "Accès vasculaires" }, { id: "post", label: "Bilan post-dialyse" },
+  { id: "machines", label: "Machines & consommables" }, { id: "biology", label: "Analyses biologiques" }, { id: "incidents", label: "Complications & incidents" },
+  { id: "reports", label: "Rapports & statistiques" },
 ] as const;
 export type DialysisTab = (typeof DIALYSIS_TABS)[number]["id"];
 
@@ -124,6 +128,7 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
   }, [unit.id]);
   useEffect(() => { loadAux(); }, [loadAux, worklist.generatedAt]);
   const refresh = () => { reload(); loadAux(); };
+  useEffect(() => { if (form) startWorkflow("DIALYSIS_EVENT"); else finishWorkflow("CANCELLED", "DIALYSIS_EVENT"); }, [form]);
 
   /** Current prescription of each patient = the latest one documented. */
   const current = useMemo(() => {
@@ -140,7 +145,7 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
     try {
       const saved = await recordCareEvent({ careUnitId: unit.id, ...target, type, summary: summaryOf(fields, values) || label, payload: values }, label);
       setNotice(isQueued(saved) ? "Hors ligne : saisie gardée sur l’appareil, envoyée au retour du réseau." : `${label} enregistré(e).`);
-      setForm(null); refresh();
+      finishWorkflow("SAVED", "DIALYSIS_EVENT"); setForm(null); refresh();
     } catch { /* reported globally */ }
   };
   const step = async (episode: CareEpisode, code: string) => {
@@ -232,15 +237,28 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
         </Card>
       );
       break;
-    case "records":
-      content = <PatientRecords unitId={unit.id} patients={current} />;
+    case "longitudinal":
+      content = <div className="space-y-4"><Longitudinal unitId={unit.id} patients={current} /><PatientRecords unitId={unit.id} patients={current} /></div>;
+      break;
+    case "pre":
+    case "post":
+      content = <AssessmentBoard kind={tab} sessions={sessions} prescriptions={current} renderRow={(id, note) => { const episode = sessions.find((item) => item.id === id)!; return <div key={id}>{note && <p className="mb-1 text-xs text-slate-500">{note}</p>}{sessionRow(episode, <>
+        <Button small tone="secondary" onClick={() => setForm(tab === "pre" ? { kind: "pre", title: `Évaluation avant séance — ${patientName(episode.patient)}`, fields: PRE_FIELDS, type: "DIALYSIS_PRE_ASSESSMENT", episode } : { kind: "post", title: `Évaluation après séance — ${patientName(episode.patient)}`, fields: POST_FIELDS, type: "DIALYSIS_POST_ASSESSMENT", episode })}>{tab === "pre" ? "Évaluer" : "Bilan"}</Button>{nextAction(episode)}</>)}</div>; }} />;
+      break;
+    case "access":
+      content = <VascularAccess unitId={unit.id} patients={current} writable={writable} refreshKey={worklist.generatedAt} onDocument={(item) => setForm({ kind: "access", title: `Accès vasculaire — ${patientName(item.patient)}`, fields: ACCESS_FIELDS, type: "DIALYSIS_ACCESS", patientId: item.patientId! })} />;
+      break;
+    case "biology":
+      content = <Card title="Analyses biologiques">{!current.length ? <Empty>Aucun patient.</Empty> : <ul className="space-y-2">{current.map((item) => patientRow(item, <Button small tone="secondary" onClick={() => setForm({ kind: "bio", title: `Bilan biologique — ${patientName(item.patient)}`, fields: BIOLOGY_FIELDS, type: "DIALYSIS_BIOLOGY", patientId: item.patientId! })}>Saisir un bilan</Button>))}</ul>}
+        <p className="mt-2 text-xs text-slate-500">Les résultats et leur évolution (réduction de l’urée calculée) s’affichent dans « Suivi longitudinal ». Les analyses demandées au laboratoire restent dans le dossier du patient.</p></Card>;
       break;
     case "planning":
       content = <Planning patients={active} />;
       break;
     case "sessions":
-      content = <Card title="Séances">{notice && <p className="mb-2 text-sm">{notice}</p>}{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, <>
+      content = <Card title="Séances en cours">{notice && <p className="mb-2 text-sm">{notice}</p>}{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, <>
         {nextAction(episode)}
+        {["CONNECTION", "START", "MONITORING", "END"].includes(stageOf(episode)) && <Button small tone="secondary" onClick={() => setCurveOf(episode)}>Courbes</Button>}
         {!episode.resources?.some((item) => item.kind === "MACHINE") && machines.some((m) => m.status === "AVAILABLE") && (
           <select className={`${inputClass} w-auto`} value="" onChange={(e) => { const machine = machines.find((m) => m.id === e.target.value); if (machine) void updateResource(machine.id, { version: machine.version, assignedEpisodeId: episode.id }).then(refresh).catch(() => undefined); }}>
             <option value="">Générateur…</option>{machines.filter((m) => m.status === "AVAILABLE").map((m) => <option key={m.id} value={m.id}>{m.code} · {m.label}</option>)}
@@ -248,12 +266,6 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
         )}
       </>))}</ul> : <Empty>Aucune séance ouverte. Ouvrez-la depuis l’onglet Patients ou Planning.</Empty>}
         <p className="mt-2 text-xs text-slate-500">La clôture est refusée tant que l’évaluation avant séance, les paramètres appliqués et l’évaluation après séance ne sont pas documentés.</p></Card>;
-      break;
-    case "monitoring":
-      content = <Card title="Surveillance per-dialytique">{notice && <p className="mb-2 text-sm">{notice}</p>}{inProgress.length ? <ul className="space-y-2">{inProgress.map((episode) => sessionRow(episode, <>
-        <Button small onClick={() => setForm({ kind: "mon", title: `Surveillance — ${patientName(episode.patient)}`, fields: MONITORING_FIELDS, type: "DIALYSIS_MONITORING", episode })}>Relevé</Button>
-        <Button small tone="secondary" onClick={() => setCurveOf(episode)}>Courbes</Button>
-      </>))}</ul> : <Empty>Aucun patient en cours de dialyse.</Empty>}</Card>;
       break;
     case "prescriptions":
       content = <Card title="Prescriptions de dialyse (la plus récente fait foi)">{!current.length ? <Empty>Aucune prescription.</Empty> : (
@@ -264,16 +276,12 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
       )}</Card>;
       break;
     case "machines":
-      content = <ResourcesBoard unitId={unit.id} kind="MACHINE" title="Générateurs de dialyse" resources={resources} role={unitRole} reload={loadAux} detailFields={[{ key: "serial", label: "N° de série" }, { key: "model", label: "Modèle" }, { key: "lastDisinfection", label: "Dernière désinfection" }]} />;
-      break;
-    case "consumables":
-      content = <Consumables unitId={unit.id} sessions={sessions} writable={writable} onUse={(episode) => setForm({ kind: "cons", title: `Consommables — ${patientName(episode.patient)}`, fields: CONSUMABLE_FIELDS, type: "CONSUMABLE_USED", episode })} />;
+      content = <div className="space-y-4"><ResourcesBoard unitId={unit.id} kind="MACHINE" title="Générateurs de dialyse" resources={resources} role={unitRole} reload={loadAux} detailFields={[{ key: "serial", label: "N° de série" }, { key: "model", label: "Modèle" }, { key: "lastDisinfection", label: "Dernière désinfection" }]} />
+        <Consumables unitId={unit.id} sessions={sessions} writable={writable} onUse={(episode) => setForm({ kind: "cons", title: `Consommables — ${patientName(episode.patient)}`, fields: CONSUMABLE_FIELDS, type: "CONSUMABLE_USED", episode })} />
+        <Maintenance unitId={unit.id} writable={writable} onLog={() => setForm({ kind: "maint", title: "Maintenance d’un générateur", fields: MAINTENANCE_FIELDS, type: "MACHINE_MAINTENANCE" })} /></div>;
       break;
     case "incidents":
       content = <Incidents unitId={unit.id} sessions={sessions} writable={writable} onDeclare={(episode) => setForm({ kind: "inc", title: `Incident — ${patientName(episode.patient)}`, fields: INCIDENT_FIELDS, type: "DIALYSIS_INCIDENT", episode })} />;
-      break;
-    case "maintenance":
-      content = <Maintenance unitId={unit.id} writable={writable} onLog={() => setForm({ kind: "maint", title: "Maintenance d’un générateur", fields: MAINTENANCE_FIELDS, type: "MACHINE_MAINTENANCE" })} />;
       break;
     case "reports":
       content = <Reports unitId={unit.id} />;

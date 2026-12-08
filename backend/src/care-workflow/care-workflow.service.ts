@@ -230,7 +230,7 @@ export class CareWorkflowService {
             responsible: userSummary,
             // Latest triage documented by a professional (the engine never computes one).
             events: {
-              where: { type: { in: ['TRIAGE', 'MISSION_STEP', 'SURGERY_STEP', 'SURGERY_SCHEDULED', 'DIALYSIS_STEP'] }, corrections: { none: {} } },
+              where: { type: { in: ['TRIAGE', 'MISSION_STEP', 'SURGERY_STEP', 'SURGERY_SCHEDULED', 'DIALYSIS_STEP', 'ANESTHESIA_PREOP_CONSULT', 'ANESTHESIA_CHECKLIST', 'SSPI_DISCHARGE', 'OPERATIVE_REPORT', 'SURGICAL_CONSULT', 'OBSTETRIC_TRIAGE', 'PREHOSPITAL_HANDOVER', 'REGULATION_DECISION'] }, corrections: { none: {} } },
               select: { id: true, type: true, payload: true, occurredAt: true }, orderBy: [{ occurredAt: 'desc' }, { recordedAt: 'desc' }, { id: 'desc' }],
             },
             resources: { select: { id: true, kind: true, code: true, label: true } },
@@ -1774,7 +1774,7 @@ export class CareWorkflowService {
       // Documented clinical events a unit can list over a period (registers, follow-up history, reports).
       const allowed = [
         'DELIVERY', 'BIRTH', 'PRENATAL_VISIT', 'PARTOGRAM_ENTRY', 'POSTPARTUM_CHECK', 'NEWBORN_ASSESSMENT', 'NEWBORN_CARE', 'RESULT_REPORTED',
-        'DIALYSIS_PRESCRIPTION', 'DIALYSIS_MONITORING', 'DIALYSIS_INCIDENT', 'MACHINE_MAINTENANCE', 'CONSUMABLE_USED',
+        'DIALYSIS_PRESCRIPTION', 'DIALYSIS_MONITORING', 'DIALYSIS_INCIDENT', 'MACHINE_MAINTENANCE', 'CONSUMABLE_USED', 'DIALYSIS_PRE_ASSESSMENT', 'DIALYSIS_POST_ASSESSMENT', 'DIALYSIS_SESSION_PARAMETERS', 'DIALYSIS_ACCESS', 'DIALYSIS_BIOLOGY', 'ANESTHESIA_PREOP_CONSULT', 'ANESTHESIA_EVENT', 'ANESTHESIA_DRUG', 'SSPI_WATCH', 'SSPI_DISCHARGE', 'PAIN_ASSESSMENT', 'SURGICAL_CONSULT', 'HISTOLOGY_SAMPLE', 'HISTOLOGY_RESULT', 'POSTOP_FOLLOW_UP', 'OBSTETRIC_TRIAGE', 'BREASTFEEDING', 'PREHOSPITAL_ASSESSMENT', 'PREHOSPITAL_HANDOVER', 'REGULATION_DECISION', 'VITALS',
         'OPERATIVE_REPORT', 'CHECKLIST_ITEM', 'IMPLANT_USED',
       ];
       const requested = (types ?? 'DELIVERY,BIRTH').split(',').map((item) => item.trim()).filter((item) => allowed.includes(item));

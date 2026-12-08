@@ -2357,6 +2357,7 @@ model Clinic {
   careTransfers            CareTransfer[]
   drugInteractionRules     DrugInteractionRule[]
   prescriptionSafetyOverrides PrescriptionSafetyOverride[]
+  workflowMeasures             WorkflowMeasure[]
 }
 
 model PlatformLayerConfiguration {
@@ -5373,4 +5374,23 @@ model CareOfferingPrice {
   offering CareOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
 
   @@index([offeringId, startsAt])
+}
+
+/// Productivity journal: duration, clicks and typed fields of one workflow
+/// (no clinical data, no patient), to compare before and after a change.
+model WorkflowMeasure {
+  id          String   @id @default(uuid())
+  clinicId    String
+  userId      String
+  role        String
+  workflow    String
+  outcome     String
+  durationMs  Int
+  clicks      Int
+  fieldsTyped Int
+  startedAt   DateTime
+  createdAt   DateTime @default(now())
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, workflow, startedAt])
 }

@@ -26,6 +26,8 @@ import {
   type ConsultationOrderedExam,
 } from "./ConsultationOrders";
 import { apiFetch } from "../../config/api";
+import { finishWorkflow, startWorkflow } from "../../config/workflowTimer";
+import PatientSummaryPanel from "../../components/patient/PatientSummaryPanel";
 
 // Petit hook utilitaire pour gérer l'état d'une modale
 const formatDateTime = (value?: string | null) => {
@@ -324,8 +326,7 @@ export default function DashboardMedecin() {
   const speechSilenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceRouteRef = useRef<VoiceRoute | null>(null);
   const voiceAnswerRef = useRef("");
-  const restoredDraftRef = useRef<string | null>(null);
-  const restoredServerDraftRef = useRef<string | null>(null);
+  const restoredDraftRef = useRef<string | null>(null); const restoredServerDraftRef = useRef<string | null>(null);
   const acceptedServerDraftsRef = useRef(new Set<string>());
   // Last saved version of each consultation: sent back on the next save so that a
   // concurrent change (other tab, other device) is refused instead of overwritten.
@@ -754,9 +755,7 @@ export default function DashboardMedecin() {
     });
   };
 
-  const saveDraftConsultation = async (
-    mode: "AUTO_DRAFT" | "IN_PROGRESS" | "BACKGROUND" = "AUTO_DRAFT",
-  ) => {
+  const saveDraftConsultation = async (mode: "AUTO_DRAFT" | "IN_PROGRESS" | "BACKGROUND" = "AUTO_DRAFT") => {
     if (isSavingConsultation || !canPersistDraft(currentConsultationId, restoredServerDraftRef.current, Boolean(confirmation || (requestedDraftId && !openedDraft)))) return;
     setIsSavingConsultation(true);
     if (mode !== "BACKGROUND") setActionMessage(null);
@@ -836,7 +835,7 @@ export default function DashboardMedecin() {
       );
 
       if (isInProgress) {
-        setIsConsultationOpen(false);
+        finishWorkflow("SAVED", "CONSULTATION"); setIsConsultationOpen(false);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué.";
@@ -857,6 +856,7 @@ export default function DashboardMedecin() {
     return () => document.removeEventListener("visibilitychange", saveOnHide);
   }, [isConsultationPage, selectedPatient?.id, currentConsultationId, clinicalForm, consultationModule, isConsultationOpen, confirmation, openedDraft]);
 
+  useEffect(() => { if (isConsultationOpen) startWorkflow("CONSULTATION"); else finishWorkflow("CANCELLED", "CONSULTATION"); }, [isConsultationOpen]);
   useAutosave(isConsultationPage && isConsultationOpen && Boolean(selectedPatient) && canPersistDraft(currentConsultationId, restoredServerDraftRef.current, Boolean(confirmation || (requestedDraftId && !openedDraft))), JSON.stringify([clinicalForm, consultationModule]), () => void saveDraftConsultation("BACKGROUND"));
   const validateConsultation = async () => {
     if (isSavingConsultation) return;
@@ -941,7 +941,7 @@ export default function DashboardMedecin() {
     const message = "Consultation signée et enregistrée dans le dossier médical. Les données d’orientation et de prise en charge sont traçables.";
     setActionMessage(message);
     setSaveFeedback({ title: "Consultation validée", message, tone: "success" });
-    setIsConsultationOpen(false);
+    finishWorkflow("SAVED", "CONSULTATION"); setIsConsultationOpen(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : "La validation de la consultation a échoué.";
       setActionMessage(message);
@@ -1435,6 +1435,7 @@ export default function DashboardMedecin() {
                     )}
                   </SectionBox>
 
+                  {selectedPatient && <PatientSummaryPanel patientId={selectedPatient.id} />}
                   {consultationModule.consultationMode !== "TELECONSULTATION" ? (
                     <ClinicalConsultationWorkspace
                       doctorSpecialty={currentUser?.specialty}

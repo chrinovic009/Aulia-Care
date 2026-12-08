@@ -60,7 +60,7 @@ function EventForm({ title, fields, onSubmit, submitLabel = "Enregistrer", onClo
 
 const summaryOf = (fields: FieldDef[], values: Record<string, string>) => fields.filter((field) => values[field.key]).map((field) => `${field.label} : ${values[field.key]}`).join(" · ");
 
-const PRENATAL_FIELDS: FieldDef[] = [
+export const PRENATAL_FIELDS: FieldDef[] = [
   { key: "gestationalAge", label: "Terme (SA), tel qu’établi" }, { key: "weight", label: "Poids (kg)" }, { key: "bloodPressure", label: "TA (mmHg)" },
   { key: "fundalHeight", label: "Hauteur utérine (cm)" }, { key: "fetalHeart", label: "BCF (/min)" }, { key: "fetalMovements", label: "Mouvements actifs", options: yesNo },
   { key: "presentation", label: "Présentation", options: ["Céphalique", "Siège", "Transverse", "Non déterminée"] }, { key: "oedema", label: "Œdèmes", options: ["Absents", "Présents"] },
@@ -68,7 +68,7 @@ const PRENATAL_FIELDS: FieldDef[] = [
   { key: "preventiveTreatment", label: "Traitement préventif / vaccin donné" }, { key: "examsRequested", label: "Examens demandés" },
   { key: "nextVisit", label: "Prochain rendez-vous" }, { key: "notes", label: "Remarques", long: true },
 ];
-const PARTOGRAM_FIELDS: FieldDef[] = [
+export const PARTOGRAM_FIELDS: FieldDef[] = [
   { key: "cervicalDilation", label: "Dilatation du col (cm)" }, { key: "descent", label: "Descente de la tête (5e)" }, { key: "contractions", label: "Contractions / 10 min" },
   { key: "contractionDuration", label: "Durée des contractions (s)" }, { key: "fetalHeartRate", label: "BCF (/min)" }, { key: "liquor", label: "Liquide amniotique", options: ["Intact", "Clair", "Teinté", "Méconial", "Sanglant", "Absent"] },
   { key: "moulding", label: "Chevauchement", options: ["0", "+", "++", "+++"] }, { key: "bloodPressure", label: "TA maternelle" }, { key: "pulse", label: "Pouls maternel" },
@@ -81,19 +81,19 @@ const DELIVERY_FIELDS: FieldDef[] = [
   { key: "bloodLossMl", label: "Pertes sanguines mesurées (ml)" }, { key: "perineum", label: "Périnée", options: ["Intact", "Déchirure 1er degré", "Déchirure 2e degré", "Déchirure 3e/4e degré", "Épisiotomie"] },
   { key: "uterotonic", label: "Utérotonique au 3e temps", options: yesNo }, { key: "complications", label: "Complications" }, { key: "notes", label: "Remarques", long: true },
 ];
-const NEWBORN_FIELDS: FieldDef[] = [
+export const NEWBORN_FIELDS: FieldDef[] = [
   { key: "weightGrams", label: "Poids (g)" }, { key: "lengthCm", label: "Taille (cm)" }, { key: "headCm", label: "Périmètre crânien (cm)" },
   { key: "apgar1", label: "Apgar 1 min (évalué)" }, { key: "apgar5", label: "Apgar 5 min (évalué)" }, { key: "apgar10", label: "Apgar 10 min (évalué)" },
   { key: "resuscitation", label: "Réanimation", options: ["Aucune", "Stimulation", "Ventilation au masque", "Réanimation avancée"] },
   { key: "skinToSkin", label: "Peau à peau", options: yesNo }, { key: "notes", label: "Remarques", long: true },
 ];
-const POSTPARTUM_FIELDS: FieldDef[] = [
+export const POSTPARTUM_FIELDS: FieldDef[] = [
   { key: "bloodPressure", label: "TA" }, { key: "pulse", label: "Pouls" }, { key: "temperature", label: "T°" }, { key: "uterus", label: "Globe utérin", options: ["Bien formé", "Mou", "Non évalué"] },
   { key: "bleeding", label: "Saignements", options: ["Normaux", "Abondants", "Absents"] }, { key: "perineum", label: "Périnée / cicatrice" },
   { key: "breastfeeding", label: "Allaitement", options: ["Maternel exclusif", "Mixte", "Artificiel", "Difficultés"] }, { key: "pain", label: "Douleur (0-10)" },
   { key: "urination", label: "Mictions", options: ["Normales", "Difficiles", "Absentes"] }, { key: "notes", label: "Remarques", long: true },
 ];
-const NEONATAL_FIELDS: FieldDef[] = [
+export const NEONATAL_FIELDS: FieldDef[] = [
   { key: "temperature", label: "T° (°C)" }, { key: "weightGrams", label: "Poids (g)" }, { key: "feeding", label: "Alimentation", options: ["Sein", "Mixte", "Lait artificiel", "Difficultés"] },
   { key: "cord", label: "Cordon", options: ["Propre", "Suintant", "Rouge / inflammatoire"] }, { key: "jaundice", label: "Ictère", options: ["Absent", "Présent"] },
   { key: "vitaminK", label: "Vitamine K administrée", options: yesNo }, { key: "eyeCare", label: "Soins oculaires", options: yesNo },
@@ -406,7 +406,7 @@ function AdmissionForm({ unitId, pregnancies, disabled, onDone }: { unitId: stri
   );
 }
 
-function DeliveryDialog({ episode, unitId, onClose, onDone }: { episode: CareEpisode; unitId: string; onClose: () => void; onDone: (message: string) => void }) {
+export function DeliveryDialog({ episode, unitId, onClose, onDone }: { episode: CareEpisode; unitId: string; onClose: () => void; onDone: (message: string) => void }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [birthAt, setBirthAt] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
   const [babies, setBabies] = useState<Array<{ sex: "MALE" | "FEMALE" | "UNKNOWN"; firstName: string; values: Record<string, string> }>>([{ sex: "UNKNOWN", firstName: "", values: {} }]);

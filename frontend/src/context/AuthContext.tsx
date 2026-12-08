@@ -227,10 +227,10 @@ export function getRedirectPath(role: RoleSlug) {
     RADIOLOGIST: "/radiologie",
     RADIOLOGY_TECHNICIAN: "/radiologie",
     // Unit-based professions work from their care units.
-    SURGEON: "/unites",
-    ANESTHESIOLOGIST: "/unites",
-    MIDWIFE: "/unites",
-    PARAMEDIC: "/unites",
+    SURGEON: "/chirurgie",
+    ANESTHESIOLOGIST: "/anesthesie",
+    MIDWIFE: "/sage-femme",
+    PARAMEDIC: "/ambulance",
     DIALYSIS_STAFF: "/unites",
     PHARMACIST: "/pharmacie",
     PATIENT: "/patient",
@@ -253,7 +253,7 @@ const normalizeSpecialty = (value: string) => value.normalize("NFD").replace(/[\
 export function getHomePath(user: Pick<AuthUser, "primaryRole" | "specialty" | "roles">) {
   if(user.roles?.includes("MEDICAL_DIRECTOR")) return "/medical-director";
   const role = user.primaryRole as RoleSlug;
-  if ((role === "PHYSICIAN" || role === "SURGEON") && user.specialty && UNIT_BASED_SPECIALTIES.includes(normalizeSpecialty(user.specialty))) {
+  if (role === "PHYSICIAN" && user.specialty && UNIT_BASED_SPECIALTIES.includes(normalizeSpecialty(user.specialty))) {
     return "/unites";
   }
   return getRedirectPath(role);

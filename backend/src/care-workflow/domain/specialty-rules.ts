@@ -12,6 +12,11 @@ export function assertEventProfession(role: string | null | undefined, type: str
   let allowed: readonly string[] | undefined;
   if (['DIALYSIS_PRESCRIPTION', 'SURGERY_SCHEDULED', 'ORIENTATION', 'DISCHARGE_AUTHORIZED', 'OPERATIVE_REPORT'].includes(type)) allowed = MEDICAL;
   else if (['DELIVERY', 'BIRTH', 'NEWBORN_REGISTERED', 'PREGNANCY_OPENED', 'PREGNANCY_UPDATED'].includes(type)) allowed = MATERNITY;
+  else if (['ANESTHESIA_PREOP_CONSULT', 'SSPI_DISCHARGE'].includes(type)) allowed = ['PHYSICIAN', 'ANESTHESIOLOGIST'];
+  else if (type.startsWith('ANESTHESIA_') || type === 'SSPI_WATCH') allowed = ['PHYSICIAN', 'ANESTHESIOLOGIST', 'NURSE'];
+  else if (['SURGICAL_CONSULT', 'HISTOLOGY_SAMPLE'].includes(type)) allowed = ['PHYSICIAN', 'SURGEON'];
+  else if (type === 'OBSTETRIC_TRIAGE') allowed = [...MATERNITY, 'NURSE'];
+  else if (type === 'REGULATION_DECISION') allowed = [...MEDICAL, 'PARAMEDIC'];
   else if (type === 'SURGERY_STEP' && payload?.stage === 'ANESTHESIA') allowed = ['PHYSICIAN', 'ANESTHESIOLOGIST'];
   else if (type === 'SURGERY_STEP' && ['INCISION', 'CLOSURE'].includes(String(payload?.stage))) allowed = ['PHYSICIAN', 'SURGEON'];
   else if (['TRIAGE', 'VITALS', 'CHECKLIST_ITEM', 'SURGERY_STEP', 'DIALYSIS_STEP', 'PRENATAL_VISIT', 'PARTOGRAM_ENTRY', 'POSTPARTUM_CHECK', 'NEWBORN_CARE', 'NEWBORN_ASSESSMENT', 'PREHOSPITAL_ASSESSMENT'].includes(type) || type.startsWith('DIALYSIS_')) allowed = [...CARE, 'DIALYSIS_STAFF'];

@@ -41,6 +41,8 @@ import { ServicesModule } from './services/services.module';
 import { MessagesModule } from './messages/messages.module';
 import { AdministrationModule } from './administration/administration.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { WorkflowMetricsModule } from './workflow-metrics/workflow-metrics.module';
+import { PatientSummaryModule } from './patient-summary/patient-summary.module';
 import { WearablesModule } from './wearables/wearables.module';
 import { ClinicalIntelligenceModule } from './clinical-intelligence/clinical-intelligence.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
@@ -97,6 +99,8 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     ServicesModule,
     AdministrationModule,
     SubscriptionsModule,
+    WorkflowMetricsModule,
+    PatientSummaryModule,
     MessagesModule,
     NotificationsModule,
     AuditModule,

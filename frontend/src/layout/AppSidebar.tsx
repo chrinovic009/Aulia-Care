@@ -17,6 +17,7 @@ import {
   DollarLineIcon,
   LockIcon,
   PlusIcon,
+  PieChartIcon,
 } from "../icons";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth, hasRole, getHomePath } from "../context/AuthContext";
@@ -318,6 +319,7 @@ const administrationNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard admin", path: "/administration" },
   { icon: <UserCircleIcon />, name: "Personnel", path: "/administration/personnel" },
   { icon: <CalenderIcon />, name: "Ressources humaines", path: "/administration/rh" },
+  { icon: <PieChartIcon />, name: "Mesure de productivité", path: "/administration/mesure" },
   { icon: <TaskIcon />, name: "Unités de soins", path: "/administration/unites-soins" },
   { icon: <BoxCubeIcon />, name: "Services", path: "/administration/services" },
   { icon: <FolderIcon />, name: "Departements", path: "/administration/departements" },
@@ -334,6 +336,16 @@ const administrationNavItems: NavItem[] = [
 const careUnitsNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Mes unités de soins", path: "/unites" },
 ];
+
+/** Professional spaces built over the care units, shown to the professions that work in them. */
+const SPECIALTY_SPACES: Array<{ path: string; name: string; roles: string[] }> = [
+  { path: "/anesthesie", name: "Espace anesthésie", roles: ["ANESTHESIOLOGIST"] },
+  { path: "/chirurgie", name: "Espace chirurgie", roles: ["SURGEON"] },
+  { path: "/sage-femme", name: "Espace sage-femme", roles: ["MIDWIFE"] },
+  { path: "/ambulance", name: "Ambulance terrain", roles: ["PARAMEDIC"] },
+  { path: "/regulation", name: "Centre de régulation", roles: ["PARAMEDIC", "PHYSICIAN", "NURSE"] },
+];
+const SPECIALTY_PREFIXES = SPECIALTY_SPACES.map((space) => space.path);
 
 const pharmacyNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard pharmacie", path: "/pharmacie" },
@@ -359,6 +371,7 @@ const superAdminNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard DG", path: "/admin" },
   { icon: <ChatIcon />, name: "Messages administrateurs", path: "/admin/messages" },
   { icon: <UserCircleIcon />, name: "Ressources humaines", path: "/admin/rh" },
+  { icon: <PieChartIcon />, name: "Mesure de productivité", path: "/admin/mesure" },
   { icon: <DocsIcon />, name: "Identité de l'hôpital", path: "/admin/identite" },
   { icon: <LockIcon />, name: "Profil super admin", path: "/admin/profile" },
 ];
@@ -434,7 +447,7 @@ const AppSidebar: React.FC = () => {
   const isLaboratorySection = sectionPath.startsWith("/laboratoire");
   const isSuperAdminSection = sectionPath.startsWith("/admin");
   const isDeveloperSection = sectionPath.startsWith("/dev");
-  const isCareUnitsSection = sectionPath.startsWith("/unites");
+  const isCareUnitsSection = sectionPath.startsWith("/unites") || SPECIALTY_PREFIXES.some((prefix) => sectionPath.startsWith(prefix));
   const activeNavItems = isDoctorSection
     ? doctorNavItems
     : isNurseSection
@@ -458,10 +471,11 @@ const AppSidebar: React.FC = () => {
     : isDeveloperSection
     ? developerNavItems
     : isCareUnitsSection
-    ? careUnitsNavItems
+    ? [...SPECIALTY_SPACES.filter((space) => space.roles.includes(currentUser?.primaryRole ?? "")).map((space) => ({ icon: <TaskIcon />, name: space.name, path: space.path })), ...careUnitsNavItems]
     : navItems;
   const extras:NavItem[]=[];
   if(hasRole(currentUser,"MEDICAL_DIRECTOR")) extras.push({icon:<DocsIcon/>,name:"Direction médicale",path:"/medical-director"});
+  if(currentUser?.primaryRole && ["NURSE","PHYSICIAN","SURGEON","ANESTHESIOLOGIST","MIDWIFE","PARAMEDIC","DIALYSIS_STAFF"].includes(currentUser.primaryRole)) extras.unshift({icon:<TaskIcon/>,name:"Ma liste de travail",path:"/ma-liste"});
   if(currentUser?.primaryRole==="PHYSICIAN") extras.push({icon:<ChatIcon/>,name:"Avis spécialisés",path:"/doctor/referrals"});
   if(currentUser?.primaryRole && !["PATIENT","DEV"].includes(currentUser.primaryRole)) extras.push({icon:<CalenderIcon/>,name:"Mon espace RH",path:"/mon-espace-rh"});
   if(currentUser?.primaryRole && PRESTATION_ROLES.includes(currentUser.primaryRole)) extras.push({icon:<BoxCubeIcon/>,name:"Prestations & tarifs",path:"/prestations"});

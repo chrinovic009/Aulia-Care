@@ -3,6 +3,7 @@ import {
   ClipboardCheck, Crown, DoorOpen, Droplet, Flame, FlaskConical, Flower2, Gauge, GlassWater, Hand, HandHeart, HeartHandshake,
   HeartPulse, Hospital, ListOrdered, MessagesSquare, MonitorDot, Pill, Ribbon, Ruler, Scale, Scissors, ShieldAlert, ShieldCheck,
   ShieldPlus, Siren, Spline, SprayCan, Sprout, Stethoscope, Syringe, Thermometer, Timer, TriangleAlert, UserCog, Waves, Wind, Wrench,
+  ArrowRightLeft, TestTube,
   type LucideIcon,
 } from "lucide-react";
 import type { ActDefinition, ActValue, NursingActView, NursingCatalogue, NursingFamilyCode } from "../../../api/nursing";
@@ -13,6 +14,7 @@ const ICONS: Record<string, LucideIcon> = {
   ClipboardCheck, Crown, DoorOpen, Droplet, Flame, FlaskConical, Flower2, Gauge, GlassWater, Hand, HandHeart, HeartHandshake,
   HeartPulse, Hospital, ListOrdered, MessagesSquare, MonitorDot, Pill, Ribbon, Ruler, Scale, Scissors, ShieldAlert, ShieldCheck,
   ShieldPlus, Siren, Spline, SprayCan, Sprout, Stethoscope, Syringe, Thermometer, Timer, TriangleAlert, UserCog, Waves, Wind, Wrench,
+  ArrowRightLeft, TestTube,
 };
 
 export const iconFor = (name?: string | null): LucideIcon => (name && ICONS[name]) || Stethoscope;

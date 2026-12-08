@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import DictationButton from "../../../components/form/DictationButton";
+import PatientSummaryPanel from "../../../components/patient/PatientSummaryPanel";
+import { finishWorkflow, startWorkflow } from "../../../config/workflowTimer";
 import { AlertTriangle, Check, CheckCircle2, Loader2, Search, UserRound, X } from "lucide-react";
 import {
   computeAlert,
@@ -236,6 +239,7 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
         <label className="block sm:col-span-2">
           {label}
           <textarea rows={3} maxLength={field.maxLength} value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value)} className={`${inputClass} resize-y`} />
+          <div className="mt-1 flex justify-end"><DictationButton value={typeof value === "string" ? value : ""} onChange={(next) => onChange(next.slice(0, field.maxLength ?? 2000))} /></div>
         </label>
       );
     case "date":
@@ -267,6 +271,8 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
   const Icon = iconFor(act.icon);
 
   useEffect(() => { setValues({}); setSaved(null); setError(null); setSubjectUserId(""); }, [act.code]);
+  // Productivity journal: from the opening of the act to its recording (nothing clinical is measured).
+  useEffect(() => { startWorkflow("NURSING_ACT"); return () => finishWorkflow("CANCELLED", "NURSING_ACT"); }, [act.code]);
   useEffect(() => { if (presetPatient) setPatient(presetPatient); }, [presetPatient]);
 
   const preview = act.compute ? computePreview(act.compute, values) : null;
@@ -306,6 +312,8 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
         setSaved(result);
         onSaved?.(result);
       }
+      finishWorkflow("SAVED", "NURSING_ACT");
+      startWorkflow("NURSING_ACT");
       setValues({});
       setSubjectUserId("");
     } catch (caught) {
@@ -340,6 +348,7 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
           <div>
             <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> Patient</p>
             <PatientPicker value={patient} onChange={setPatient} />
+            {patient && <div className="mt-2"><PatientSummaryPanel patientId={patient.id} compact /></div>}
           </div>
         )}
         {act.subject === "staff" && (

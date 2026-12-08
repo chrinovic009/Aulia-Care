@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PatientSummaryPanel from "../../components/patient/PatientSummaryPanel";
 import {
   authorizeClinicalDischarge, acknowledgeTransfer, ageLabel, genderLabel, changeEpisodeStatus, changeRequestStatus, changeTaskStatus, correctCareEvent, createServiceRequest,
   decideTransfer, fetchClinicUnits, fetchImagingCatalogue, fetchLaboratoryCatalogue, fetchEpisode, fetchPatientLocation, fetchUnitHistory, KIND_LABELS, mergeProvisionalPatient, patientName, personName,
@@ -418,6 +419,7 @@ export function EpisodeDossier({ episodeId, unit, role, onClose, onChanged, extr
     <Dialog title={detail ? `${patientName(detail.patient)} — ${unit.name}` : "Dossier"} onClose={onClose} wide>
       {!detail ? <p className="text-sm text-slate-500">{notice ?? "Chargement…"}</p> : (
         <div className="space-y-4">
+          <PatientSummaryPanel patientId={detail.patientId} compact />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <PriorityBadge priority={detail.priority} />
             <Badge>{detail.status === "IN_PROGRESS" ? "En cours" : detail.status}</Badge>
