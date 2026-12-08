@@ -1,5 +1,6 @@
 import { isWriteBlocked, OFF_DUTY_MESSAGE } from "../components/staff/offDuty";
 import { isBackgroundEndpoint } from "./backgroundEndpoints";
+import { presentApiFailure, type FailureInput } from "./apiErrorPresentation";
 /**
  * Centralized API configuration
  * All API endpoints and base URLs are defined here.
@@ -134,35 +135,23 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Shows the failure as a notice the user understands: a title and an icon
+ * for the kind of problem, the explanation, what to do, and the reference of
+ * an unexpected server error. Never a raw "Internal server error".
+ */
 const reportApiFailure = (
   endpoint: string,
   method: string,
-  message: string,
-  status?: number,
+  failure: FailureInput,
 ) => {
   if (typeof window === "undefined" || isBackgroundEndpoint(endpoint)) {
     return;
   }
-
+  const notice = presentApiFailure({ ...failure, method });
   window.dispatchEvent(
     new CustomEvent("aulia:action-feedback", {
-      detail: {
-        kind: "error",
-        title:
-          status === 401
-            ? "Session à renouveler"
-            : "Action non effectuée",
-        message:
-          status === 401
-            ? "Votre session n’est plus valide. Reconnectez-vous puis recommencez l’action."
-            : `${message}${
-                method !== "GET"
-                  ? " Aucune modification n’a été enregistrée."
-                  : ""
-              }`,
-        endpoint,
-        method,
-      },
+      detail: { kind: "error", ...notice, endpoint, method },
     }),
   );
 };
@@ -388,12 +377,10 @@ export const apiFetch = async <T = any>(
         }
       }
 
-      const message =
-        typeof errorData?.message === "string" &&
-        errorData.message.trim()
-          ? errorData.message
-          : response.statusText ||
-            `Erreur HTTP ${response.status}`;
+      // The message every screen shows: the server's own explanation when it
+      // gave one, otherwise a French description of the kind of error.
+      const notice = presentApiFailure({ status: response.status, body: errorData, method });
+      const message = notice.message;
 
       // Prescription safety alerts are shown by their own dialog, with the
       // justification field, not by the generic failure notice.
@@ -401,13 +388,12 @@ export const apiFetch = async <T = any>(
         reportApiFailure(
           endpoint,
           method,
-          message,
-          response.status,
+          { status: response.status, body: errorData },
         );
       }
 
       throw new ApiError(
-        `API Error: ${response.status} - ${message}`,
+        message,
         response.status,
         response.statusText,
         errorData,
@@ -437,18 +423,13 @@ export const apiFetch = async <T = any>(
     clearTimeout(timeoutId);
 
     if (error?.name === "AbortError") {
-      const message =
-        "Le serveur n’a pas répondu à temps. Vérifiez la connexion puis réessayez.";
+      const notice = presentApiFailure({ kind: "timeout", method });
 
       if (!silentNetworkErrors) {
-        reportApiFailure(
-          endpoint,
-          method,
-          message,
-        );
+        reportApiFailure(endpoint, method, { kind: "timeout" });
       }
 
-      throw new Error(message);
+      throw new Error(`${notice.title}. ${notice.message}`);
     }
 
     /*
@@ -456,12 +437,13 @@ export const apiFetch = async <T = any>(
      * Avoid displaying the same error twice.
      */
     if (!(error instanceof ApiError) && !silentNetworkErrors) {
+      // fetch() rejects with a TypeError when the server cannot be reached at all.
       reportApiFailure(
         endpoint,
         method,
-        error instanceof Error
-          ? error.message
-          : "Une erreur technique est survenue.",
+        error instanceof TypeError
+          ? { kind: "network", message: error.message }
+          : { status: 500, message: error instanceof Error ? error.message : undefined },
       );
     }
 
