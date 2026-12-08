@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { arrivalFilterFor } from '../nursing/arrival-routing';
 import { RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService } from '../core/clinic-context.service';
 import { MessagesService } from '../messages/messages.service';
@@ -44,7 +45,7 @@ export class NavigationBadgesService {
     }
     if (has(RoleSlug.NURSE)) {
       add('nurseRounds', async () => (await this.prisma.nursingCareTask.findMany({ where: { assignedNurseId: actor.id, status: 'PENDING', dueAt: { lte: now }, hospitalization: { clinicId } }, distinct: ['hospitalizationId'], select: { hospitalizationId: true } })).length, 'patient(s) non pris en charge');
-      add('nursePatients', () => this.prisma.patient.count({ where: { clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_INFIRMERIE' } }), 'patient(s) en attente des constantes');
+      add('nursePatients', async () => this.prisma.patient.count({ where: { clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_INFIRMERIE', ...(await arrivalFilterFor(this.prisma as never, { id: actor.id, clinicId, primaryRole: actor.primaryRole })) } }), 'patient(s) en attente des constantes');
     }
     if (has(RoleSlug.PHYSICIAN)) {
       add('doctorPatients', () => this.prisma.patient.count({ where: { clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_MEDECIN', consultations: { some: { providerId: actor.id, deletedAt: null, status: { in: ['DRAFT', 'IN_PROGRESS'] } } } } }), 'patient(s) en attente de consultation');

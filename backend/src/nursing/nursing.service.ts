@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { arrivalFilterFor } from './arrival-routing';
 import { NursingServiceCode, Prisma, RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
 import { clinicDate, clinicWallClockToUtc } from '../core/clinic-time';
@@ -143,7 +144,7 @@ export class NursingService {
         ? this.prisma.nursingAct.groupBy({ by: ['service'], where: { ...base, ...serviceFilter }, _count: { _all: true } })
         : Promise.resolve([] as Array<{ service: NursingServiceCode; _count: { _all: number } }>),
       this.prisma.hospitalization.count({ where: { clinicId: actor.clinicId, deletedAt: null, status: { in: ['ADMITTED', 'TRANSFERRED'] }, dischargedAt: null } }),
-      this.prisma.patient.count({ where: { clinicId: actor.clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_INFIRMERIE' } }),
+      arrivalFilterFor(this.prisma as never, actor, now).then((filter) => this.prisma.patient.count({ where: { clinicId: actor.clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_INFIRMERIE', ...filter } })),
     ]);
 
     const recent = codes.length ? await this.listActs(actor, { limit: 8 }) : [];
@@ -188,7 +189,7 @@ export class NursingService {
           clinicId: actor.clinicId,
           deletedAt: null,
           OR: [
-            { workflowStatus: 'EN_ATTENTE_INFIRMERIE' },
+            { workflowStatus: 'EN_ATTENTE_INFIRMERIE', ...(await arrivalFilterFor(this.prisma as never, actor, now)) },
             { hospitalizations: { some: { deletedAt: null, dischargedAt: null, status: { in: ['ADMITTED', 'TRANSFERRED'] } } } },
           ],
         };

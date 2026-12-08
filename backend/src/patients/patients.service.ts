@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { arrivalFilterFor } from '../nursing/arrival-routing';
 import { Prisma, AuditAction, PatientWorkflowStatus, RoleSlug, VitalType } from '@prisma/client';
 import { decideAdmissionFiche } from './admission-fiche';
 import { PrismaService } from '../prisma/prisma.service';
@@ -2889,7 +2890,7 @@ if (isParamedicalVoucher) {
       where: {
         clinicId: actor.clinicId,
         deletedAt: null,
-        workflowStatus: PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE,
+        workflowStatus: PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE, ...(await arrivalFilterFor(this.prisma as never, actor)),
       },
       include: {
         service: { select: { id: true, name: true } },

@@ -789,6 +789,7 @@ const Admission: React.FC = () => {
                   <button onClick={() => setForm({ ...form, priority: "Prioritaire" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Prioritaire" ? "bg-yellow-100 dark:bg-yellow-900 text-yellow-900 dark:text-yellow-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>🟡 Prioritaire</button>
                   <button onClick={() => setForm({ ...form, priority: "Urgence" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Urgence" ? "bg-red-100 dark:bg-red-900 text-red-900 dark:text-red-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>🔴 Urgence critique</button>
                 </div>
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{form.priority === "Urgence" ? "Orienté vers l’infirmerie des urgences." : "Orienté vers l’infirmerie générale (les CPN vont à la maternité par leur propre parcours)."}</p>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
