@@ -488,7 +488,7 @@ export class AdministrationService {
     const address = requireAddress(data);
     const paramedicalServiceId = await this.roomParamedicalService(clinic.clinicId, data.kind, data.paramedicalServiceId);
     return this.prisma.room.create({
-      data: { kind: data.kind, number: data.number.trim(), name: data.name.trim(), ...address, paramedicalServiceId, serviceUnitId: serviceUnit.id, staffAssignments: data.staffUserIds?.length ? { createMany: { data: data.staffUserIds.map((userId) => ({ userId })) } } : undefined },
+      data: { kind: data.kind, number: data.number.trim(), name: data.name.trim(), ...address, paramedicalServiceId, dailyRate: roomDailyRate(data.kind, data.dailyRate) ?? null, serviceUnitId: serviceUnit.id, staffAssignments: data.staffUserIds?.length ? { createMany: { data: data.staffUserIds.map((userId) => ({ userId })) } } : undefined },
       include: { beds: true, serviceUnit: true, staffAssignments: { include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } },
     });
   }
@@ -516,7 +516,8 @@ export class AdministrationService {
         await tx.roomStaffAssignment.updateMany({ where: { roomId: id, userId: { notIn: data.staffUserIds }, active: true }, data: { active: false, releasedAt: new Date() } });
         for (const userId of data.staffUserIds) await tx.roomStaffAssignment.upsert({ where: { roomId_userId: { roomId: id, userId } }, create: { roomId: id, userId }, update: { active: true, releasedAt: null } });
       }
-      return tx.room.update({ where: { id }, data: { kind: data.kind, number: data.number?.trim(), name: data.name?.trim(), ...address, paramedicalServiceId, status, serviceUnitId: data.serviceUnitId }, include: { beds: true, serviceUnit: true, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } } });
+      const dailyRate = data.dailyRate !== undefined || data.kind !== undefined ? roomDailyRate(kind, data.dailyRate) : undefined;
+      return tx.room.update({ where: { id }, data: { kind: data.kind, number: data.number?.trim(), name: data.name?.trim(), ...address, paramedicalServiceId, status, serviceUnitId: data.serviceUnitId, dailyRate }, include: { beds: true, serviceUnit: true, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } } });
     });
   }
 
@@ -1219,4 +1220,14 @@ export class AdministrationService {
       },
     };
   }
+}
+
+/** Price of a night: only a hospitalization room has one (null removes it). */
+function roomDailyRate(kind: RoomKind, value: number | null | undefined): number | null | undefined {
+  if (kind !== RoomKind.HOSPITALIZATION) return null;
+  if (value === undefined) return undefined;
+  if (value === null || Number(value) === 0) return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) throw new BadRequestException('Le prix par nuit doit être un montant positif.');
+  return Math.round(amount * 100) / 100;
 }

@@ -112,6 +112,12 @@ export type NursingCareTask = {
   updatedAt: string;
   service?: string | null;
   access?: { canWrite: boolean; mode: string; reason: string };
+  /** A round of a recurring schedule (care plan, watch, reassessment) rather than a one-time care. */
+  origin?: "round";
+  scheduleId?: string;
+  dueAt?: string;
+  /** Gesture of the nursing catalogue to record for this round. */
+  act?: { service: string; code: string } | null;
 };
 
 // Critical bedside entries: kept on the device when the network is down, with the time they were made.

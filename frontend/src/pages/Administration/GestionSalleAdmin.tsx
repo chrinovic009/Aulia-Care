@@ -10,6 +10,7 @@ import { ROOM_KINDS, roomKindMeta, type RoomKind } from "./roomKinds";
 type StaffMember = { id: string; firstName?: string | null; lastName?: string | null; displayName?: string | null; primaryRole?: string | null };
 
 type RoomRecord = PlaceAddress & {
+  dailyRate?: string | number | null;
   id: string;
   kind: RoomKind;
   number: string;
@@ -25,9 +26,9 @@ type OperatingRoom = { id: string; name: string; location?: string; capacity: nu
 type ServiceUnit = PlaceAddress & { id: string; name: string; department?: { name?: string } };
 type ServiceCatalog = { id: string; name: string; isParamedical?: boolean; active?: boolean };
 
-type RoomForm = PlaceAddress & { kind: RoomKind | ""; number: string; name: string; serviceUnitId: string; paramedicalServiceId: string; status: string; staffUserIds: string[] };
+type RoomForm = PlaceAddress & { kind: RoomKind | ""; number: string; name: string; serviceUnitId: string; paramedicalServiceId: string; status: string; staffUserIds: string[]; dailyRate: string };
 
-const emptyForm = (): RoomForm => ({ kind: "", number: "", name: "", building: "", floor: "", wing: "", location: "", serviceUnitId: "", paramedicalServiceId: "", status: "AVAILABLE", staffUserIds: [] });
+const emptyForm = (): RoomForm => ({ kind: "", number: "", name: "", building: "", floor: "", wing: "", location: "", serviceUnitId: "", paramedicalServiceId: "", status: "AVAILABLE", staffUserIds: [], dailyRate: "" });
 
 const field = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 
@@ -72,6 +73,14 @@ function RoomFormFields({ form, setForm, units, services, staff, editing }: {
         <input value={form.number} onChange={(event) => setForm((current) => ({ ...current, number: event.target.value }))} placeholder="Numéro de porte *" className={field} />
         <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom (ex. Cabinet cardiologie) *" className={field} />
       </div>
+
+      {form.kind === "HOSPITALIZATION" && (
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Prix d’une nuit (CDF)</span>
+          <input value={form.dailyRate} onChange={(event) => setForm((current) => ({ ...current, dailyRate: event.target.value }))} inputMode="decimal" placeholder="Ex. 25000 (salle commune), 60000 (chambre privée)" className={field} />
+          <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Facturé par nuit passée : une facture intermédiaire chaque 7 nuits, le solde à la sortie.</span>
+        </label>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <select value={form.serviceUnitId} onChange={(event) => {
@@ -131,6 +140,8 @@ const payloadOf = (form: RoomForm) => ({
   serviceUnitId: form.serviceUnitId,
   paramedicalServiceId: form.kind === "PARAMEDICAL" ? form.paramedicalServiceId : undefined,
   staffUserIds: form.staffUserIds,
+  // Price of a night: only for a hospitalization room (empty: no price yet).
+  ...(form.kind === "HOSPITALIZATION" ? { dailyRate: form.dailyRate.trim() ? Number(form.dailyRate) : null } : {}),
 });
 
 export default function GestionSalleAdmin() {
@@ -182,7 +193,7 @@ export default function GestionSalleAdmin() {
   const openCreate = () => { setForm(emptyForm()); setError(null); setCreating(true); };
   const openEdit = (room: RoomRecord) => {
     setForm({
-      kind: room.kind, number: room.number, name: room.name ?? "", building: room.building ?? "", floor: room.floor ?? "", wing: room.wing ?? "", location: room.location ?? "",
+      kind: room.kind, number: room.number, name: room.name ?? "", dailyRate: room.dailyRate ? String(Number(room.dailyRate)) : "", building: room.building ?? "", floor: room.floor ?? "", wing: room.wing ?? "", location: room.location ?? "",
       serviceUnitId: room.serviceUnit?.id ?? units.find((unit) => unit.name === room.serviceUnit?.name)?.id ?? "",
       paramedicalServiceId: room.paramedicalService?.id ?? "", status: room.status || "AVAILABLE",
       staffUserIds: (room.staffAssignments ?? []).map((assignment) => assignment.user?.id).filter((id): id is string => Boolean(id)),
@@ -284,6 +295,7 @@ export default function GestionSalleAdmin() {
                   </div>
                   <div className="mt-3 space-y-1.5">
                     <AddressLine address={room} />
+                    {room.kind === "HOSPITALIZATION" && <p className={`text-xs font-semibold ${room.dailyRate ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700"}`}>{room.dailyRate ? `${new Intl.NumberFormat("fr-FR").format(Number(room.dailyRate))} CDF la nuit` : "Prix de la nuit à fixer"}</p>}
                     <p className="text-xs text-slate-500 dark:text-slate-400">{[room.serviceUnit?.department?.name, room.serviceUnit?.name].filter(Boolean).join(" — ") || "—"}</p>
                     {room.paramedicalService && <p className="text-xs font-medium text-violet-700 dark:text-violet-300">Service : {room.paramedicalService.name}</p>}
                     <p className="text-xs text-slate-500 dark:text-slate-400">{(room.staffAssignments ?? []).map((item) => personName(item.user)).join(", ") || "Aucun personnel affecté"}</p>

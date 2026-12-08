@@ -11,11 +11,19 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { isOfflineReplay, OFFLINE_REPLAY_HEADER } from '../core/offline-time';
 import { AuditRead } from '../audit/audit-read.decorator';
+import { StayBillingService } from './stay-billing.service';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('hospitalizations')
 export class HospitalizationsController {
-  constructor(private readonly hospitalizationsService: HospitalizationsService) {}
+  constructor(private readonly hospitalizationsService: HospitalizationsService, private readonly stayBilling: StayBillingService) {}
+
+  /** Billing of the stay: price of the room, nights, invoices sent to the cashier. */
+  @Get(':id/billing')
+  @Roles('ADMIN', 'RECEPTIONIST', 'PHYSICIAN', 'CASHIER')
+  billing(@Param('id') id: string, @Request() req: { user?: { userId?: string } }) {
+    return this.stayBilling.summary(id, req.user);
+  }
 
   @Get('search')
   @Roles('ADMIN', 'RECEPTIONIST', 'PHYSICIAN')

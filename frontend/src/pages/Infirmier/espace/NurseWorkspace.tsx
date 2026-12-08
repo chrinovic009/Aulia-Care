@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import WatchPanel from "./WatchPanel";
+import { WATCHABLE_ACTS } from "../../../api/careRounds";
 import { Link, useSearchParams } from "react-router-dom";
 import { Award, LayoutGrid, Stethoscope, UserRoundSearch, Users } from "lucide-react";
 import PageMeta from "../../../components/common/PageMeta";
@@ -35,6 +37,19 @@ export default function NurseWorkspace() {
   const [history, setHistory] = useState<NursingActView[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [presetPatient, setPresetPatient] = useState<NursingPatient | null>(null);
+  const [lastPatient, setLastPatient] = useState<{ id: string; name: string | null } | null>(null);
+  const pick = useCallback((patient: { id: string; name: string | null }) => {
+    setPresetPatient({ id: patient.id, name: patient.name, gender: null, age: null, workflowStatus: "", hospitalized: false, hospitalizationId: null, bed: null, admittedAt: null, reason: null } as NursingPatient);
+    setLastPatient(patient);
+  }, []);
+
+  // A round opened from the rounds page arrives with its patient already chosen.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("aulia:nurse-preset-patient");
+      if (raw) { sessionStorage.removeItem("aulia:nurse-preset-patient"); pick(JSON.parse(raw) as { id: string; name: string | null }); }
+    } catch { /* storage unavailable */ }
+  }, [pick]);
 
   const loadWorkspace = useCallback(() => fetchNurseWorkspace().then(setWorkspace), []);
 
@@ -152,10 +167,13 @@ export default function NurseWorkspace() {
           <PatientsTab service={service} theme={theme} onChoose={(patient, code) => { setPresetPatient(patient); go({ onglet: code }); }} />
         )}
         {act?.flow === "antenatal" && <AntenatalTab act={act} theme={theme} />}
+        {act && act.flow !== "antenatal" && act.code in WATCHABLE_ACTS && (
+          <div className="mb-6"><WatchPanel service={service.code} act={act} theme={theme} patient={lastPatient} onPick={pick} /></div>
+        )}
         {act && act.flow !== "antenatal" && (
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <ActForm service={service.code} act={act} theme={theme} presetPatient={presetPatient} staffService={service.code === "HEAD_NURSE" ? ledService : null}
-              onSaved={(saved) => { setHistory((current) => [saved, ...current].slice(0, 20)); void loadWorkspace(); }} />
+              onSaved={(saved) => { setHistory((current) => [saved, ...current].slice(0, 20)); if (saved.patient) setLastPatient(saved.patient); void loadWorkspace(); }} />
             <ActHistory entries={history} act={act} loading={historyLoading} title={`Historique — ${act.label}`} />
           </div>
         )}

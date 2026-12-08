@@ -1,5 +1,5 @@
 import { RoomKind } from '@prisma/client';
-import { ArrayUnique, IsArray, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayUnique, IsArray, IsEnum, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class CreateRoomDto {
   @IsEnum(RoomKind) kind!: RoomKind;
@@ -14,6 +14,8 @@ export class CreateRoomDto {
   /** Required for a paramedical room: the service working there. */
   @IsOptional() @IsString() paramedicalServiceId?: string;
   @IsOptional() @IsArray() @ArrayUnique() @IsString({ each: true }) staffUserIds?: string[];
+  /** Price of one night, for a hospitalization room (CDF). */
+  @IsOptional() @IsNumber() @Min(0) @Max(100_000_000) dailyRate?: number | null;
 }
 
 export class UpdateRoomDto {
@@ -28,4 +30,6 @@ export class UpdateRoomDto {
   @IsOptional() @IsString() paramedicalServiceId?: string | null;
   @IsOptional() @IsString() status?: string;
   @IsOptional() @IsArray() @ArrayUnique() @IsString({ each: true }) staffUserIds?: string[];
+  /** Price of one night, for a hospitalization room (CDF); null removes it. */
+  @IsOptional() @IsNumber() @Min(0) @Max(100_000_000) dailyRate?: number | null;
 }

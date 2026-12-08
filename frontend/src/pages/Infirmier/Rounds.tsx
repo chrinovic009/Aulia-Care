@@ -4,6 +4,8 @@ import PageMeta from "../../components/common/PageMeta";
 import { useRealtime } from "../../context/RealtimeContext";
 import { fetchNurseRounds, NursingCareTask, recordNurseObservation, updateNurseCareTask } from "../../api/nurse";
 import { isQueued } from "../../offline/offlineQueue";
+import { useNavigate } from "react-router-dom";
+import { fetchMyServiceRounds, recordRound } from "../../api/careRounds";
 
 type DisplayStatus = "À faire" | "Terminé" | "Manqué" | "Escaladé" | "En retard";
 type Action = "complete" | "observe" | "problem";
@@ -32,11 +34,14 @@ export default function Rounds() {
   const [reminders, setReminders] = useState<string[]>([]);
   const announced = useRef(new Set<string>());
   const { socket } = useRealtime();
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const result = await fetchNurseRounds();
+      // One-time cares of the stays, their recurring rounds, and the watches of the nurse's services.
+      const [stays, watches] = await Promise.all([fetchNurseRounds(), fetchMyServiceRounds().catch(() => [] as unknown[])]);
+      const result = [...stays, ...(watches as NursingCareTask[])];
       setTasks(result);
       setSelected((current) => result.find((task) => task.id === current?.id) ?? null);
     } catch (cause) {
@@ -48,7 +53,7 @@ export default function Rounds() {
   useEffect(() => {
     const refresh = (event: Event) => {
       const model = (event as CustomEvent<{ model?: string }>).detail?.model;
-      if (!model || ["NursingCareTask", "Hospitalization", "MedicationAdministration"].includes(model)) void load();
+      if (!model || ["NursingCareTask", "Hospitalization", "MedicationAdministration", "CareSchedule", "CareRoundRecord", "NursingAct"].includes(model)) void load();
     };
     window.addEventListener("aulia:clinicalDataUpdated", refresh);
     window.addEventListener("aulia:realtime:update", refresh);
@@ -108,7 +113,15 @@ export default function Rounds() {
     try {
       setError(null);
       let sent: unknown;
-      if (action === "complete") {
+      if (selected.origin === "round" && selected.scheduleId && selected.dueAt && action !== "observe") {
+        sent = await recordRound(selected.scheduleId, action === "complete"
+          ? { dueAt: selected.dueAt, status: "DONE", note: note.trim() }
+          : { dueAt: selected.dueAt, status: escalate ? "PROBLEM" : "MISSED", note: note.trim(), escalate });
+        setSuccess(action === "complete" ? "Tournée attestée." : escalate ? "Problème signalé au médecin responsable." : "Tournée déclarée non faite avec motif.");
+      } else if (selected.origin === "round" && action === "observe" && !selected.hospitalizationId) {
+        sent = await recordRound(selected.scheduleId as string, { dueAt: selected.dueAt as string, status: "DONE", note: note.trim() });
+        setSuccess("Observation enregistrée et tournée attestée.");
+      } else if (action === "complete") {
         sent = await updateNurseCareTask(selected.id, { status: "COMPLETED", observation: note.trim() });
         setSuccess("Soin attesté et clôturé.");
       } else if (action === "problem") {
@@ -132,12 +145,12 @@ export default function Rounds() {
     <PageMeta title="Tournées & horaires | Aulia Care" description="Tâches de soins infirmiers planifiées et traçables" />
     <PageBreadcrumb pageTitle="Tournées & horaires" />
     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[["Patients à visiter", summary.patients, ""], ["Tâches restantes", summary.pending, ""], ["Soins en retard", summary.overdue, "text-red-600"], ["Escalades actives", summary.escalated, "text-amber-700"]].map(([label, value, color]) => <div key={label} className="rounded-3xl border bg-white p-4 dark:bg-slate-900"><p className="text-xs text-slate-500">{label}</p><p className={`mt-2 text-2xl font-semibold ${color}`}>{value}</p></div>)}</div>
-    <p className="mt-3 text-xs text-slate-500">Seuls les soins réellement planifiés dans le dossier d’hospitalisation sont affichés. Les rappels vocaux nécessitent que l’application reste ouverte.</p>
+    <p className="mt-3 text-xs text-slate-500">Soins planifiés par le médecin (ponctuels ou répétés), surveillances de vos services et réévaluations des urgences. Les rappels vocaux nécessitent que l’application reste ouverte.</p>
     <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]"><section>
       <div className="flex flex-col gap-3 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Patient, chambre, soin" className="flex-1 rounded-2xl border px-4 py-2" /><select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="rounded-2xl border px-3 py-2"><option value="today">Aujourd’hui</option><option value="tomorrow">Demain</option><option value="morning">Matin</option><option value="afternoon">Après-midi</option><option value="night">Nuit</option><option value="all">Toutes</option></select><button onClick={() => void load()} disabled={loading} className="rounded-2xl border bg-white px-4 py-2 text-sm font-semibold disabled:opacity-60">{loading ? "Chargement…" : "Actualiser"}</button></div>
       {error && <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{success && <p className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
       <div className="mt-4 space-y-4">{!loading && !timeline.size && <div className="rounded-2xl border bg-white p-6 text-slate-500">Aucun soin planifié pour cette période.</div>}{[...timeline].map(([time, items]) => <div key={time} className="rounded-2xl border bg-white p-4 dark:bg-slate-900"><p className="mb-2 text-sm font-semibold text-slate-500">{time}</p><div className="space-y-2">{items.map((task) => { const state = statusOf(task); return <button key={task.id} onClick={() => setSelected(task)} className="flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"><div><p className="font-semibold">{task.patient} — {task.title}</p><p className="text-xs text-slate-500">Chambre {task.room}{task.service ? ` · ${task.service}` : ""}</p></div><span className={`${statusColor[state]} rounded-full px-3 py-1 text-xs font-semibold`}>{state}</span></button>; })}</div></div>)}</div>
-    </section><aside className="space-y-4"><div className="rounded-3xl border bg-white p-4 dark:bg-slate-900">{!selected ? <p className="text-slate-500">Sélectionnez une tâche pour consulter les consignes et l’exécuter.</p> : <><div className="flex justify-between gap-3"><div><p className="text-xs text-slate-500">Patient</p><h3 className="text-xl font-semibold">{selected.patient}</h3><p className="text-sm text-slate-500">Chambre {selected.room}</p></div><p className="text-right text-sm font-semibold">{new Date(selected.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</p></div><div className="mt-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"><p className="text-xs text-slate-500">Consignes prescrites</p><p className="mt-1 whitespace-pre-wrap">{selected.instructions || "Aucune consigne complémentaire."}</p></div>{selected.escalationReason && <div className="mt-3 rounded-2xl bg-amber-50 p-4 text-amber-900">{selected.escalationReason}</div>}<div className="mt-4 grid gap-2"><button disabled={!selected.access?.canWrite || ["COMPLETED", "CANCELLED"].includes(selected.status)} onClick={() => openAction("complete")} className="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Attester le soin effectué</button><button disabled={!selected.access?.canWrite} onClick={() => openAction("observe")} className="rounded-2xl border px-4 py-2 text-sm">Ajouter une observation</button><button disabled={!selected.access?.canWrite} onClick={() => openAction("problem")} className="rounded-2xl border border-red-300 px-4 py-2 text-sm text-red-700">Signaler un problème</button></div>{!selected.access?.canWrite && <p className="mt-3 text-xs text-amber-700">{selected.access?.reason || "Écriture non autorisée hors shift actif."}</p>}</>}</div><div className="rounded-3xl border bg-white p-4 dark:bg-slate-900"><p className="font-semibold">Rappels actifs</p><div className="mt-3 space-y-2 text-sm">{reminders.length ? reminders.map((item) => <p key={item} className="rounded-lg bg-slate-50 p-2">{item}</p>) : <p className="text-slate-500">Aucun rappel imminent.</p>}</div></div></aside></div>
+    </section><aside className="space-y-4"><div className="rounded-3xl border bg-white p-4 dark:bg-slate-900">{!selected ? <p className="text-slate-500">Sélectionnez une tâche pour consulter les consignes et l’exécuter.</p> : <><div className="flex justify-between gap-3"><div><p className="text-xs text-slate-500">Patient</p><h3 className="text-xl font-semibold">{selected.patient}</h3><p className="text-sm text-slate-500">Chambre {selected.room}</p></div><p className="text-right text-sm font-semibold">{new Date(selected.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</p></div><div className="mt-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"><p className="text-xs text-slate-500">Consignes prescrites</p><p className="mt-1 whitespace-pre-wrap">{selected.instructions || "Aucune consigne complémentaire."}</p></div>{selected.escalationReason && <div className="mt-3 rounded-2xl bg-amber-50 p-4 text-amber-900">{selected.escalationReason}</div>}<div className="mt-4 grid gap-2">{selected.act && !["COMPLETED", "CANCELLED"].includes(selected.status) && <button onClick={() => { try { sessionStorage.setItem("aulia:nurse-preset-patient", JSON.stringify({ id: selected.patientId, name: selected.patient })); } catch { /* storage unavailable */ } navigate(`/nurse?service=${selected.act?.service}&onglet=${selected.act?.code}`); }} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Faire le geste (atteste la tournée)</button>}<button disabled={!selected.access?.canWrite || ["COMPLETED", "CANCELLED"].includes(selected.status)} onClick={() => openAction("complete")} className="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Attester le soin effectué</button><button disabled={!selected.access?.canWrite} onClick={() => openAction("observe")} className="rounded-2xl border px-4 py-2 text-sm">Ajouter une observation</button><button disabled={!selected.access?.canWrite} onClick={() => openAction("problem")} className="rounded-2xl border border-red-300 px-4 py-2 text-sm text-red-700">Signaler un problème</button></div>{!selected.access?.canWrite && <p className="mt-3 text-xs text-amber-700">{selected.access?.reason || "Écriture non autorisée hors shift actif."}</p>}</>}</div><div className="rounded-3xl border bg-white p-4 dark:bg-slate-900"><p className="font-semibold">Rappels actifs</p><div className="mt-3 space-y-2 text-sm">{reminders.length ? reminders.map((item) => <p key={item} className="rounded-lg bg-slate-50 p-2">{item}</p>) : <p className="text-slate-500">Aucun rappel imminent.</p>}</div></div></aside></div>
     {action && selected && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4"><div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl"><h3 className="text-lg font-semibold">{action === "complete" ? "Attester le soin" : action === "observe" ? "Observation clinique" : "Signaler un problème"}</h3><p className="text-sm text-slate-500">{selected.patient} — {selected.title}</p><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={5} maxLength={2000} placeholder="Constat clinique et preuve d’exécution…" className="mt-4 w-full rounded-2xl border p-3" />{action === "problem" && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={escalate} onChange={(event) => setEscalate(event.target.checked)} /> Prévenir immédiatement le médecin responsable</label>}<div className="mt-4 flex gap-3"><button onClick={() => void submit()} className="flex-1 rounded-2xl bg-slate-900 px-4 py-2 font-semibold text-white">Enregistrer</button><button onClick={() => setAction(null)} className="rounded-2xl border px-4 py-2">Annuler</button></div></div></div>}
   </div>;
 }

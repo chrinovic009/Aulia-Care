@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   HospitalizationStatus,
   PatientWorkflowStatus,
@@ -18,6 +18,8 @@ import { NurseSchedulingService } from './nurse-scheduling.service';
 import { BedAssignmentService } from './bed-assignment.service';
 import { PatientWorkflowService } from '../core/patient-workflow.service';
 import { resolveRecordedTime } from '../core/offline-time';
+import { CareRoundsService } from '../care-rounds/care-rounds.service';
+import { StayBillingService } from './stay-billing.service';
 
 interface NurseAssignmentAccessRecord {
   nurseId: string;
@@ -42,6 +44,8 @@ export class HospitalizationsService {
     private readonly nurseScheduling: NurseSchedulingService,
     private readonly bedAssignments: BedAssignmentService,
     private readonly patientWorkflow: PatientWorkflowService,
+    @Optional() private readonly stayBilling?: StayBillingService,
+    @Optional() private readonly careRounds?: CareRoundsService,
   ) {}
 
   private hospitalizationInclude = {
@@ -399,6 +403,10 @@ export class HospitalizationsService {
     const now = new Date();
     const byId = new Map(hospitalizations.map((item: any) => [item.id, item]));
     if (!byId.size) return [];
+    const recurring = await this.careRounds?.roundsForStays(hospitalizations.map((item) => ({
+      id: item.id, room: item.bed?.room?.number || item.bedNumber || 'Non assignée', bed: item.bed?.code || item.bedNumber || null,
+      service: item.ServiceUnit?.name || null, canWrite: Boolean(item.access?.canWrite), reason: item.access?.reason || '',
+    }))) ?? [];
     const tasks = await this.prisma.nursingCareTask.findMany({
       where: {
         hospitalizationId: { in: [...byId.keys()] },
@@ -429,7 +437,7 @@ export class HospitalizationsService {
         service: hospitalization.ServiceUnit?.name || null,
         access: hospitalization.access,
       };
-    });
+    }).concat(recurring as never[]);
   }
 
   async updateNurseCareTask(taskId: string, dto: UpdateNursingCareTaskDto, userId?: string, offlineReplay = false) {
@@ -845,6 +853,9 @@ export class HospitalizationsService {
       });
 
       if (requestedStatus === HospitalizationStatus.DISCHARGED) {
+        // The balance of the stay goes to the cashier, priced with the room before its bed is released.
+        await this.stayBilling?.billInTx(tx, current.id, hospitalization.dischargedAt ?? new Date(), 'FINAL', actor.id);
+        await tx.careSchedule.updateMany({ where: { hospitalizationId: current.id, stoppedAt: null }, data: { stoppedAt: new Date(), stoppedById: actor.id, stopReason: 'Sortie du patient' } });
         if (current.bed?.id) {
           await this.bedAssignments.release(tx, current.bed.id, current.id);
         }

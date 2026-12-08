@@ -5,10 +5,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { NurseSchedulingService } from './nurse-scheduling.service';
 import { BedAssignmentService } from './bed-assignment.service';
+import { StayBillingService } from './stay-billing.service';
+import { CareRoundsModule } from '../care-rounds/care-rounds.module';
 
 @Module({
-  imports: [PrismaModule, NotificationsModule],
-  providers: [HospitalizationsService, NurseSchedulingService, BedAssignmentService],
+  imports: [PrismaModule, NotificationsModule, CareRoundsModule],
+  providers: [HospitalizationsService, NurseSchedulingService, BedAssignmentService, StayBillingService],
+  exports: [StayBillingService],
   controllers: [HospitalizationsController],
 })
 export class HospitalizationsModule {}

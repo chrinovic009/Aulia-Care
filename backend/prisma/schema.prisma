@@ -405,6 +405,7 @@ model Patient {
   consultationReferrals ConsultationReferral[]
   id                     String                     @id @default(uuid())
   antenatalCares                   AntenatalCare[]
+  careSchedules                    CareSchedule[]
   nursingActs                      NursingAct[]
   firstName              String
   lastName               String
@@ -779,6 +780,84 @@ model ConnectedCareConsent {
   @@index([patientId, purpose, revokedAt])
 }
 
+/// Billed part of a hospital stay: the nights from `fromAt` to `toAt` at the
+/// room's price of that day. Weekly interim invoices, then the balance at discharge.
+model HospitalizationCharge {
+  id                String                    @id @default(uuid())
+  clinicId          String
+  hospitalizationId String
+  invoiceId         String
+  kind              HospitalizationChargeKind
+  fromAt            DateTime
+  toAt              DateTime
+  nights            Int
+  dailyRate         Decimal                   @db.Decimal(12, 2)
+  amount            Decimal                   @db.Decimal(12, 2)
+  roomLabel         String?
+  createdAt         DateTime                  @default(now())
+
+  clinic          Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  hospitalization Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Restrict)
+
+  @@index([hospitalizationId, toAt])
+}
+
+/// A recurring round: a care or a gesture to repeat every `intervalMinutes`
+/// for a patient (vital signs every 4 h, labour watch every 30 min, emergency
+/// reassessment by triage level). Its occurrences are computed, each one is
+/// attested by a CareRoundRecord.
+model CareSchedule {
+  id                String              @id @default(uuid())
+  clinicId          String
+  patientId         String
+  hospitalizationId String?
+  /// Nursing service whose nurses carry it out (null: the nurses of the hospitalization).
+  service           NursingServiceCode?
+  /// Gesture of the nursing catalogue recorded at each round, if any.
+  actService        NursingServiceCode?
+  actCode           String?
+  title             String
+  instructions      String?
+  intervalMinutes   Int
+  startsAt          DateTime
+  endsAt            DateTime?
+  source            String
+  createdById       String
+  stoppedAt         DateTime?
+  stoppedById       String?
+  stopReason        String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  clinic          Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  hospitalization Hospitalization?  @relation(fields: [hospitalizationId], references: [id], onDelete: Restrict)
+  records         CareRoundRecord[]
+
+  @@index([clinicId, stoppedAt])
+  @@index([hospitalizationId])
+  @@index([patientId])
+}
+
+/// One round of a schedule, attested by a nurse (never modified afterwards).
+model CareRoundRecord {
+  id            String          @id @default(uuid())
+  clinicId      String
+  scheduleId    String
+  dueAt         DateTime
+  status        CareRoundStatus
+  note          String?
+  nursingActId  String?
+  performedById String
+  performedAt   DateTime
+  createdAt     DateTime        @default(now())
+
+  clinic   Clinic       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  schedule CareSchedule @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+
+  @@unique([scheduleId, dueAt])
+}
+
 model Room {
   id               String                @id @default(uuid())
   /// What the room is used for: decides what it may hold (beds only in a hospitalization room).
@@ -787,6 +866,8 @@ model Room {
   building             String?
   floor                String?
   wing                 String?
+  /// Price of one night in this hospitalization room (CDF); billed per night spent.
+  dailyRate            Decimal?              @db.Decimal(12, 2)
   /// For a paramedical room: the paramedical service working there (laboratory, imaging, physiotherapy…).
   paramedicalServiceId String?
   paramedicalService   Service?              @relation("RoomParamedicalService", fields: [paramedicalServiceId], references: [id], onDelete: SetNull)
@@ -940,6 +1021,8 @@ model Hospitalization {
   nurseAssignments          HospitalizationNurseAssignment[]
   nursingCareTasks          NursingCareTask[]
   medicationAdministrations MedicationAdministration[]
+  charges                   HospitalizationCharge[]
+  careSchedules             CareSchedule[]
 
   @@index([clinicId, status])
 }
@@ -2155,6 +2238,9 @@ model Clinic {
   replacementRequests           ReplacementRequest[]
   id                            String                         @id @default(uuid())
   antenatalCares                   AntenatalCare[]
+  hospitalizationCharges           HospitalizationCharge[]
+  careSchedules                    CareSchedule[]
+  careRoundRecords                 CareRoundRecord[]
   antenatalPricing                 AntenatalPricing?
   serviceUnitResponsables          ServiceUnitResponsable[]
   careOfferings                    CareOffering[]
@@ -5105,6 +5191,17 @@ enum AntenatalVisitStatus {
   PLANNED
   WAITING
   DONE
+}
+
+enum HospitalizationChargeKind {
+  INTERIM
+  FINAL
+}
+
+enum CareRoundStatus {
+  DONE
+  PROBLEM
+  MISSED
 }
 
 enum AntenatalBillingMode {

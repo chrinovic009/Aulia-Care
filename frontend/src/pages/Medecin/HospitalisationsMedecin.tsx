@@ -7,6 +7,7 @@ import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
 import { consultationLabel, formatDateTime, hasConsultations, patientSearchText, serviceLabel } from "./medecinShared";
 import { getBedSelectionState, type BedSelectionRoom } from "./hospitalizationBedSelection";
+import HospitalStayPanel from "./HospitalStayPanel";
 
 type AvailableNurse = {
   id: string;
@@ -179,7 +180,7 @@ export default function HospitalisationsMedecin() {
           {selectedPatient ? (
             <>
               <PatientHeader patient={selectedPatient} />
-              <div className="mt-5 grid gap-4 xl:grid-cols-2">
+              <div className="mt-5 grid gap-4 2xl:grid-cols-2">
                 <Panel title="Declarer l'hospitalisation">
                   <Select label="Consultation source" value={selectedConsultation?.id || ""} onChange={setSelectedConsultationId} options={(selectedPatient.consultations || []).map((consultation) => [consultation.id, consultationLabel(consultation)] as [string, string])} />
                   <Textarea label="Motif d'hospitalisation" value={form.admissionReason} onChange={(value) => setForm((current) => ({ ...current, admissionReason: value }))} />
@@ -204,6 +205,7 @@ export default function HospitalisationsMedecin() {
                       <p className="mt-1 text-xs text-slate-500">{formatDateTime(hospitalization.admittedAt)}</p>
                       <p className="mt-2 text-slate-600 dark:text-slate-300">{hospitalization.admissionReason || "Motif non renseigne."}</p>
                       <p className="mt-2 text-xs text-slate-500">Medecin: {hospitalization.physician?.displayName || "Non renseigne"} | Infirmier: {hospitalization.nurseInCharge?.displayName || "Non renseigne"}</p>
+                      {["ADMITTED", "TRANSFERRED"].includes(hospitalization.status) && <HospitalStayPanel stayId={hospitalization.id} onChanged={() => void load()} />}
                     </div>
                   ))}
                 </Panel>

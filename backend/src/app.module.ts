@@ -18,6 +18,7 @@ import { NavigationModule } from './navigation/navigation.module';
 import { ReportsModule } from './reports/reports.module';
 import { NursingModule } from './nursing/nursing.module';
 import { StaffingModule } from './staffing/staffing.module';
+import { CareRoundsModule } from './care-rounds/care-rounds.module';
 import { CareOfferingsModule } from './care-offerings/care-offerings.module';
 import { AntenatalModule } from './antenatal/antenatal.module';
 import { ClinicalSafetyModule } from './clinical-safety/clinical-safety.module';
@@ -68,6 +69,7 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     StaffingModule,
     AntenatalModule,
     CareOfferingsModule,
+    CareRoundsModule,
     ClinicalSafetyModule,
     ReferenceModule,
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment('core') }),

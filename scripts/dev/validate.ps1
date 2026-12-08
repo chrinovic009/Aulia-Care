@@ -111,7 +111,7 @@ function Stop-E2ECluster($cluster) {
 $failed = 0
 foreach ($step in ($Steps -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
   $command = switch ($step) {
-    'lint'        { 'npm run lint && powershell -NoProfile -ExecutionPolicy Bypass -File scripts\quality\check-powershell.ps1' }
+    'lint'        { '(npm run lint && powershell -NoProfile -ExecutionPolicy Bypass -File scripts\quality\check-powershell.ps1)' }
     'typecheck'   { 'npm run typecheck' }
     'unit'        { 'npm run test:unit' }
     'integration' { 'npm run test:integration' }

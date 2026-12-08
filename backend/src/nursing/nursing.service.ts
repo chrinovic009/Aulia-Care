@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { NursingServiceCode, Prisma, RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
 import { clinicDate, clinicWallClockToUtc } from '../core/clinic-time';
+import { CareRoundsService } from '../care-rounds/care-rounds.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ActValidationError,
@@ -90,7 +91,13 @@ const toActView = (row: ActRow, actorId: string) => ({
  */
 @Injectable()
 export class NursingService {
-  constructor(private readonly prisma: PrismaService, private readonly clinicContext: ClinicContextService) {}
+  private readonly logger = new Logger(NursingService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clinicContext: ClinicContextService,
+    @Optional() private readonly careRounds?: CareRoundsService,
+  ) {}
 
   catalogue() {
     return {
@@ -358,6 +365,11 @@ export class NursingService {
       },
       select: ACT_VIEW_SELECT,
     });
+    // The gesture attests its round, starts the emergency reassessment or ends a watch.
+    if (patientId) {
+      await this.careRounds?.onActRecorded({ clinicId: actor.clinicId, patientId, service, actCode: act.code, values: validation.values as Record<string, unknown>, actId: created.id, authorId: actor.id, performedAt })
+        .catch((error: unknown) => this.logger.warn(`Tournées non mises à jour : ${(error as Error).message}`));
+    }
     return toActView(created, actor.id);
   }
 
