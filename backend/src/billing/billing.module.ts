@@ -12,5 +12,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
   imports: [PrismaModule, NotificationsModule],
   controllers: [BillingController, PaymentsController, UnitExamReconciliationController],
   providers: [BillingService, PaymentsService, UnitExamReconciliationService],
+  exports: [PaymentsService],
 })
 export class BillingModule {}

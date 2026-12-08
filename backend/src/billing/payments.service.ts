@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, AuditAction, InvoiceType, PatientWorkflowStatus, PaymentMethod, RoleSlug } from '@prisma/client';
+import { Prisma, AuditAction, InvoiceType, PatientWorkflowStatus, RoleSlug } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
@@ -7,6 +7,9 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { PatientWorkflowService } from '../core/patient-workflow.service';
+import { rateOfDay } from '../cash/exchange-rate';
+import { toCdf } from '../cash/cash-rules';
+import { treasuryAccount } from '../accounting/syscohada';
 
 interface PatientPortalIdentity {
   id: string;
@@ -72,8 +75,16 @@ export class PaymentsService {
       }
     }
 
-    const amount = Number(createPaymentDto.amount);
+    // Paid in USD: converted at the rate of the day set by finance (never guessed).
+    const currency = createPaymentDto.currency === 'USD' ? 'USD' : 'CDF';
+    const rate = currency === 'USD' ? (await rateOfDay(this.prisma, invoiceClinicId))?.usdToCdf ?? null : null;
+    let amount = Number(createPaymentDto.amount);
+    if (currency === 'USD') {
+      try { amount = toCdf(Number(createPaymentDto.paidAmount), 'USD', rate); } catch (error) { throw new BadRequestException((error as Error).message); }
+    }
     const balanceDue = Number(invoice.balanceDue.toString());
+    // Dollars rounded up by the cashier: only the balance is applied, the rest is change given back.
+    if (currency === 'USD') amount = Math.min(amount, balanceDue);
     if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('Le montant payé doit être positif.');
     if (amount > balanceDue) throw new BadRequestException('Le montant payé ne peut pas dépasser le solde dû sans avoir validé.');
 
@@ -112,10 +123,16 @@ export class PaymentsService {
       if (amount > balanceDue) {
         throw new BadRequestException('Le montant payé ne peut pas dépasser le solde dû sans avoir validé.');
       }
+      // The cashier's open session receives the payment (opening float → counted closing).
+      const session = actorId ? await prisma.cashSession.findFirst({ where: { cashierId: actorId, status: 'OPEN' }, select: { id: true } }) : null;
       const payment = await prisma.payment.create({
         data: {
           invoiceId: invoice.id,
           amount,
+          currency,
+          paidAmount: currency === 'USD' ? Number(createPaymentDto.paidAmount) : amount,
+          exchangeRate: rate,
+          cashSessionId: session?.id ?? null,
           method: createPaymentDto.method,
           reference: createPaymentDto.reference,
           note: createPaymentDto.note,
@@ -136,7 +153,7 @@ export class PaymentsService {
           orderBy: { postedAt: 'desc' },
           select: { entryHash: true },
         });
-        const account = createPaymentDto.method === PaymentMethod.CASH ? '571-CAISSE' : '512-BANQUE-À-RAPPROCHER';
+        const account = treasuryAccount(createPaymentDto.method);
         const lines = [
           { account, label: `Encaissement facture ${invoice.id}`, debit: amount, credit: 0 },
           { account: '411-CLIENTS', label: `Règlement facture ${invoice.id}`, debit: 0, credit: amount },

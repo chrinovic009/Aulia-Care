@@ -1182,7 +1182,7 @@ export class PatientsService {
               certifiedAt: new Date(),
               occurredAt,
               causeOfDeath: dto.causeOfDeath.trim(),
-              clinicalSummary: dto.clinicalSummary?.trim() || null,
+              clinicalSummary: dto.clinicalSummary?.trim() || null, underlyingCause: dto.underlyingCause?.trim() || null, contributingConditions: dto.contributingConditions?.trim() || null, mannerOfDeath: dto.mannerOfDeath ?? null, placeOfDeath: dto.placeOfDeath?.trim() || null, autopsyRequested: Boolean(dto.autopsyRequested),
               status: 'CERTIFIED',
             },
           })
@@ -1194,7 +1194,7 @@ export class PatientsService {
               certifiedAt: new Date(),
               occurredAt,
               causeOfDeath: dto.causeOfDeath.trim(),
-              clinicalSummary: dto.clinicalSummary?.trim() || null,
+              clinicalSummary: dto.clinicalSummary?.trim() || null, underlyingCause: dto.underlyingCause?.trim() || null, contributingConditions: dto.contributingConditions?.trim() || null, mannerOfDeath: dto.mannerOfDeath ?? null, placeOfDeath: dto.placeOfDeath?.trim() || null, autopsyRequested: Boolean(dto.autopsyRequested),
               status: 'CERTIFIED',
             },
           });

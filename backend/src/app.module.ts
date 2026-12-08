@@ -43,6 +43,18 @@ import { AdministrationModule } from './administration/administration.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { WorkflowMetricsModule } from './workflow-metrics/workflow-metrics.module';
 import { PatientSummaryModule } from './patient-summary/patient-summary.module';
+import { CashModule } from './cash/cash.module';
+import { MorgueModule } from './morgue/morgue.module';
+import { RegistersModule } from './registers/registers.module';
+import { IndicatorsModule } from './indicators/indicators.module';
+import { AccountingModule } from './accounting/accounting.module';
+import { SnisModule } from './snis/snis.module';
+import { ClinicalDocumentsModule } from './clinical-documents/clinical-documents.module';
+import { ReceptionDeskModule } from './reception-desk/reception-desk.module';
+import { QualityModule } from './quality/quality.module';
+import { OperationsModule } from './operations/operations.module';
+import { InteropModule } from './interop/interop.module';
+import { InsuranceModule } from './insurance/insurance.module';
 import { WearablesModule } from './wearables/wearables.module';
 import { ClinicalIntelligenceModule } from './clinical-intelligence/clinical-intelligence.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
@@ -101,6 +113,18 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     SubscriptionsModule,
     WorkflowMetricsModule,
     PatientSummaryModule,
+    CashModule,
+    MorgueModule,
+    RegistersModule,
+    IndicatorsModule,
+    AccountingModule,
+    SnisModule,
+    ClinicalDocumentsModule,
+    ReceptionDeskModule,
+    QualityModule,
+    OperationsModule,
+    InteropModule,
+    InsuranceModule,
     MessagesModule,
     NotificationsModule,
     AuditModule,

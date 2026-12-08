@@ -271,6 +271,7 @@ const cashierNavItems: NavItem[] = [
     name: "Facturation",
     path: "/caissier/facturation",
   },
+  { icon: <DollarLineIcon />, name: "Ma caisse", path: "/caissier/caisse" },
    {
     icon: <ChatIcon />,
     name: "Messages caisse",
@@ -294,6 +295,9 @@ const financeNavItems: NavItem[] = [
   { icon: <TaskIcon />, name: "Budgets & investissements", path: "/finance/budgets" },
   { icon: <DocsIcon />, name: "Rapprochement des unités", path: "/finance/rapprochement-unites" },
   { icon: <UserCircleIcon />, name: "Ressources humaines & paie", path: "/finance/rh" },
+  { icon: <DollarLineIcon />, name: "Caisse, taux et créances", path: "/finance/caisse" },
+  { icon: <DocsIcon />, name: "Comptabilité SYSCOHADA", path: "/finance/comptabilite" },
+  { icon: <DocsIcon />, name: "Tiers payant", path: "/finance/tiers-payant" },
   { icon: <ChatIcon />, name: "Messages", path: "/finance/messages" },
   { icon: <LockIcon />, name: "Profil finance", path: "/finance/profile" },
 ];
@@ -477,6 +481,7 @@ const AppSidebar: React.FC = () => {
   if(hasRole(currentUser,"MEDICAL_DIRECTOR")) extras.push({icon:<DocsIcon/>,name:"Direction médicale",path:"/medical-director"});
   if(currentUser?.primaryRole && ["NURSE","PHYSICIAN","SURGEON","ANESTHESIOLOGIST","MIDWIFE","PARAMEDIC","DIALYSIS_STAFF"].includes(currentUser.primaryRole)) extras.unshift({icon:<TaskIcon/>,name:"Ma liste de travail",path:"/ma-liste"});
   if(currentUser?.primaryRole==="PHYSICIAN") extras.push({icon:<ChatIcon/>,name:"Avis spécialisés",path:"/doctor/referrals"});
+  if(currentUser?.primaryRole && ["NURSE","ADMIN","SUPER_ADMIN","RECEPTIONIST"].includes(currentUser.primaryRole)) extras.push({icon:<BoxCubeIcon/>,name:"Morgue",path:"/morgue"}); if(currentUser?.primaryRole && ["PHARMACIST","ANESTHESIOLOGIST","NURSE","MIDWIFE","PHYSICIAN","SURGEON","DIALYSIS_STAFF","LAB_MANAGER","MEDICAL_DIRECTOR"].includes(currentUser.primaryRole)) extras.push({icon:<DocsIcon/>,name:"Stupéfiants & transfusions",path:"/registres"}); if(currentUser?.primaryRole && ["ADMIN","SUPER_ADMIN","MEDICAL_DIRECTOR","FINANCE","NURSE","MIDWIFE","PHYSICIAN","SURGEON","RECEPTIONIST"].includes(currentUser.primaryRole)) extras.push({icon:<GridIcon/>,name:["ADMIN","SUPER_ADMIN","MEDICAL_DIRECTOR","FINANCE"].includes(currentUser.primaryRole)?"Pilotage & indicateurs":"Tableau des lits",path:"/pilotage"}); if(currentUser?.primaryRole && ["ADMIN","SUPER_ADMIN","MEDICAL_DIRECTOR"].includes(currentUser.primaryRole)) extras.push({icon:<DocsIcon/>,name:"Rapport SNIS / DHIS2",path:"/direction/snis"}); const roleNow=currentUser?.primaryRole??""; if(["PHYSICIAN","SURGEON","ANESTHESIOLOGIST","MIDWIFE","NURSE","MEDICAL_DIRECTOR","RECEPTIONIST"].includes(roleNow)) extras.push({icon:<DocsIcon/>,name:"Documents médicaux",path:"/documents-medicaux"}); if(["RECEPTIONIST","CASHIER","LAB_TECHNICIAN","RADIOLOGY_TECHNICIAN","PHARMACIST","NURSE"].includes(roleNow)) extras.push({icon:<TaskIcon/>,name:"Tickets et appel",path:"/accueil-guichet"}); if(["NURSE","MIDWIFE","PHYSICIAN","SURGEON","ANESTHESIOLOGIST","DIALYSIS_STAFF","LAB_TECHNICIAN","LAB_MANAGER","RADIOLOGY_TECHNICIAN","RADIOLOGIST","PHARMACIST","MEDICAL_DIRECTOR","ADMIN","SUPER_ADMIN"].includes(roleNow)) extras.push({icon:<TaskIcon/>,name:"Qualité et sécurité",path:"/qualite"}); if(!["PATIENT","DEV","FINANCE"].includes(roleNow)) extras.push({icon:<BoxCubeIcon/>,name:"Logistique et maintenance",path:"/logistique"}); if(["LAB_MANAGER","LAB_TECHNICIAN","ANESTHESIOLOGIST","SURGEON"].includes(roleNow)) extras.push({icon:<BoxCubeIcon/>,name:"Banque de sang",path:"/banque-de-sang"}); if(["PARAMEDIC","ADMIN","MEDICAL_DIRECTOR"].includes(roleNow)) extras.push({icon:<BoxCubeIcon/>,name:"Suivi des ambulances",path:"/ambulance/suivi"}); if(roleNow==="PHARMACIST") extras.push({icon:<BoxCubeIcon/>,name:"Inventaire",path:"/pharmacie/inventaire"}); if(["RADIOLOGY_TECHNICIAN","RADIOLOGIST","LAB_TECHNICIAN","LAB_MANAGER"].includes(roleNow)) extras.push({icon:<BoxCubeIcon/>,name:"Interopérabilité",path:"/interoperabilite"});
   if(currentUser?.primaryRole && !["PATIENT","DEV"].includes(currentUser.primaryRole)) extras.push({icon:<CalenderIcon/>,name:"Mon espace RH",path:"/mon-espace-rh"});
   if(currentUser?.primaryRole && PRESTATION_ROLES.includes(currentUser.primaryRole)) extras.push({icon:<BoxCubeIcon/>,name:"Prestations & tarifs",path:"/prestations"});
   if(currentUser?.primaryRole==="ADMIN" || currentUser?.primaryRole==="SUPER_ADMIN") extras.push({icon:<UserCircleIcon/>,name:"Médecin directeur",path:currentUser.primaryRole==="ADMIN"?"/administration/medical-director":"/admin/medical-director"});

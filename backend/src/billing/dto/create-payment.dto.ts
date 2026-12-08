@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { PaymentMethod } from '@prisma/client';
 
 export class CreatePaymentDto {
@@ -19,4 +19,13 @@ export class CreatePaymentDto {
   @IsString()
   @IsOptional()
   note?: string;
+
+  /** Currency handed over (default CDF). In USD, `paidAmount` is converted at the rate of the day. */
+  @IsOptional()
+  @IsIn(['CDF', 'USD'])
+  currency?: 'CDF' | 'USD';
+
+  @IsOptional()
+  @IsNumber()
+  paidAmount?: number;
 }

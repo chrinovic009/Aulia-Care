@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
 import { PatientWorkflowConflictError, PatientWorkflowService } from '../core/patient-workflow.service';
 import { CapitalInvestmentStatus, FinanceBudgetStatus } from '@prisma/client';
+import { isValidAccount } from '../accounting/syscohada';
 import {
   CreateBudgetAllocationDto,
   CreateAccountingJournalEntryDto,
@@ -423,6 +424,7 @@ export class BillingService {
     if (lines.some((line) => !line.account || !line.label || (line.debit <= 0 && line.credit <= 0) || (line.debit > 0 && line.credit > 0))) {
       throw new BadRequestException('Chaque ligne doit contenir un compte, un libellé et un seul sens : débit ou crédit.');
     }
+    const unknown = lines.find((line) => !isValidAccount(line.account)); if (unknown) throw new BadRequestException(`Compte « ${unknown.account} » absent du plan SYSCOHADA : commencez par son numéro (ex. 571-CAISSE).`);
     const debit = lines.reduce((sum, line) => sum + line.debit, 0);
     const credit = lines.reduce((sum, line) => sum + line.credit, 0);
     if (Math.round(debit * 100) !== Math.round(credit * 100)) throw new BadRequestException('L’écriture n’est pas équilibrée : le total débit doit être égal au total crédit.');

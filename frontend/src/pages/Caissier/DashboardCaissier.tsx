@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import DashboardWelcome from "../../components/common/DashboardWelcome";
+import { Link } from "react-router-dom";
+import { cashApi, money } from "../../api/cash";
 import {
   applyInvoiceDiscount,
   authorizePatientDischarge,
@@ -36,6 +38,9 @@ const DashboardCaissier: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState<string | null>(null);
+  const [paying, setPaying] = useState<{ patient: CashierPatient; invoice: CashierPatient['invoices'][number] } | null>(null);
+  const [cash, setCash] = useState<{ open: boolean; rate: number | null } | null>(null);
+  useEffect(() => { cashApi.mySession().then((mine) => setCash({ open: Boolean(mine.session), rate: mine.rate?.usdToCdf ?? null })).catch(() => setCash(null)); }, [paying]);
   const [filter, setFilter] = useState<"EN_ATTENTE_DE_PAIEMENT" | "EN_ATTENTE_VALIDATION_CAISSE" | "ALL">("ALL");
   const [authorizationPatient, setAuthorizationPatient] = useState<CashierPatient | null>(null);
   const [billingSummary, setBillingSummary] = useState<PatientBillingSummary | null>(null);
@@ -100,15 +105,21 @@ const DashboardCaissier: React.FC = () => {
     };
   }, [payments, invoices, patients]);
 
-  const handleProcessPayment = async (patient: CashierPatient, invoice: CashierPatient['invoices'][number]) => {
+  const handleProcessPayment = (patient: CashierPatient, invoice: CashierPatient['invoices'][number]) => setPaying({ patient, invoice });
+  const confirmPayment = async (choice: PaymentChoice) => {
+    if (!paying) return;
+    const { patient, invoice } = paying;
     try {
       setProcessing(invoice.id);
       await createPayment({
         invoiceId: invoice.id,
-        amount: Number(invoice.balanceDue),
-        method: "CASH",
+        amount: choice.currency === "CDF" ? choice.amount : Number(invoice.balanceDue),
+        method: choice.method,
+        currency: choice.currency,
+        paidAmount: choice.currency === "USD" ? choice.amount : undefined,
         reference: `AU-${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}-${Date.now()}`,
       });
+      setPaying(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors du traitement du paiement");
@@ -182,6 +193,8 @@ const DashboardCaissier: React.FC = () => {
     <div className="p-4 sm:p-6">
       <div className="mb-5">{welcome}</div>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+      {cash && !cash.open && <div className="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Votre caisse n’est pas ouverte : ouvrez-la dans <Link to="/caissier/caisse" className="font-semibold underline">Ma caisse</Link> avant d’encaisser des espèces.</div>}
+      {paying && <PaymentDialog balance={Number(paying.invoice.balanceDue)} rate={cash?.rate ?? null} cashOpen={Boolean(cash?.open)} busy={processing === paying.invoice.id} onCancel={() => setPaying(null)} onConfirm={(choice) => void confirmPayment(choice)} />}
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
         <Metric label="Total encaisse" value={`${fmt(totals.totalCollected)} CDF`} />
@@ -368,6 +381,33 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
     <button onClick={onClick} className={`rounded px-4 py-2 text-sm ${active ? "bg-slate-900 text-white" : "border bg-white"}`}>
       {children}
     </button>
+  );
+}
+
+type PaymentChoice = { method: string; currency: "CDF" | "USD"; amount: number };
+
+/** Payment at the desk: method, currency (USD converted at the rate of the day by the server), partial amount allowed. */
+function PaymentDialog({ balance, rate, cashOpen, busy, onCancel, onConfirm }: { balance: number; rate: number | null; cashOpen: boolean; busy: boolean; onCancel: () => void; onConfirm: (choice: PaymentChoice) => void }) {
+  const [method, setMethod] = useState("CASH");
+  const [currency, setCurrency] = useState<"CDF" | "USD">("CDF");
+  const [amount, setAmount] = useState(String(balance));
+  const value = Number(amount.replace(",", "."));
+  const inCdf = currency === "USD" ? (rate ? value * rate : NaN) : value;
+  const problem = !Number.isFinite(value) || value <= 0 ? "Montant invalide." : currency === "USD" && !rate ? "Taux du jour non fixé par la finance." : inCdf > balance + 0.01 ? "Le montant dépasse le solde dû." : method === "CASH" && !cashOpen ? "Ouvrez votre caisse pour encaisser des espèces." : null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
+        <h3 className="text-lg font-semibold">Encaisser · solde {money(balance)}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={method} onChange={(e) => setMethod(e.target.value)}><option value="CASH">Espèces</option><option value="MOBILE_MONEY">Mobile money</option><option value="M_PESA">M-Pesa</option><option value="AIRTEL_MONEY">Airtel Money</option><option value="BANK_TRANSFER">Virement</option></select>
+          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={currency} onChange={(e) => { const next = e.target.value as "CDF" | "USD"; setCurrency(next); setAmount(next === "USD" && rate ? String(Math.ceil((balance / rate) * 100) / 100) : String(balance)); }}><option value="CDF">Francs (FC)</option><option value="USD">Dollars ($)</option></select>
+        </div>
+        <input className="w-full rounded border px-3 py-2 text-sm dark:bg-slate-950" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        {currency === "USD" && rate && <p className="text-xs text-slate-500">Taux du jour : 1 $ = {money(rate)} · soit {money(Math.min(inCdf, balance))} imputés</p>}
+        {problem && <p className="text-xs text-rose-700">{problem}</p>}
+        <div className="flex justify-end gap-2"><button className="rounded border px-3 py-2 text-sm" onClick={onCancel}>Annuler</button><button className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={Boolean(problem) || busy} onClick={() => onConfirm({ method, currency, amount: currency === "USD" ? value : Math.min(value, balance) })}>Encaisser</button></div>
+      </div>
+    </div>
   );
 }
 

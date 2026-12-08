@@ -216,6 +216,7 @@ model User {
   hrPolicyDeductionApprovals HrPolicy[] @relation("HrPolicyDeductionsApprover")
   @@index([primaryRole])
   @@index([clinicId])
+  cashSessions                     CashSession[] @relation("CashSessionCashier")
 }
 
 model UserRole {
@@ -499,6 +500,14 @@ model Patient {
   @@index([lastName, firstName])
   @@index([dateOfBirth])
   @@index([clinicId])
+  deposits                 PatientDeposit[]
+  morgueStays              MorgueStay[]
+  controlledDrugMovements  ControlledDrugMovement[]
+  transfusions             Transfusion[]
+  medicalDocuments         MedicalDocument[]
+  queueTickets             QueueTicket[]
+  companions               PatientCompanion[]
+  qualityRecords           QualityRecord[]
 }
 
 model PatientContact {
@@ -951,6 +960,12 @@ model PatientDeathRecord {
   causeOfDeath      String?
   clinicalSummary   String?
   certificateNumber String?   @unique
+  /// WHO certificate: underlying cause, contributing conditions, manner and place of death.
+  underlyingCause        String?
+  contributingConditions String?
+  mannerOfDeath          String?
+  placeOfDeath           String?
+  autopsyRequested       Boolean @default(false)
   status            String    @default("REPORTED")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -2229,6 +2244,12 @@ model Payment {
   sourceNode String?
   version    Int           @default(1)
   clinicId   String
+  /// Currency actually handed over; `amount` is always the CDF value applied to the invoice.
+  currency      String       @default("CDF")
+  paidAmount    Decimal?     @db.Decimal(14, 2)
+  exchangeRate  Decimal?     @db.Decimal(14, 4)
+  cashSessionId String?
+  cashSession   CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
   clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   paidBy     User?         @relation("PaymentPayer", fields: [paidById], references: [id])
@@ -2358,6 +2379,26 @@ model Clinic {
   drugInteractionRules     DrugInteractionRule[]
   prescriptionSafetyOverrides PrescriptionSafetyOverride[]
   workflowMeasures             WorkflowMeasure[]
+  exchangeRates                ExchangeRate[]
+  cashSessions                 CashSession[]
+  patientDeposits              PatientDeposit[]
+  morgueStays                  MorgueStay[]
+  morguePolicy                 MorguePolicy?
+  controlledDrugs              ControlledDrug[]
+  controlledDrugMovements      ControlledDrugMovement[]
+  transfusions                 Transfusion[]
+  snisSetting                  SnisSetting?
+  medicalDocuments             MedicalDocument[]
+  queueTickets                 QueueTicket[]
+  patientCompanions            PatientCompanion[]
+  qualityRecords               QualityRecord[]
+  equipment                    Equipment[]
+  maintenanceTickets           MaintenanceTicket[]
+  bloodBags                    BloodBag[]
+  ambulancePositions           AmbulancePosition[]
+  ambulanceTariff              AmbulanceTariff?
+  inventoryCounts              InventoryCount[]
+  inventoryCountLines          InventoryCountLine[]
 }
 
 model PlatformLayerConfiguration {
@@ -3388,6 +3429,7 @@ model StockLot {
   @@index([medicationId])
   @@index([batchNumber])
   @@index([clinicId])
+  inventoryLines   InventoryCountLine[]
 }
 
 model StockTransaction {
@@ -4209,6 +4251,8 @@ enum PaymentMethod {
   M_PESA
   BANK_TRANSFER
   INSURANCE
+  /// Settled from a deposit (caution) already held.
+  DEPOSIT
 }
 
 enum NotificationType {
@@ -4438,6 +4482,9 @@ enum AccountingSourceType {
   REFUND
   MANUAL_ADJUSTMENT
   OPENING_BALANCE
+  INVOICE
+  DEPOSIT
+  SUPPLIER_INVOICE
 }
 
 enum AccountingEntryStatus {
@@ -5393,4 +5440,417 @@ model WorkflowMeasure {
   clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
 
   @@index([clinicId, workflow, startedAt])
+}
+
+/// USD → CDF rate of the day, set by finance or the administration.
+model ExchangeRate {
+  id        String   @id @default(uuid())
+  clinicId  String
+  day       DateTime @db.Date
+  usdToCdf  Decimal  @db.Decimal(14, 4)
+  setById   String
+  createdAt DateTime @default(now())
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, day])
+}
+
+/// A cashier's shift at the desk: opening float, counted closing, variance and hand-over to finance.
+model CashSession {
+  id          String    @id @default(uuid())
+  clinicId    String
+  cashierId   String
+  status      String    @default("OPEN")
+  openedAt    DateTime  @default(now())
+  openingCdf  Decimal   @default(0) @db.Decimal(14, 2)
+  openingUsd  Decimal   @default(0) @db.Decimal(14, 2)
+  closedAt    DateTime?
+  expectedCdf Decimal?  @db.Decimal(14, 2)
+  expectedUsd Decimal?  @db.Decimal(14, 2)
+  countedCdf  Decimal?  @db.Decimal(14, 2)
+  countedUsd  Decimal?  @db.Decimal(14, 2)
+  varianceCdf Decimal?  @db.Decimal(14, 2)
+  varianceUsd Decimal?  @db.Decimal(14, 2)
+  closingNote String?
+  handedToId  String?
+  handedAt    DateTime?
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  cashier     User      @relation("CashSessionCashier", fields: [cashierId], references: [id], onDelete: Restrict)
+  payments    Payment[]
+
+  @@index([clinicId, status])
+  @@index([cashierId, status])
+}
+
+/// Deposit (caution) taken at admission, used against the invoices of the stay, the rest refunded.
+model PatientDeposit {
+  id                String        @id @default(uuid())
+  clinicId          String
+  patientId         String
+  hospitalizationId String?
+  amountCdf         Decimal       @db.Decimal(14, 2)
+  currency          String        @default("CDF")
+  paidAmount        Decimal       @db.Decimal(14, 2)
+  exchangeRate      Decimal?      @db.Decimal(14, 4)
+  method            PaymentMethod
+  status            String        @default("HELD")
+  usedCdf           Decimal       @default(0) @db.Decimal(14, 2)
+  receivedById      String
+  cashSessionId     String?
+  receivedAt        DateTime      @default(now())
+  refundedCdf       Decimal?      @db.Decimal(14, 2)
+  refundedAt        DateTime?
+  refundedById      String?
+  refundSessionId   String?
+  note              String?
+  clinic            Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient           Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, status])
+  @@index([patientId])
+}
+
+/// The body at the morgue: reception, conservation, effects, release to the family.
+model MorgueStay {
+  id                 String    @id @default(uuid())
+  clinicId           String
+  patientId          String
+  deathRecordId      String?
+  status             String    @default("IN_MORGUE")
+  receivedAt         DateTime  @default(now())
+  receivedById       String
+  compartment        String?
+  conservation       String?
+  belongings         String?
+  notes              String?
+  releasedAt         DateTime?
+  releasedById       String?
+  releasedToName     String?
+  releasedToRelation String?
+  releasedToDocument String?
+  funeralHome        String?
+  releaseNotes       String?
+  invoiceId          String?
+  clinic             Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient            Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, status])
+}
+
+/// Morgue fees of the establishment: daily rate after the free days.
+model MorguePolicy {
+  clinicId    String   @id
+  dailyRate   Decimal  @default(0) @db.Decimal(12, 2)
+  freeDays    Int      @default(0)
+  updatedById String?
+  updatedAt   DateTime @default(now()) @updatedAt
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+}
+
+/// Controlled drug (stupéfiant) kept in the register; the balance moves only through movements.
+model ControlledDrug {
+  id         String                   @id @default(uuid())
+  clinicId   String
+  name       String
+  form       String?
+  unit       String                   @default("unité")
+  balance    Decimal                  @default(0) @db.Decimal(12, 2)
+  alertBelow Decimal?                 @db.Decimal(12, 2)
+  active     Boolean                  @default(true)
+  createdAt  DateTime                 @default(now())
+  clinic     Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  movements  ControlledDrugMovement[]
+
+  @@unique([clinicId, name, form])
+}
+
+/// One line of the controlled-drug register: never edited, always signed (and witnessed when required).
+model ControlledDrugMovement {
+  id            String         @id @default(uuid())
+  clinicId      String
+  drugId        String
+  movement      String
+  quantity      Decimal        @db.Decimal(12, 2)
+  balanceBefore Decimal        @db.Decimal(12, 2)
+  balanceAfter  Decimal        @db.Decimal(12, 2)
+  patientId     String?
+  prescriber    String?
+  service       String?
+  lot           String?
+  expiry        DateTime?      @db.Date
+  supplier      String?
+  reason        String?
+  performedById String
+  witnessId     String?
+  witnessedAt   DateTime?
+  occurredAt    DateTime       @default(now())
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  drug          ControlledDrug @relation(fields: [drugId], references: [id], onDelete: Restrict)
+  patient       Patient?       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([drugId, occurredAt])
+}
+
+/// Traceability of a transfusion: bag, groups, bedside checks by two people, reaction.
+model Transfusion {
+  id              String    @id @default(uuid())
+  clinicId        String
+  patientId       String
+  product         String
+  bagNumber       String
+  bagGroup        String
+  patientGroup    String
+  bagExpiry       DateTime? @db.Date
+  crossmatchDone  Boolean   @default(false)
+  bedsideChecks   String
+  prescriber      String?
+  status          String    @default("IN_PROGRESS")
+  startedAt       DateTime  @default(now())
+  startedById     String
+  checkedById     String
+  checkConfirmedAt DateTime?
+  endedAt         DateTime?
+  endedById       String?
+  volumeMl        Int?
+  reaction        String?
+  reactionDetails String?
+  clinic          Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient         Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, bagNumber])
+  @@index([clinicId, startedAt])
+  @@index([patientId])
+}
+
+/// SNIS / DHIS2 export settings: the establishment's organisation unit and the mapping of Aulia codes to DHIS2 data elements.
+model SnisSetting {
+  id          String   @id @default(uuid())
+  clinicId    String   @unique
+  orgUnit     String?
+  mapping     Json     @default("{}")
+  updatedById String?
+  updatedAt   DateTime @default(now()) @updatedAt
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+}
+
+/// A signed medical document. Its content never changes after signature (database trigger); a correction is a cancellation and a new document.
+model MedicalDocument {
+  id                String    @id @default(uuid())
+  clinicId          String
+  patientId         String
+  kind              String
+  number            String
+  status            String    @default("SIGNED")
+  content           Json
+  contentHash       String
+  hospitalizationId String?
+  authorId          String
+  authorRole        String
+  signedAt          DateTime  @default(now())
+  cancelledAt       DateTime?
+  cancelledById     String?
+  cancelReason      String?
+  clinic            Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, number])
+  @@index([patientId, signedAt])
+  @@index([clinicId, kind, signedAt])
+}
+
+/// A call ticket of the waiting room (per day, per service), shown on the display screen when called.
+model QueueTicket {
+  id         String    @id @default(uuid())
+  clinicId   String
+  day        DateTime  @db.Date
+  service    String
+  number     Int
+  label      String
+  patientId  String?
+  priority   Boolean   @default(false)
+  status     String    @default("WAITING")
+  counter    String?
+  issuedById String
+  issuedAt   DateTime  @default(now())
+  calledById String?
+  calledAt   DateTime?
+  closedAt   DateTime?
+  clinic     Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient    Patient?  @relation(fields: [patientId], references: [id], onDelete: SetNull)
+
+  @@unique([clinicId, day, service, number])
+  @@index([clinicId, day, status])
+}
+
+/// A companion (accompagnant) admitted with a hospitalised patient, with a visitor badge.
+model PatientCompanion {
+  id                String    @id @default(uuid())
+  clinicId          String
+  patientId         String
+  hospitalizationId String?
+  fullName          String
+  relation          String
+  phone             String?
+  idDocument        String?
+  badgeNumber       String
+  overnight         Boolean   @default(false)
+  startAt           DateTime  @default(now())
+  endAt             DateTime?
+  recordedById      String
+  clinic            Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, badgeNumber])
+  @@index([patientId, endAt])
+}
+
+/// A scored clinical or safety record; the score, level and alert are computed by the server, never by the client.
+model QualityRecord {
+  id               String    @id @default(uuid())
+  clinicId         String
+  kind             String
+  patientId        String?
+  refId            String?
+  data             Json
+  score            Float?
+  level            String?
+  alert            Boolean   @default(false)
+  message          String?
+  note             String?
+  recordedById     String
+  recordedAt       DateTime  @default(now())
+  acknowledgedById String?
+  acknowledgedAt   DateTime?
+  clinic           Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient          Patient?  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, kind, recordedAt])
+  @@index([patientId, kind])
+  @@index([clinicId, alert])
+}
+
+/// Equipment of the establishment (biomedical, vehicles, IT, furniture) with its preventive maintenance cycle.
+model Equipment {
+  id                      String              @id @default(uuid())
+  clinicId                String
+  name                    String
+  category                String
+  serialNumber            String?
+  location                String?
+  status                  String              @default("IN_SERVICE")
+  maintenanceIntervalDays Int?
+  lastMaintenanceAt       DateTime?
+  nextMaintenanceAt       DateTime?
+  supplier                String?
+  acquiredAt              DateTime?           @db.Date
+  createdAt               DateTime            @default(now())
+  clinic                  Clinic              @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  tickets                 MaintenanceTicket[]
+
+  @@index([clinicId, status])
+}
+
+/// A preventive or corrective maintenance intervention on an equipment.
+model MaintenanceTicket {
+  id           String    @id @default(uuid())
+  clinicId     String
+  equipmentId  String
+  kind         String
+  description  String
+  status       String    @default("OPEN")
+  priority     String    @default("NORMAL")
+  reportedById String
+  reportedAt   DateTime  @default(now())
+  assignedTo   String?
+  resolution   String?
+  cost         Decimal?  @db.Decimal(12, 2)
+  closedById   String?
+  closedAt     DateTime?
+  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  equipment    Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, status])
+}
+
+/// A blood bag held by the establishment's blood bank.
+model BloodBag {
+  id                   String    @id @default(uuid())
+  clinicId             String
+  bagNumber            String
+  product              String
+  bloodGroup           String
+  volumeMl             Int?
+  source               String?
+  collectedAt          DateTime? @db.Date
+  expiresAt            DateTime
+  status               String    @default("AVAILABLE")
+  reservedForPatientId String?
+  receivedById         String
+  receivedAt           DateTime  @default(now())
+  issuedAt             DateTime?
+  discardReason        String?
+  clinic               Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, bagNumber])
+  @@index([clinicId, status])
+}
+
+/// A GPS position of an ambulance mission (care episode of the ambulance unit).
+model AmbulancePosition {
+  id           String   @id @default(uuid())
+  clinicId     String
+  episodeId    String
+  lat          Float
+  lng          Float
+  accuracyM    Float?
+  recordedById String
+  recordedAt   DateTime @default(now())
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([episodeId, recordedAt])
+}
+
+/// Transport fare of the establishment's ambulances.
+model AmbulanceTariff {
+  id                String   @id @default(uuid())
+  clinicId          String   @unique
+  baseFee           Decimal  @default(0) @db.Decimal(12, 2)
+  perKm             Decimal  @default(0) @db.Decimal(12, 2)
+  includedKm        Float    @default(0)
+  nightSurchargePct Float    @default(0)
+  updatedById       String?
+  updatedAt         DateTime @default(now()) @updatedAt
+  clinic            Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+}
+
+/// A periodic pharmacy inventory: lots counted, then validated by a second person who applies the variances.
+model InventoryCount {
+  id            String               @id @default(uuid())
+  clinicId      String
+  status        String               @default("OPEN")
+  note          String?
+  startedById   String
+  startedAt     DateTime             @default(now())
+  validatedById String?
+  validatedAt   DateTime?
+  clinic        Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  lines         InventoryCountLine[]
+
+  @@index([clinicId, status])
+}
+
+model InventoryCountLine {
+  id          String         @id @default(uuid())
+  clinicId    String
+  countId     String
+  lotId       String
+  expected    Int
+  counted     Int?
+  countedById String?
+  countedAt   DateTime?
+  clinic      Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  count       InventoryCount @relation(fields: [countId], references: [id], onDelete: Restrict)
+  lot         StockLot       @relation(fields: [lotId], references: [id], onDelete: Restrict)
+
+  @@unique([countId, lotId])
 }
