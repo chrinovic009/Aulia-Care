@@ -9,7 +9,8 @@ import Button from "../ui/button/Button";
 import ForgotPasswordDialog from "./ForgotPasswordDialog";
 
 export default function SignInForm() {
-  const { currentUser, login, logout, isLoading, error: contextError, restrictedAccount, clearRestrictedAccount } = useAuth();
+  const { currentUser, login, logout, isLoading, error: contextError, otpRequired, restrictedAccount, clearRestrictedAccount } = useAuth();
+  const [otp, setOtp] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const requestedPath = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
@@ -41,12 +42,11 @@ export default function SignInForm() {
     }
 
     try {
-      const user = await login(identifier, password);
+      const user = await login(identifier, password, otp || undefined);
 
+      // The reason (wrong credentials, code required or wrong) is shown from the session context.
       if (!user) {
-        setError(
-          "Matricule ou mot de passe invalide. Vérifiez vos informations et réessayez."
-        );
+        setOtp("");
         return;
       }
 
@@ -129,6 +129,14 @@ export default function SignInForm() {
                     </span>
                   </div>
                 </div>
+                {otpRequired ? (
+                  <div>
+                    <Label>
+                      Code de vérification <span className="text-error-500">*</span>
+                    </Label>
+                    <Input type="text" value={otp} onChange={(event) => setOtp(event.target.value.replace(/[^\d]/g, "").slice(0, 6))} placeholder="6 chiffres de votre application d’authentification" disabled={isLoading} />
+                  </div>
+                ) : null}
                 {displayError ? (
                   <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                     {displayError}

@@ -164,7 +164,7 @@ export default function EspaceAnesthesie() {
       break;
     case "sspi":
       content = <CaseList title="Salle de surveillance post-interventionnelle" episodes={sspi} empty="Aucun patient en salle de réveil." render={(episode) => <SspiRow key={episode.id} episode={episode} onWatch={() => open(episode, "Surveillance SSPI", SSPI_FIELDS, "SSPI_WATCH")}
-        onDischarge={(score) => open(episode, "Sortie de SSPI", [{ key: "criteria", label: "Critères vérifiés", type: "checklist", required: true, items: ["Score d’Aldrete ≥ 9", "Douleur ≤ 3 ou traitée", "Pas de nausées", "Constantes stables", "Pas de saignement anormal"] }, { key: "destination", label: "Vers", options: ["Service d’hospitalisation", "Soins intensifs", "Ambulatoire (domicile)"], required: true }, { key: "notes", label: "Consignes", long: true }],
+        onDischarge={(score) => open(episode, "Sortie de SSPI", [{ key: "criteria", label: "Critères vérifiés", type: "checklist", required: true, items: ["Score d’Aldrete ≥ 9", "Douleur ≤ 3 ou traitée", "Pas de nausées", "Constantes stables", "Pas de saignement anormal"] }, { key: "destination", label: "Vers", options: ["Service d’hospitalisation", "Soins intensifs", "Ambulatoire (domicile)"], required: true }, { key: "notes", label: "Consignes", long: true }, ...(score < 9 ? [{ key: "overrideReason", label: `Aldrete ${score} < 9 : motif de la sortie (réanimation, décision médicale)`, long: true, required: true }] : [])],
           "SSPI_DISCHARGE", { extra: { aldrete: score }, then: async () => step(episode, "POSTOP", "Suites opératoires") })} onStep={step} />} />;
       break;
     case "pain":
@@ -304,7 +304,7 @@ function SspiRow({ episode, onWatch, onDischarge, onStep }: { episode: UnitEpiso
     actions={<>
       {stageOf(episode) === "OUT_OF_ROOM" && <Button small tone="secondary" onClick={() => void onStep(episode, "RECOVERY", "Salle de réveil")}>Arrivée SSPI</Button>}
       <Button small tone="secondary" onClick={onWatch}>Surveillance</Button>
-      {stageOf(episode) === "RECOVERY" && <Button small disabled={!ready} onClick={() => onDischarge(score ?? 0)}>Sortie de SSPI</Button>}
+      {stageOf(episode) === "RECOVERY" && <Button small disabled={!ready} onClick={() => onDischarge(score ?? 0)}>Sortie de SSPI</Button>}{stageOf(episode) === "RECOVERY" && !ready && <Button small tone="secondary" onClick={() => onDischarge(score ?? 0)}>Sortie motivée (réanimation…)</Button>}
     </>} />;
 }
 

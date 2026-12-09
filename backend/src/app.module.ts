@@ -55,6 +55,9 @@ import { QualityModule } from './quality/quality.module';
 import { OperationsModule } from './operations/operations.module';
 import { InteropModule } from './interop/interop.module';
 import { InsuranceModule } from './insurance/insurance.module';
+import { PatientSafetyModule } from './patient-safety/patient-safety.module';
+import { MicrobiologyModule } from './microbiology/microbiology.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { WearablesModule } from './wearables/wearables.module';
 import { ClinicalIntelligenceModule } from './clinical-intelligence/clinical-intelligence.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
@@ -125,6 +128,9 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     OperationsModule,
     InteropModule,
     InsuranceModule,
+    PatientSafetyModule,
+    MicrobiologyModule,
+    MessagingModule,
     MessagesModule,
     NotificationsModule,
     AuditModule,

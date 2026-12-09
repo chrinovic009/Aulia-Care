@@ -75,6 +75,12 @@ model User {
   pinUpdatedAt                     DateTime?
   pinFailedAttempts                Int                              @default(0)
   pinLockedUntil                   DateTime?
+  /// Two-factor authentication (TOTP): secret sealed like the access codes; pending until the first code is confirmed.
+  totpSecretCipher                 String?
+  totpPendingCipher                String?
+  totpEnabledAt                    DateTime?
+  /// Last accepted 30-second step: the same code is never accepted twice.
+  totpLastStep                     Int?
   /// Set when an administrator opens or resets the account: the temporary password only opens the change screen.
   mustChangePassword               Boolean                          @default(false)
   passwordChangedAt                DateTime?
@@ -508,6 +514,13 @@ model Patient {
   queueTickets             QueueTicket[]
   companions               PatientCompanion[]
   qualityRecords           QualityRecord[]
+  adverseEvents            AdverseEvent[]
+  complaints               PatientComplaint[]
+  satisfactionSurveys      SatisfactionSurvey[]
+  microCultures            MicroCulture[]
+  /// The patient (or guardian) asked not to receive SMS/WhatsApp messages.
+  messagingOptOut          Boolean                    @default(false)
+  outboundMessages         OutboundMessage[]
 }
 
 model PatientContact {
@@ -1505,6 +1518,7 @@ model LabRequestItem {
   @@index([labRequestId])
   @@index([labTestId])
   @@index([status])
+  microCulture      MicroCulture?
 }
 
 model LabSampleType {
@@ -2399,6 +2413,14 @@ model Clinic {
   ambulanceTariff              AmbulanceTariff?
   inventoryCounts              InventoryCount[]
   inventoryCountLines          InventoryCountLine[]
+  adverseEvents                AdverseEvent[]
+  correctiveActions            CorrectiveAction[]
+  patientComplaints            PatientComplaint[]
+  satisfactionSurveys          SatisfactionSurvey[]
+  microCultures                MicroCulture[]
+  microIsolates                MicroIsolate[]
+  messagingSetting             MessagingSetting?
+  outboundMessages             OutboundMessage[]
 }
 
 model PlatformLayerConfiguration {
@@ -5853,4 +5875,188 @@ model InventoryCountLine {
   lot         StockLot       @relation(fields: [lotId], references: [id], onDelete: Restrict)
 
   @@unique([countId, lotId])
+}
+
+/// An adverse event (événement indésirable) declared by any staff member, possibly anonymously.
+model AdverseEvent {
+  id                String             @id @default(uuid())
+  clinicId          String
+  number            String
+  type              String
+  severity          Int
+  occurredAt        DateTime
+  location          String?
+  patientId         String?
+  description       String
+  immediateActions  String?
+  anonymous         Boolean            @default(false)
+  reportedById      String?
+  reportedAt        DateTime           @default(now())
+  status            String             @default("DECLARE")
+  directionNoticeBy DateTime?
+  analysisBy        DateTime
+  rootCauses        String?
+  analysisMethod    String?
+  analyzedById      String?
+  analyzedAt        DateTime?
+  closedById        String?
+  closedAt          DateTime?
+  closingNote       String?
+  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient           Patient?           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  actions           CorrectiveAction[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+}
+
+/// A corrective or preventive action decided after the analysis of an adverse event.
+model CorrectiveAction {
+  id          String       @id @default(uuid())
+  clinicId    String
+  eventId     String
+  description String
+  owner       String
+  dueAt       DateTime
+  status      String       @default("A_FAIRE")
+  doneAt      DateTime?
+  doneById    String?
+  evidence    String?
+  createdById String
+  createdAt   DateTime     @default(now())
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  event       AdverseEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([eventId])
+}
+
+/// A complaint from a patient or a relative, with acknowledgement and response deadlines.
+model PatientComplaint {
+  id               String    @id @default(uuid())
+  clinicId         String
+  number           String
+  patientId        String?
+  complainantName  String
+  complainantPhone String?
+  relation         String?
+  channel          String
+  category         String
+  service          String?
+  description      String
+  receivedById     String
+  receivedAt       DateTime  @default(now())
+  acknowledgeBy    DateTime
+  answerBy         DateTime
+  status           String    @default("RECUE")
+  acknowledgedAt   DateTime?
+  response         String?
+  respondedById    String?
+  respondedAt      DateTime?
+  outcome          String?
+  linkedEventId    String?
+  clinic           Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient          Patient?  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+}
+
+/// A satisfaction questionnaire answered by a patient or a relative.
+model SatisfactionSurvey {
+  id             String   @id @default(uuid())
+  clinicId       String
+  patientId      String?
+  service        String?
+  context        String
+  answers        Json
+  recommendation Int
+  comment        String?
+  collectedById  String
+  collectedAt    DateTime @default(now())
+  clinic         Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient        Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, collectedAt])
+}
+
+/// A culture of a laboratory sample: direct exam, Gram stain, reading, isolates, biological validation.
+model MicroCulture {
+  id               String         @id @default(uuid())
+  clinicId         String
+  labRequestItemId String         @unique
+  patientId        String
+  specimenType     String
+  directExam       String?
+  gramStain        String?
+  status           String         @default("EN_CULTURE")
+  inoculatedById   String
+  inoculatedAt     DateTime       @default(now())
+  readById         String?
+  readAt           DateTime?
+  conclusion       String?
+  validatedById    String?
+  validatedAt      DateTime?
+  clinic           Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient          Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  labRequestItem   LabRequestItem @relation(fields: [labRequestItemId], references: [id], onDelete: Restrict)
+  isolates         MicroIsolate[]
+
+  @@index([clinicId, status])
+}
+
+/// An organism isolated from a culture, with its count and antibiogram.
+model MicroIsolate {
+  id             String       @id @default(uuid())
+  clinicId       String
+  cultureId      String
+  organism       String
+  cfuPerMl       Float?
+  significant    Boolean?
+  susceptibility Json?
+  flags          String[]     @default([])
+  recordedById   String
+  recordedAt     DateTime     @default(now())
+  clinic         Clinic       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  culture        MicroCulture @relation(fields: [cultureId], references: [id], onDelete: Restrict)
+
+  @@index([cultureId])
+}
+
+/// SMS / WhatsApp settings of an establishment (the provider's credentials stay in the server environment).
+model MessagingSetting {
+  id                  String   @id @default(uuid())
+  clinicId            String   @unique
+  enabled             Boolean  @default(false)
+  channel             String   @default("SMS")
+  reminderHoursBefore Int      @default(24)
+  senderName          String?
+  reminderTemplate    String?
+  updatedById         String?
+  updatedAt           DateTime @default(now()) @updatedAt
+  clinic              Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+}
+
+/// A message waiting to be sent, sent or failed (outbox: one reminder per appointment, retried, traced).
+model OutboundMessage {
+  id          String    @id @default(uuid())
+  clinicId    String
+  patientId   String?
+  channel     String
+  to          String
+  body        String
+  purpose     String
+  dedupeKey   String?
+  status      String    @default("QUEUED")
+  attempts    Int       @default(0)
+  lastError   String?
+  providerId  String?
+  createdAt   DateTime  @default(now())
+  sendAfter   DateTime  @default(now())
+  sentAt      DateTime?
+  createdById String?
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient     Patient?  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, dedupeKey])
+  @@index([status, sendAfter])
 }

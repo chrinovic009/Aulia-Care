@@ -25,6 +25,7 @@ export const ACCESS_FIELDS: FollowUpFieldDef[] = [
 ];
 export const BIOLOGY_FIELDS: FollowUpFieldDef[] = [
   { key: "ureaPre", label: "Urée avant séance (mmol/L)" }, { key: "ureaPost", label: "Urée après séance (mmol/L)" }, { key: "creatinine", label: "Créatinine (µmol/L)" },
+  { key: "sessionHours", label: "Durée de la séance prélevée (h)" }, { key: "ufLiters", label: "Ultrafiltration (L)" }, { key: "postWeightKg", label: "Poids après séance (kg)" },
   { key: "potassium", label: "Potassium (mmol/L)" }, { key: "hemoglobin", label: "Hémoglobine (g/dL)" }, { key: "calcium", label: "Calcium (mmol/L)" },
   { key: "phosphorus", label: "Phosphore (mmol/L)" }, { key: "albumin", label: "Albumine (g/L)" }, { key: "pth", label: "PTH (pg/mL)" },
   { key: "notes", label: "Commentaire du néphrologue", long: true },
@@ -35,6 +36,15 @@ export const urr = (pre: unknown, post: unknown) => {
   const before = num(pre);
   const after = num(post);
   return before && after !== null && before > 0 ? Math.round(((before - after) / before) * 1000) / 10 : null;
+};
+
+/** Kt/V single pool (Daugirdas II): −ln(R − 0,008 t) + (4 − 3,5 R) × UF / P ; t en heures, UF en litres, P poids après séance. */
+export const ktv = (pre: unknown, post: unknown, hours: unknown, uf: unknown, weight: unknown) => {
+  const before = num(pre); const after = num(post); const t = num(hours); const ultra = num(uf) ?? 0; const w = num(weight);
+  if (!before || after === null || !t || !w || before <= 0 || w <= 0) return null;
+  const ratio = after / before - 0.008 * t;
+  if (ratio <= 0) return null;
+  return Math.round((-Math.log(ratio) + (4 - 3.5 * (after / before)) * (ultra / w)) * 100) / 100;
 };
 
 type Session = {
@@ -149,20 +159,22 @@ function BiologyTable({ rows }: { rows: UnitEvent[] }) {
     <div className="overflow-x-auto">
       <p className="mb-1 text-sm font-semibold">Évolution biologique</p>
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500"><tr><th className="py-2">Bilan</th><th>Urée avant → après</th><th>Réduction de l’urée</th>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead>
+        <thead className="text-xs uppercase text-slate-500"><tr><th className="py-2">Bilan</th><th>Urée avant → après</th><th>Réduction de l’urée</th><th>Kt/V</th>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{rows.map((row) => {
           const payload = row.payload ?? {};
           const reduction = urr(payload.ureaPre, payload.ureaPost);
+          const adequacy = ktv(payload.ureaPre, payload.ureaPost, payload.sessionHours, payload.ufLiters, payload.postWeightKg);
           return (
             <tr key={row.id} className="border-t border-slate-100 dark:border-slate-800">
               <td className="py-1.5">{timeLabel(row.occurredAt)}</td><td>{String(payload.ureaPre ?? "—")} → {String(payload.ureaPost ?? "—")}</td>
               <td className={reduction !== null && reduction < 65 ? "font-semibold text-amber-700" : ""}>{reduction === null ? "—" : `${fixed(reduction)} %`}</td>
+              <td className={adequacy !== null && adequacy < 1.2 ? "font-semibold text-amber-700" : ""}>{adequacy === null ? "—" : String(adequacy).replace(".", ",")}</td>
               {columns.map(([key]) => <td key={key}>{String(payload[key] ?? "—")}</td>)}
             </tr>
           );
         })}</tbody>
       </table>
-      <p className="mt-1 text-xs text-slate-500">Réduction de l’urée = (urée avant − urée après) ÷ urée avant ; signalée sous 65 %, seuil usuel d’une dialyse adéquate, à interpréter par le néphrologue.</p>
+      <p className="mt-1 text-xs text-slate-500">Réduction de l’urée = (urée avant − urée après) ÷ urée avant ; signalée sous 65 %. Kt/V (Daugirdas II, si durée, ultrafiltration et poids après séance sont saisis) signalé sous 1,2. Seuils usuels d’une dialyse adéquate, à interpréter par le néphrologue.</p>
     </div>
   );
 }

@@ -21,6 +21,12 @@ export function assertEventProfession(role: string | null | undefined, type: str
   else if (type === 'SURGERY_STEP' && ['INCISION', 'CLOSURE'].includes(String(payload?.stage))) allowed = ['PHYSICIAN', 'SURGEON'];
   else if (['TRIAGE', 'VITALS', 'CHECKLIST_ITEM', 'SURGERY_STEP', 'DIALYSIS_STEP', 'PRENATAL_VISIT', 'PARTOGRAM_ENTRY', 'POSTPARTUM_CHECK', 'NEWBORN_CARE', 'NEWBORN_ASSESSMENT', 'PREHOSPITAL_ASSESSMENT'].includes(type) || type.startsWith('DIALYSIS_')) allowed = [...CARE, 'DIALYSIS_STAFF'];
   else if (type === 'MISSION_STEP') allowed = [...CARE];
+  if (type === 'SSPI_DISCHARGE') {
+    // Leaving the recovery room needs an Aldrete score of 9 or more, unless the anaesthetist writes why (transfer to intensive care…).
+    const score = Number(payload?.aldrete);
+    const override = typeof payload?.overrideReason === 'string' && payload.overrideReason.trim().length >= 10;
+    if (!(Number.isFinite(score) && score >= 9) && !override) throw new WorkflowRuleError('ALDRETE_TOO_LOW', 'Sortie de SSPI : score d’Aldrete ≥ 9 requis, ou motif écrit (transfert en réanimation, décision médicale).');
+  }
   if (allowed && (!role || !allowed.includes(role))) throw new WorkflowRuleError('PROFESSION_NOT_ALLOWED', 'Votre profession ne permet pas de prescrire, réaliser ou valider cet acte.');
 }
 export function assertStageProgress(kind: string, from: string | null, to: string, stages?: readonly string[]) {

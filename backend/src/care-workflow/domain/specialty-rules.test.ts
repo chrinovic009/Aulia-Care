@@ -9,3 +9,9 @@ test('surgery unresolved problem blocks completion and a correction resolves it'
 test('reception and nurse cannot prescribe dialysis', () => { for(const role of ['RECEPTIONIST','NURSE','DIALYSIS_STAFF']) assert.throws(()=>assertEventProfession(role,'DIALYSIS_PRESCRIPTION')); assert.doesNotThrow(()=>assertEventProfession('PHYSICIAN','DIALYSIS_PRESCRIPTION')); });
 test('midwife may document birth while paramedic may not',()=>{assert.doesNotThrow(()=>assertEventProfession('MIDWIFE','BIRTH'));assert.throws(()=>assertEventProfession('PARAMEDIC','BIRTH'));});
 test('nurse cannot perform anesthetic or incision step',()=>{assert.throws(()=>assertEventProfession('NURSE','SURGERY_STEP',{stage:'ANESTHESIA'}));assert.throws(()=>assertEventProfession('NURSE','SURGERY_STEP',{stage:'INCISION'}));});
+test('sortie de SSPI : Aldrete ≥ 9 ou motif écrit', () => {
+  assert.throws(() => assertEventProfession('ANESTHESIOLOGIST', 'SSPI_DISCHARGE', { aldrete: 7 }), /Aldrete/);
+  assert.throws(() => assertEventProfession('ANESTHESIOLOGIST', 'SSPI_DISCHARGE', {}), /Aldrete/);
+  assert.doesNotThrow(() => assertEventProfession('ANESTHESIOLOGIST', 'SSPI_DISCHARGE', { aldrete: 9 }));
+  assert.doesNotThrow(() => assertEventProfession('ANESTHESIOLOGIST', 'SSPI_DISCHARGE', { aldrete: 6, overrideReason: 'Transfert en réanimation, intubé' }));
+});

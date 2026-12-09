@@ -16,6 +16,10 @@ test('a specialty is found whatever the case or accents, with one primary group'
   assert.equal(findSpecialty('Gynécologie-obstétrique')?.template, 'WOMEN');
   assert.equal(findSpecialty('Chirurgie maxillo-faciale')?.template, 'DENTAL');
   assert.equal(findSpecialty('Spécialité inventée'), null);
+  assert.equal(findSpecialty('Cardiologie')?.template, 'CARDIO');
+  assert.equal(findSpecialty('Psychiatrie')?.template, 'PSY');
+  assert.equal(findSpecialty("Psychiatrie de l'enfant")?.template, 'PSY');
+  assert.equal(findSpecialty('Médecine générale')?.template, 'GENERAL');
 });
 
 test('emergency, anaesthesia and intensive care doctors work from the care units', () => {
