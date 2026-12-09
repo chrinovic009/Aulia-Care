@@ -1,4 +1,5 @@
 import type React from "react";
+import { tx, txn } from "../../i18n";
 
 export function Step({
   title,
@@ -13,9 +14,9 @@ export function Step({
     <div className="space-y-4">
       <div>
         <h4 className="text-base font-bold text-aulia-navy dark:text-white">
-          {title}
+          {txn(title)}
         </h4>
-        <p className="mt-1 text-sm text-slate-500">{hint}</p>
+        <p className="mt-1 text-sm text-slate-500">{txn(hint)}</p>
       </div>
       {children}
     </div>
@@ -31,7 +32,7 @@ export function Entry({
   return (
     <section className="mt-4 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
       <h5 className="mb-3 text-sm font-bold text-slate-800 dark:text-white">
-        {title}
+        {txn(title)}
       </h5>
       {children}
     </section>
@@ -79,13 +80,13 @@ export function Rows<T>({
           key={index}
           className="flex items-start justify-between gap-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-200"
         >
-          <span>{label(item)}</span>
+          <span>{txn(label(item))}</span>
           <button
             type="button"
             onClick={() => onRemove(index)}
             className="shrink-0 font-semibold text-red-600"
           >
-            Retirer
+            {tx("Retirer")}
           </button>
         </div>
       ))}
@@ -114,10 +115,10 @@ export function Pager({
         </button>
         <div className="min-w-0 text-center">
           <p className="truncate text-sm font-bold text-aulia-navy dark:text-white">
-            {labels[page]}
+            {txn(labels[page])}
           </p>
           <p className="text-xs text-slate-500">
-            {page + 1} / {labels.length}
+            {txn(page + 1)} / {labels.length}
           </p>
         </div>
         <button
@@ -133,7 +134,7 @@ export function Pager({
         {labels.map((label, index) => (
           <button
             type="button"
-            aria-label={label}
+            aria-label={txn(label)}
             key={label}
             onClick={() => setPage(index)}
             className={`h-1.5 min-w-0 flex-1 rounded-full ${page === index ? "bg-aulia-teal" : "bg-slate-300 dark:bg-slate-700"}`}
@@ -167,9 +168,9 @@ export function VitalCards({
           key={label}
           className="rounded-xl border border-aulia-teal/15 bg-aulia-mist/50 p-3 dark:bg-aulia-teal/10"
         >
-          <p className="text-xs text-slate-500">{label}</p>
+          <p className="text-xs text-slate-500">{txn(label)}</p>
           <p className="mt-1 font-bold text-aulia-navy dark:text-white">
-            {reading}
+            {txn(reading)}
           </p>
         </div>
       ))}
@@ -188,9 +189,9 @@ export function ExamText({
   suggestions?: string[];
 }) {
   return (
-    <Entry title={title}>
+    <Entry title={txn(title)}>
       <Suggest
-        label="Constats et précisions"
+        label={tx("Constats et précisions")}
         value={value}
         onChange={onChange}
         suggestions={suggestions}
@@ -227,14 +228,14 @@ export function Text({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       {multiline ? (
         <textarea
           rows={3}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
+          placeholder={txn(placeholder)}
           disabled={disabled}
           className={css}
         />
@@ -243,7 +244,7 @@ export function Text({
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
+          placeholder={txn(placeholder)}
           disabled={disabled}
           className={css}
         />
@@ -267,7 +268,7 @@ export function Select({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <select
         value={value}
@@ -277,7 +278,7 @@ export function Select({
       >
         {options.map(([key, name]) => (
           <option key={key} value={key}>
-            {name}
+            {txn(name)}
           </option>
         ))}
       </select>
@@ -299,7 +300,7 @@ export function Suggest({
 }) {
   return (
     <div>
-      <Text label={label} value={value} onChange={onChange} type={type} />
+      <Text label={txn(label)} value={value} onChange={onChange} type={type} />
       {suggestions.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {suggestions.map((item) => (
@@ -315,7 +316,7 @@ export function Suggest({
               }
               className="rounded-full border border-aulia-teal/25 px-2 py-1 text-xs font-medium text-aulia-teal hover:bg-aulia-mist dark:hover:bg-aulia-teal/15"
             >
-              {item}
+              {txn(item)}
             </button>
           ))}
         </div>
@@ -347,7 +348,7 @@ export function MultiChoice({
   return (
     <div>
       <p className="mb-1 text-sm font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((option) => (
@@ -357,11 +358,11 @@ export function MultiChoice({
             onClick={() => toggle(option)}
             className={`rounded-full border px-2 py-1 text-xs font-medium ${selected.includes(option) ? "border-aulia-teal bg-aulia-teal text-white" : "border-aulia-teal/25 text-aulia-teal"}`}
           >
-            {option}
+            {txn(option)}
           </button>
         ))}
       </div>
-      <Text label="Autre type / précision" value={value} onChange={onChange} />
+      <Text label={tx("Autre type / précision")} value={value} onChange={onChange} />
     </div>
   );
 }

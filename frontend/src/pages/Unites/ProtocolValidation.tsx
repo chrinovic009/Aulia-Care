@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../../config/api";
 import { timeLabel, type CareUnit, type CareUnitRole } from "../../api/careWorkflow";
 import { Badge, Button, Dialog, Field, inputClass } from "./ui";
+import { tr, tx, txn } from "../../i18n";
 
 export type UnitProtocol = {
   code: "TRIAGE_SCALE" | "PARTOGRAM" | "SURGICAL_CHECKLIST"; label: string; clinicianRoles: string[]; content: unknown; defined: boolean; fingerprint: string;
@@ -16,28 +17,28 @@ const ROLE_LABELS: Record<string, string> = { PHYSICIAN: "médecin", SURGEON: "c
 
 /** Human reading of the protocol content, so the clinician validates what they actually read. */
 function ProtocolContent({ protocol }: { protocol: UnitProtocol }) {
-  if (!protocol.defined) return <p className="text-sm text-slate-500">Le protocole n’est pas encore défini par l’administration.</p>;
+  if (!protocol.defined) return <p className="text-sm text-slate-500">{tx("Le protocole n’est pas encore défini par l’administration.")}</p>;
   if (protocol.code === "TRIAGE_SCALE") {
     const rows = (protocol.content as Array<{ code: string; label: string; priority?: string; maxWaitMinutes?: number; color?: string }>) ?? [];
     return (
-      <table className="w-full text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="p-1 text-left">Niveau</th><th className="p-1 text-left">Libellé</th><th className="p-1 text-left">Priorité</th><th className="p-1 text-left">Délai cible</th></tr></thead>
-        <tbody>{rows.map((row) => <tr key={row.code} className="border-t border-slate-100 dark:border-slate-800"><td className="p-1"><span className="mr-1 inline-block h-3 w-3 rounded-full align-middle" style={{ background: row.color ?? "#475569" }} />{row.code}</td><td className="p-1">{row.label}</td><td className="p-1">{row.priority ?? "—"}</td><td className="p-1">{row.maxWaitMinutes ?? "—"} min</td></tr>)}</tbody></table>
+      <table className="w-full text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="p-1 text-left">{tx("Niveau")}</th><th className="p-1 text-left">{tx("Libellé")}</th><th className="p-1 text-left">{tx("Priorité")}</th><th className="p-1 text-left">{tx("Délai cible")}</th></tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.code} className="border-t border-slate-100 dark:border-slate-800"><td className="p-1"><span className="mr-1 inline-block h-3 w-3 rounded-full align-middle" style={{ background: row.color ?? "#475569" }} />{txn(row.code)}</td><td className="p-1">{txn(row.label)}</td><td className="p-1">{txn(row.priority) ?? "—"}</td><td className="p-1">{txn(row.maxWaitMinutes) ?? "—"} {tx("min")}</td></tr>)}</tbody></table>
     );
   }
   if (protocol.code === "PARTOGRAM") {
     const p = (protocol.content ?? {}) as { alertLineFromCm?: number; alertRateCmPerHour?: number; actionLineOffsetHours?: number };
     return (
       <ul className="space-y-1 text-sm">
-        <li>Ligne d’alerte : à partir de <strong>{p.alertLineFromCm ?? "—"} cm</strong>, progression attendue de <strong>{p.alertRateCmPerHour ?? "—"} cm/h</strong>.</li>
-        <li>Ligne d’action : <strong>{p.actionLineOffsetHours ?? "—"} h</strong> à droite de la ligne d’alerte.</li>
+        <li>{tx("Ligne d’alerte : à partir de")} <strong>{txn(p.alertLineFromCm) ?? "—"} {tx("cm")}</strong>{tx(", progression attendue de")} <strong>{txn(p.alertRateCmPerHour) ?? "—"} {tx("cm/h")}</strong>.</li>
+        <li>{tx("Ligne d’action :")} <strong>{txn(p.actionLineOffsetHours) ?? "—"} {tx("h")}</strong> {tx("à droite de la ligne d’alerte.")}</li>
       </ul>
     );
   }
   const phases = (protocol.content as Array<{ phase?: string; label?: string; items?: Array<string | { label?: string }> }>) ?? [];
   return (
     <div className="space-y-2 text-sm">{phases.map((phase, index) => (
-      <div key={index}><p className="font-semibold">{phase.label ?? phase.phase}</p>
-        <ul className="ml-4 list-disc">{(phase.items ?? []).map((item, i) => <li key={i}>{typeof item === "string" ? item : item.label}</li>)}</ul></div>
+      <div key={index}><p className="font-semibold">{txn(phase.label) ?? txn(phase.phase)}</p>
+        <ul className="ml-4 list-disc">{(phase.items ?? []).map((item, i) => <li key={i}>{typeof item === "string" ? txn(item) : txn(item.label)}</li>)}</ul></div>
     ))}</div>
   );
 }
@@ -69,23 +70,23 @@ export function ProtocolValidationBanner({ unit, unitRole, onValidated }: { unit
         <ul className="space-y-1">{protocols.map((item) => (
           <li key={item.code} className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              <strong>{item.label}</strong> :{" "}
+              <strong>{txn(item.label)}</strong> :{" "}
               {item.validation
-                ? <>validé(e) par {item.validation.validatedByName} ({ROLE_LABELS[item.validation.validatedByRole] ?? item.validation.validatedByRole}) le {timeLabel(item.validation.validatedAt)}</>
-                : <>réglage par défaut, <strong>non validé</strong> par l’équipe médicale de l’établissement. À valider par un responsable de l’unité ({item.clinicianRoles.map((r) => ROLE_LABELS[r] ?? r).join(", ")}).</>}
+                ? <>{tx("validé(e) par")} {txn(item.validation.validatedByName)} ({txn(ROLE_LABELS[item.validation.validatedByRole]) ?? txn(item.validation.validatedByRole)}{tx(") le")} {txn(timeLabel(item.validation.validatedAt))}</>
+                : <>{tx("réglage par défaut,")} <strong>{tx("non validé")}</strong> {tx("par l’équipe médicale de l’établissement. À valider par un responsable de l’unité (")}{txn(item.clinicianRoles.map((r) => ROLE_LABELS[r] ?? r).join(", "))}).</>}
             </span>
-            {!item.validation && item.defined && unitRole === "LEAD" && <Button small onClick={() => { setOpen(item); setConfirm(false); }}>Relire et valider</Button>}
-            {item.validation && <Badge tone="green">Validé</Badge>}
+            {!item.validation && item.defined && unitRole === "LEAD" && <Button small onClick={() => { setOpen(item); setConfirm(false); }}>{tx("Relire et valider")}</Button>}
+            {item.validation && <Badge tone="green">{tx("Validé")}</Badge>}
           </li>
         ))}</ul>
       </div>
       {open && (
-        <Dialog title={`Validation — ${open.label}`} onClose={() => setOpen(null)} wide>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Relisez le protocole tel qu’il sera appliqué dans l’unité. Votre validation l’adopte pour l’établissement, à votre nom ; toute modification ultérieure par l’administration la retirera.</p>
+        <Dialog title={tr("Validation — {0}", open.label)} onClose={() => setOpen(null)} wide>
+          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{tx("Relisez le protocole tel qu’il sera appliqué dans l’unité. Votre validation l’adopte pour l’établissement, à votre nom ; toute modification ultérieure par l’administration la retirera.")}</p>
           <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><ProtocolContent protocol={open} /></div>
-          <div className="mt-3"><Field label="Référence ou commentaire (protocole interne, date de la réunion…)"><input className={inputClass} value={comment} onChange={(e) => setComment(e.target.value)} /></Field></div>
-          <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> J’ai relu ce protocole : il est conforme à celui adopté par la direction médicale de l’établissement.</label>
-          <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={() => setOpen(null)}>Annuler</Button><Button disabled={!confirm} onClick={() => void submit()}>Valider pour l’établissement</Button></div>
+          <div className="mt-3"><Field label={tx("Référence ou commentaire (protocole interne, date de la réunion…)")}><input className={inputClass} value={comment} onChange={(e) => setComment(e.target.value)} /></Field></div>
+          <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> {tx("J’ai relu ce protocole : il est conforme à celui adopté par la direction médicale de l’établissement.")}</label>
+          <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={() => setOpen(null)}>{tx("Annuler")}</Button><Button disabled={!confirm} onClick={() => void submit()}>{tx("Valider pour l’établissement")}</Button></div>
         </Dialog>
       )}
     </>

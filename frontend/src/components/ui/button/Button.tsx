@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { txn } from "../../../i18n";
 
 interface ButtonProps {
   children: ReactNode; // Button text or content
@@ -52,9 +53,9 @@ const Button: React.FC<ButtonProps> = ({
       onClick={onClick}
       disabled={disabled}
     >
-      {startIcon && <span className="flex items-center">{startIcon}</span>}
+      {startIcon && <span className="flex items-center">{txn(startIcon)}</span>}
       {children}
-      {endIcon && <span className="flex items-center">{endIcon}</span>}
+      {endIcon && <span className="flex items-center">{txn(endIcon)}</span>}
     </button>
   );
 };

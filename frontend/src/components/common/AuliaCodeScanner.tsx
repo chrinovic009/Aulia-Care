@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
+import { tx, txn } from "../../i18n";
 
 type Props = { onDetected: (code: string) => void; onClose: () => void };
 
@@ -44,5 +45,5 @@ export default function AuliaCodeScanner({ onDetected, onClose }: Props) {
     return () => { stopped = true; controlsRef.current?.stop(); };
   }, [onDetected]);
 
-  return <div className="rounded-2xl border border-aulia-teal/30 bg-aulia-mist/50 p-3 dark:bg-aulia-teal/10"><video ref={videoRef} muted playsInline className="aspect-video w-full rounded-xl bg-aulia-navy object-cover" /><p className="mt-3 text-center text-sm text-slate-600 dark:text-slate-200">{message}</p><button type="button" onClick={onClose} className="mt-3 w-full rounded-xl border border-aulia-teal/30 px-3 py-2 text-sm font-semibold text-aulia-teal dark:text-aulia-mist">Annuler le scan</button></div>;
+  return <div className="rounded-2xl border border-aulia-teal/30 bg-aulia-mist/50 p-3 dark:bg-aulia-teal/10"><video ref={videoRef} muted playsInline className="aspect-video w-full rounded-xl bg-aulia-navy object-cover" /><p className="mt-3 text-center text-sm text-slate-600 dark:text-slate-200">{txn(message)}</p><button type="button" onClick={onClose} className="mt-3 w-full rounded-xl border border-aulia-teal/30 px-3 py-2 text-sm font-semibold text-aulia-teal dark:text-aulia-mist">{tx("Annuler le scan")}</button></div>;
 }

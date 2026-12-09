@@ -8,6 +8,7 @@ import { createPatientFamilyContact, fetchPatientsPage, updatePatientFamilyConta
 import { showActionFeedback } from "../../components/common/ActionFeedbackProvider";
 import { formatPatientDossierId } from "../../utils/formatId";
 import { documentIdentityLine, documentLegalLine, documentLogoUrl, getClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type FamilyContact = {
   id?: string;
@@ -29,7 +30,7 @@ const displayWorkflowStatus = (value?: string) => {
     SORTI: "Sorti",
   };
   const normalized = String(value || "").trim();
-  return labels[normalized] || normalized.replace(/_/g, " ").toLocaleLowerCase("fr-FR").replace(/^./, (letter) => letter.toLocaleUpperCase("fr-FR")) || "Non renseigné";
+  return labels[normalized] || normalized.replace(/_/g, " ").toLocaleLowerCase(appLocale()).replace(/^./, (letter) => letter.toLocaleUpperCase(appLocale())) || "Non renseigné";
 };
 
 const isClinicalOrParamedicalService = (service: any) => {
@@ -149,7 +150,7 @@ export default function ReceptionPatients() {
     if (!value) return "";
     const parsed = new Date(value);
     if (!Number.isNaN(parsed.getTime())) {
-      return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(parsed);
+      return new Intl.DateTimeFormat(appLocale(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(parsed);
     }
     const parts = value.split(/[-/]/).map((p) => p.trim());
     if (parts.length === 3) {
@@ -292,7 +293,7 @@ export default function ReceptionPatients() {
               </div>
               <div style="text-align: right;">
                 <div style="font-weight: bold; font-size: 12pt;">FICHE PATIENT</div>
-                <div style="font-size: 9pt; color: #666;">Établie le: ${new Date().toLocaleDateString('fr-FR')}</div>
+                <div style="font-size: 9pt; color: #666;">Établie le: ${new Date().toLocaleDateString(appLocale())}</div>
               </div>
             </div>
 
@@ -538,23 +539,23 @@ export default function ReceptionPatients() {
   return (
     <>
       <PageMeta
-        title="Patients | Réception - Aulia Care"
-        description="Gestion des patients avec recherche intelligente, fiche patient dynamique, assurance et alertes médicales."
+        title={tx("Patients | Réception - Aulia Care")}
+        description={tx("Gestion des patients avec recherche intelligente, fiche patient dynamique, assurance et alertes médicales.")}
       />
-      <PageBreadcrumb pageTitle="Patients" />
+      <PageBreadcrumb pageTitle={tx("Patients")} />
 
       <div className="space-y-6">
         <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-slate-950">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Patients</h1>
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Rechercher rapidement un patient, consulter son dossier et agir en un clic.</p>
+              <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">{tx("Patients")}</h1>
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{tx("Rechercher rapidement un patient, consulter son dossier et agir en un clic.")}</p>
             </div>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-4">
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5 dark:border-gray-800 dark:bg-slate-900">
-              <label className="block text-sm font-medium text-slate-700 dark:text-gray-300">Rechercher par nom, téléphone, ID patient...</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-gray-300">{tx("Rechercher par nom, téléphone, ID patient...")}</label>
 
               <div className="mt-3 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-slate-950">
                 <span className="text-lg">🔍</span>
@@ -563,7 +564,7 @@ export default function ReceptionPatients() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Rechercher par nom, téléphone, ID patient..."
+                  placeholder={tx("Rechercher par nom, téléphone, ID patient...")}
                   className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
                 />
               </div>
@@ -572,25 +573,52 @@ export default function ReceptionPatients() {
           </div>
         </section>
 
-        <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-          <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-slate-950">
-            <div className="flex items-center justify-between gap-3">
+        <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <section className="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-slate-950">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Liste patients</h2>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Cliquez sur un patient pour afficher sa fiche complète à droite.</p>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{tx("Liste patients")}</h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tx("Touchez un patient pour afficher sa fiche complète.")}</p>
               </div>
-              <div className="rounded-2xl bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">{search ? `${filteredPatients.length} sur ${totalPatients}` : `${totalPatients} patients`}</div>
+              <div className="shrink-0 whitespace-nowrap rounded-2xl bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">{search ? tr("{0} sur {1}", filteredPatients.length, totalPatients) : tr("{0} patients", totalPatients)}</div>
             </div>
 
-            <div className="mt-6 overflow-x-auto overscroll-x-contain rounded-3xl border border-slate-200 dark:border-gray-800">
+            <div className="mt-5 space-y-2.5 md:hidden">
+              {filteredPatients.map((patient, idx) => {
+                const active = patient.id === selectedPatient.id;
+                return (
+                  <button
+                    key={patient.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPatientId(patient.id);
+                      window.requestAnimationFrame(() => document.getElementById("reception-fiche-patient")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                    }}
+                    className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${active ? "border-teal-300 bg-teal-50/70 dark:border-teal-700 dark:bg-teal-950/30" : "border-slate-200 bg-white dark:border-gray-800 dark:bg-slate-950"}`}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300">{txn(idx + 1)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-slate-900 dark:text-white">{txn(patient.name)}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{txn(patient.phone) || tx("Téléphone non renseigné")}</span>
+                      <span className="mt-2 flex flex-wrap gap-1.5">
+                        <span className={`${statusBadge(patient.workflowStatus || patient.status)} whitespace-nowrap`}>{txn(displayWorkflowStatus(patient.workflowStatus || patient.status))}</span>
+                        <span className={`${statusBadge(patient.insuranceInfo.company ? "Validée" : patient.insurance)} whitespace-nowrap`}>{txn(patient.insuranceInfo.company) || tx("Sans abonnement")}</span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 hidden overflow-x-auto overscroll-x-contain rounded-3xl border border-slate-200 md:block dark:border-gray-800">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-gray-800">
                 <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                   <tr>
-                    <th className="px-4 py-3 font-medium">ID</th>
-                    <th className="px-4 py-3 font-medium">Nom</th>
-                    <th className="px-4 py-3 font-medium">Téléphone</th>
-                    <th className="px-4 py-3 font-medium">Statut</th>
-                    <th className="px-4 py-3 font-medium">Assurance</th>
+                    <th className="px-4 py-3 font-medium">{tx("ID")}</th>
+                    <th className="px-4 py-3 font-medium">{tx("Nom")}</th>
+                    <th className="px-4 py-3 font-medium">{tx("Téléphone")}</th>
+                    <th className="px-4 py-3 font-medium">{tx("Statut")}</th>
+                    <th className="px-4 py-3 font-medium">{tx("Assurance")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white dark:divide-gray-800 dark:bg-slate-950">
@@ -600,14 +628,14 @@ export default function ReceptionPatients() {
                       className={`cursor-pointer transition hover:bg-slate-50 dark:hover:bg-slate-900 ${patient.id === selectedPatient.id ? "bg-slate-100 dark:bg-slate-900" : ""}`}
                       onClick={() => setSelectedPatientId(patient.id)}
                     >
-                      <td className="px-4 py-4 font-medium text-slate-800 dark:text-white">{idx + 1}</td>
-                      <td className="px-4 py-4 text-slate-600 dark:text-slate-300">{patient.name}</td>
-                      <td className="px-4 py-4 text-slate-600 dark:text-slate-300">{patient.phone}</td>
+                      <td className="px-4 py-4 font-medium text-slate-800 dark:text-white">{txn(idx + 1)}</td>
+                      <td className="min-w-[11rem] px-4 py-4 font-medium text-slate-800 dark:text-slate-100">{txn(patient.name)}</td>
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-600 dark:text-slate-300">{txn(patient.phone) || "—"}</td>
                       <td className="px-4 py-4">
-                        <span className={statusBadge(patient.workflowStatus || patient.status)}>{displayWorkflowStatus(patient.workflowStatus || patient.status)}</span>
+                        <span className={`${statusBadge(patient.workflowStatus || patient.status)} whitespace-nowrap`}>{txn(displayWorkflowStatus(patient.workflowStatus || patient.status))}</span>
                       </td>
                       <td className="px-4 py-4">
-                        <span className={statusBadge(patient.insuranceInfo.company ? "Validée" : patient.insurance)}>{patient.insuranceInfo.company || "Sans abonnement"}</span>
+                        <span className={`${statusBadge(patient.insuranceInfo.company ? "Validée" : patient.insurance)} whitespace-nowrap`}>{txn(patient.insuranceInfo.company) || tx("Sans abonnement")}</span>
                       </td>
                     </tr>
                   ))}
@@ -615,55 +643,55 @@ export default function ReceptionPatients() {
               </table>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
-              <span>Page {page} sur {totalPages}</span>
+              <span>{tx("Page")} {txn(page)} {tx("sur")} {txn(totalPages)}</span>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} className="rounded-xl border border-slate-200 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700">Précédent</button>
-                <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages} className="rounded-xl border border-slate-200 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700">Suivant</button>
+                <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} className="rounded-xl border border-slate-200 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700">{tx("Précédent")}</button>
+                <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages} className="rounded-xl border border-slate-200 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700">{tx("Suivant")}</button>
               </div>
             </div>
           </section>
 
-          <section className="space-y-6 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-slate-950">
-            <div className="rounded-3xl bg-slate-50 p-5 dark:bg-slate-900">
+          <section id="reception-fiche-patient" className="scroll-mt-20 space-y-6 rounded-3xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-slate-950">
+            <div className="rounded-3xl bg-slate-50 p-4 sm:p-5 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">Fiche patient</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{selectedPatient.name}</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Fiche patient")}</p>
+                  <h2 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{txn(selectedPatient.name)}</h2>
                 </div>
-                  <div className="rounded-3xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:bg-slate-950 dark:text-white">{selectedPatient.name.charAt(0)}</div>
+                  <div className="rounded-3xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:bg-slate-950 dark:text-white">{txn(selectedPatient.name.charAt(0))}</div>
               </div>
 
               <div className="mt-6 grid gap-4 ">
                 <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-slate-950">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Informations personnelles</h3>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tx("Informations personnelles")}</h3>
                   <dl className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                     <div className="flex justify-between">
-                      <dt>Sexe</dt>
-                      <dd>{selectedPatient.gender || '—'}</dd>
+                      <dt>{tx("Sexe")}</dt>
+                      <dd>{txn(selectedPatient.gender) || '—'}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Âge</dt>
-                      <dd>{selectedPatient.age || 0} ans</dd>
+                      <dt>{tx("Âge")}</dt>
+                      <dd>{txn(selectedPatient.age) || 0} {tx("ans")}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Date de naissance</dt>
-                      <dd>{formatBirthDateForDisplay(selectedPatient.birthDate) || '—'}</dd>
+                      <dt>{tx("Date de naissance")}</dt>
+                      <dd>{txn(formatBirthDateForDisplay(selectedPatient.birthDate)) || '—'}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Téléphone</dt>
-                      <dd>{selectedPatient.phone || '—'}</dd>
+                      <dt>{tx("Téléphone")}</dt>
+                      <dd>{txn(selectedPatient.phone) || '—'}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Adresse</dt>
-                      <dd>{selectedPatient.address || '—'}</dd>
+                      <dt>{tx("Adresse")}</dt>
+                      <dd>{txn(selectedPatient.address) || '—'}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Profession</dt>
-                      <dd>{selectedPatient.profession || '—'}</dd>
+                      <dt>{tx("Profession")}</dt>
+                      <dd>{txn(selectedPatient.profession) || '—'}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt>Nationalité</dt>
-                      <dd>{selectedPatient.nationality || '—'}</dd>
+                      <dt>{tx("Nationalité")}</dt>
+                      <dd>{txn(selectedPatient.nationality) || '—'}</dd>
                     </div>
                   </dl>
                 </div>
@@ -673,8 +701,8 @@ export default function ReceptionPatients() {
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5 dark:border-gray-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Contacts famille</h3>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Très important médicalement.</p>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Contacts famille")}</h3>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tx("Très important médicalement.")}</p>
                 </div>
                 <button
                   onClick={() => {
@@ -684,7 +712,7 @@ export default function ReceptionPatients() {
                   }}
                   className="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
                 >
-                  ➕ Ajouter contact
+                  {tx("➕ Ajouter contact")}
                 </button>
               </div>
 
@@ -692,24 +720,24 @@ export default function ReceptionPatients() {
                 <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-gray-800">
                   <thead className="bg-white text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                     <tr>
-                      <th className="px-4 py-3">Nom</th>
-                      <th className="px-4 py-3">Relation</th>
-                      <th className="px-4 py-3">Téléphone</th>
+                      <th className="px-4 py-3">{tx("Nom")}</th>
+                      <th className="px-4 py-3">{tx("Relation")}</th>
+                      <th className="px-4 py-3">{tx("Téléphone")}</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-slate-200 dark:bg-slate-950 dark:divide-gray-800">
                     {selectedPatient.family.map((contact) => (
                       <tr key={contact.id || `${contact.name}-${contact.phone}`}>
-                        <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{contact.name}</td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{contact.relation}</td>
+                        <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{txn(contact.name)}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{txn(contact.relation)}</td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-400 flex items-center justify-between">
-                          <span>{contact.phone}</span>
+                          <span>{txn(contact.phone)}</span>
                           <span className="flex items-center gap-2">
-                            <button onClick={() => { setEditingContact(contact); setNewContact(contact); setShowAddContactModal(true); }} aria-label={`Modifier ${contact.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">✏️</button>
-                            <a href={`tel:${contact.phone.replace(/\s+/g, "")}`} aria-label={`Appeler ${contact.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">📞</a>
+                            <button onClick={() => { setEditingContact(contact); setNewContact(contact); setShowAddContactModal(true); }} aria-label={tr("Modifier {0}", contact.name)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">✏️</button>
+                            <a href={`tel:${contact.phone.replace(/\s+/g, "")}`} aria-label={tr("Appeler {0}", contact.name)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">📞</a>
                             <button
                               onClick={() => {
-                                const useWhatsApp = window.confirm("Ouvrir WhatsApp pour discuter ? OK = WhatsApp, Annuler = SMS");
+                                const useWhatsApp = window.confirm(tx("Ouvrir WhatsApp pour discuter ? OK = WhatsApp, Annuler = SMS"));
                                 const digits = contact.phone.replace(/\D/g, "");
                                 if (useWhatsApp) {
                                   window.open(`https://wa.me/${digits}`, "_blank");
@@ -717,7 +745,7 @@ export default function ReceptionPatients() {
                                   window.location.href = `sms:${digits}`;
                                 }
                               }}
-                              aria-label={`Envoyer message à ${contact.name}`}
+                              aria-label={tr("Envoyer message à {0}", contact.name)}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                             >
                               ✉️
@@ -736,47 +764,47 @@ export default function ReceptionPatients() {
               <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-950">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Assurance</h3>
-                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Carte dédiée et état de couverture.</p>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Assurance")}</h3>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tx("Carte dédiée et état de couverture.")}</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badgeFromInsuranceStatus(selectedPatient.insuranceInfo.status)}`}>{selectedPatient.insuranceInfo.status}</span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badgeFromInsuranceStatus(selectedPatient.insuranceInfo.status)}`}>{txn(selectedPatient.insuranceInfo.status)}</span>
                 </div>
 
                 <div className="mt-5 grid gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-gray-800 dark:bg-slate-900">
                   <div className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-slate-900 dark:text-white">Compagnie</span>
-                    <span>{selectedPatient.insuranceInfo.company}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{tx("Compagnie")}</span>
+                    <span>{txn(selectedPatient.insuranceInfo.company)}</span>
                   </div>
                   <div className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-slate-900 dark:text-white">Numéro police</span>
-                    <span>{selectedPatient.insuranceInfo.policyNumber}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{tx("Numéro police")}</span>
+                    <span>{txn(selectedPatient.insuranceInfo.policyNumber)}</span>
                   </div>
                   <div className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-slate-900 dark:text-white">Date expiration</span>
-                    <span>{selectedPatient.insuranceInfo.expiryDate}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{tx("Date expiration")}</span>
+                    <span>{txn(selectedPatient.insuranceInfo.expiryDate)}</span>
                   </div>
                   <div className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-slate-900 dark:text-white">Type couverture</span>
-                    <span>{selectedPatient.insuranceInfo.coverageType}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{tx("Type couverture")}</span>
+                    <span>{txn(selectedPatient.insuranceInfo.coverageType)}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <button onClick={generateInsurancePDF} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">Télécharger PDF</button>
-                  <button onClick={() => { setInsuranceForm(selectedPatient.insuranceInfo); setShowInsuranceModal(true); }} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">Modifier</button>
-                  <input ref={fileInputRef} type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) alert(`Document sélectionné : ${f.name} (simulation de scan)`); }} className="hidden" />
+                  <button onClick={generateInsurancePDF} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">{tx("Télécharger PDF")}</button>
+                  <button onClick={() => { setInsuranceForm(selectedPatient.insuranceInfo); setShowInsuranceModal(true); }} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">{tx("Modifier")}</button>
+                  <input ref={fileInputRef} type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) alert(tr("Document sélectionné : {0} (simulation de scan)", f.name)); }} className="hidden" />
                 </div>
               </div>
             )}
 
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5 dark:border-gray-800 dark:bg-slate-900">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Historique rapide</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Historique rapide")}</h3>
               <div className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                 {selectedPatient.history.map((entry) => (
                   <div key={`${entry.date}-${entry.event}`} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-slate-950">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-800 dark:text-white">{entry.date}</span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{entry.event}</span>
+                      <span className="font-semibold text-slate-800 dark:text-white">{txn(entry.date)}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{txn(entry.event)}</span>
                     </div>
                   </div>
                 ))}
@@ -784,10 +812,10 @@ export default function ReceptionPatients() {
             </div>
 
             <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-950">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Actions d’orientation</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Actions d’orientation")}</h3>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <button onClick={() => setShowAppointmentModal(true)} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">Créer rendez-vous</button>
-                <button onClick={generatePatientFilePDF} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">🖨️ Imprimer fiche</button>
+                <button onClick={() => setShowAppointmentModal(true)} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">{tx("Créer rendez-vous")}</button>
+                <button onClick={generatePatientFilePDF} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-gray-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">{tx("🖨️ Imprimer fiche")}</button>
               </div>
             </div>
           </section>
@@ -798,28 +826,28 @@ export default function ReceptionPatients() {
       {showAddContactModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-900">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editingContact ? "Modifier le contact famille" : "Ajouter un contact famille"}</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editingContact ? tx("Modifier le contact famille") : tx("Ajouter un contact famille")}</h3>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="block text-sm text-slate-700 dark:text-slate-300">Nom</label>
+                <label className="block text-sm text-slate-700 dark:text-slate-300">{tx("Nom")}</label>
                 <input value={newContact.name || ""} onChange={(e) => setNewContact((s) => ({ ...s, name: e.target.value }))} className="mt-1 w-full rounded-md border px-3 py-2 text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-slate-700 dark:text-slate-300">Relation</label>
+                <label className="block text-sm text-slate-700 dark:text-slate-300">{tx("Relation")}</label>
                 <input value={newContact.relation || ""} onChange={(e) => setNewContact((s) => ({ ...s, relation: e.target.value }))} className="mt-1 w-full rounded-md border px-3 py-2 text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-slate-700 dark:text-slate-300">Téléphone</label>
+                <label className="block text-sm text-slate-700 dark:text-slate-300">{tx("Téléphone")}</label>
                 <input value={newContact.phone || ""} onChange={(e) => setNewContact((s) => ({ ...s, phone: e.target.value }))} className="mt-1 w-full rounded-md border px-3 py-2 text-sm" />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setShowAddContactModal(false)} className="rounded-2xl border px-4 py-2 text-sm font-semibold">Annuler</button>
+              <button onClick={() => setShowAddContactModal(false)} className="rounded-2xl border px-4 py-2 text-sm font-semibold">{tx("Annuler")}</button>
               <button onClick={async () => {
-                if (!newContact.name || !newContact.phone) { alert("Remplissez le nom et le téléphone"); return; }
+                if (!newContact.name || !newContact.phone) { alert(tx("Remplissez le nom et le téléphone")); return; }
                 const contact: FamilyContact = { name: newContact.name!, relation: newContact.relation || "", phone: newContact.phone! };
                 await persistFamilyContact(contact);
-              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">{editingContact ? "Enregistrer" : "Ajouter"}</button>
+              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">{editingContact ? tx("Enregistrer") : tx("Ajouter")}</button>
             </div>
           </div>
         </div>
@@ -829,29 +857,29 @@ export default function ReceptionPatients() {
       {showInsuranceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-900">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Modifier assurance — {selectedPatient.name}</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tx("Modifier assurance —")} {txn(selectedPatient.name)}</h3>
             <div className="mt-4 grid gap-3">
-              <label className="text-sm">Compagnie</label>
+              <label className="text-sm">{tx("Compagnie")}</label>
               <input value={insuranceForm.company || ""} onChange={(e) => setInsuranceForm((s) => ({ ...s, company: e.target.value }))} className="w-full rounded-md border px-3 py-2" />
-              <label className="text-sm">Numéro police</label>
+              <label className="text-sm">{tx("Numéro police")}</label>
               <input value={insuranceForm.policyNumber || ""} onChange={(e) => setInsuranceForm((s) => ({ ...s, policyNumber: e.target.value }))} className="w-full rounded-md border px-3 py-2" />
-              <label className="text-sm">Date expiration</label>
+              <label className="text-sm">{tx("Date expiration")}</label>
               <input value={insuranceForm.expiryDate || ""} onChange={(e) => setInsuranceForm((s) => ({ ...s, expiryDate: e.target.value }))} className="w-full rounded-md border px-3 py-2" />
-              <label className="text-sm">Type couverture</label>
+              <label className="text-sm">{tx("Type couverture")}</label>
               <input value={insuranceForm.coverageType || ""} onChange={(e) => setInsuranceForm((s) => ({ ...s, coverageType: e.target.value }))} className="w-full rounded-md border px-3 py-2" />
-              <label className="text-sm">État</label>
+              <label className="text-sm">{tx("État")}</label>
               <select value={insuranceForm.status || "Active"} onChange={(e) => setInsuranceForm((s) => ({ ...s, status: e.target.value as InsuranceInfo["status"] }))} className="w-full rounded-md border px-3 py-2">
-                <option value="Active">Active</option>
-                <option value="Suspendue">Suspendue</option>
-                <option value="En attente validation">En attente validation</option>
+                <option value="Active">{tx("Active")}</option>
+                <option value="Suspendue">{tx("Suspendue")}</option>
+                <option value="En attente validation">{tx("En attente validation")}</option>
               </select>
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setShowInsuranceModal(false)} className="rounded-2xl border px-4 py-2">Annuler</button>
+              <button onClick={() => setShowInsuranceModal(false)} className="rounded-2xl border px-4 py-2">{tx("Annuler")}</button>
               <button onClick={() => {
                 setPatients((prev) => prev.map((p) => p.id === selectedPatient.id ? { ...p, insuranceInfo: { company: insuranceForm.company || "", policyNumber: insuranceForm.policyNumber || "", expiryDate: insuranceForm.expiryDate || "", coverageType: insuranceForm.coverageType || "", status: (insuranceForm.status as InsuranceInfo["status"]) || "Active" } } : p));
                 setShowInsuranceModal(false);
-              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-white">Enregistrer</button>
+              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-white">{tx("Enregistrer")}</button>
             </div>
           </div>
         </div>
@@ -860,32 +888,32 @@ export default function ReceptionPatients() {
       {showAppointmentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-900">
-            <h3 className="text-lg font-semibold">Créer rendez-vous — {selectedPatient?.name}</h3>
+            <h3 className="text-lg font-semibold">{tx("Créer rendez-vous —")} {txn(selectedPatient?.name)}</h3>
             <div className="mt-4 grid gap-3">
-              <label className="text-sm">Date & Heure</label>
+              <label className="text-sm">{tx("Date & Heure")}</label>
               <input id="appt-datetime" type="datetime-local" className="w-full rounded-md border px-3 py-2" />
-              <label className="text-sm">Type</label>
+              <label className="text-sm">{tx("Type")}</label>
               <select id="appt-type" value={selectedApptType} onChange={(e) => setSelectedApptType(e.target.value)} className="w-full rounded-md border px-3 py-2">
-                <option value="">Sélectionner un type</option>
-                {appointmentTypes.map((t: any) => (<option key={t.id || t.name} value={t.id || t.name}>{t.name || t.title}</option>))}
+                <option value="">{tx("Sélectionner un type")}</option>
+                {appointmentTypes.map((t: any) => (<option key={t.id || t.name} value={t.id || t.name}>{txn(t.name) || txn(t.title)}</option>))}
               </select>
-              <label className="text-sm">Médecin</label>
+              <label className="text-sm">{tx("Médecin")}</label>
               <select id="appt-doctor" value={selectedApptDoctor} onChange={(e) => setSelectedApptDoctor(e.target.value)} className="w-full rounded-md border px-3 py-2">
-                <option value="">Sélectionner un médecin</option>
-                {doctors.map((d: any) => (<option key={d.id} value={d.id}>{d.firstName ? `${d.firstName} ${d.lastName || ''}` : d.displayName || d.username}</option>))}
+                <option value="">{tx("Sélectionner un médecin")}</option>
+                {doctors.map((d: any) => (<option key={d.id} value={d.id}>{d.firstName ? `${d.firstName} ${d.lastName || ''}` : txn(d.displayName) || txn(d.username)}</option>))}
               </select>
-              <label className="text-sm">Notes</label>
+              <label className="text-sm">{tx("Notes")}</label>
               <textarea id="appt-notes" className="w-full rounded-md border px-3 py-2" />
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setShowAppointmentModal(false)} className="rounded-2xl border px-4 py-2">Annuler</button>
+              <button onClick={() => setShowAppointmentModal(false)} className="rounded-2xl border px-4 py-2">{tx("Annuler")}</button>
               <button onClick={async () => {
                 const dt = (document.getElementById('appt-datetime') as HTMLInputElement).value;
                 const type = selectedApptType || (document.getElementById('appt-type') as HTMLSelectElement).value;
                 const docId = selectedApptDoctor || (document.getElementById('appt-doctor') as HTMLSelectElement).value;
                 const notes = (document.getElementById('appt-notes') as HTMLTextAreaElement).value;
                 await persistAppointment({ datetime: dt, type, doctorId: docId, notes });
-              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-white">Créer</button>
+              }} className="rounded-2xl bg-slate-900 px-4 py-2 text-white">{tx("Créer")}</button>
             </div>
           </div>
         </div>

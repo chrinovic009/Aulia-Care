@@ -112,20 +112,27 @@ export type NursingCareTask = {
   updatedAt: string;
   service?: string | null;
   access?: { canWrite: boolean; mode: string; reason: string };
+  /** A round of a recurring schedule (care plan, watch, reassessment) rather than a one-time care. */
+  origin?: "round";
+  scheduleId?: string;
+  dueAt?: string;
+  /** Gesture of the nursing catalogue to record for this round. */
+  act?: { service: string; code: string } | null;
 };
 
+// Critical bedside entries: kept on the device when the network is down, with the time they were made.
 export const updateNurseCareTask = async (
   taskId: string,
   payload: { status: "COMPLETED" | "MISSED" | "ESCALATED"; observation?: string; escalationReason?: string },
-) => apiFetch<NursingCareTask>(`/hospitalizations/nurse/care-tasks/${taskId}`, {
+) => sendOrQueue<NursingCareTask>("Soin infirmier", `/hospitalizations/nurse/care-tasks/${taskId}`, {
   method: "PATCH",
-  body: JSON.stringify(payload),
+  body: JSON.stringify({ ...payload, performedAt: new Date().toISOString() }),
 });
 
 export const recordNurseRound = async (hospitalizationId: string, payload: Record<string, unknown>) => {
-  return apiFetch(`/hospitalizations/${hospitalizationId}/nurse-rounds`, {
+  return sendOrQueue("Observation infirmière", `/hospitalizations/${hospitalizationId}/nurse-rounds`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, performedAt: new Date().toISOString() }),
   });
 };
 

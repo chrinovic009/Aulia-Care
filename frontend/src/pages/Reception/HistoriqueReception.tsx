@@ -5,6 +5,7 @@ import PageMeta from "../../components/common/PageMeta";
 import { ClientPagination, useClientPagination } from "../../components/common/ClientPagination";
 import { fetchReceptionVisits, type ReceptionVisitRecord } from "../../api/reception";
 import { formatPatientDossierId } from "../../utils/formatId";
+import { appLocale, tx, txn } from "../../i18n";
 
 type AdmissionRecord = {
   id: string;
@@ -23,7 +24,7 @@ type AdmissionRecord = {
 };
 
 const formatDate = (value?: string | null) =>
-  value ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value)) : "-";
+  value ? new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium" }).format(new Date(value)) : "-";
 
 const patientName = (patient: ReceptionVisitRecord["patient"]) =>
   [patient.firstName, patient.middleName, patient.lastName].filter(Boolean).join(" ") || "Patient";
@@ -134,29 +135,29 @@ export default function HistoriqueReception() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <PageMeta title="Historique reception | Aulia Care" description="Historique reception alimente par PostgreSQL." />
-      <PageBreadcrumb pageTitle="Historique reception" />
+      <PageMeta title={tx("Historique reception | Aulia Care")} description={tx("Historique reception alimente par PostgreSQL.")} />
+      <PageBreadcrumb pageTitle={tx("Historique reception")} />
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase text-slate-500">Source PostgreSQL</p>
-            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">Historique des admissions</h1>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Patients recus, bons paramedicaux, urgences et orientations enregistres par la reception.</p>
+            <p className="text-xs font-semibold uppercase text-slate-500">{tx("Source PostgreSQL")}</p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{tx("Historique des admissions")}</h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{tx("Patients recus, bons paramedicaux, urgences et orientations enregistres par la reception.")}</p>
           </div>
-          <button onClick={loadHistory} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Actualiser</button>
+          <button onClick={loadHistory} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white">{tx("Actualiser")}</button>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-5">
-          <Metric label="Admissions" value={metrics.total} />
-          <Metric label="Ce mois" value={metrics.month} tone="blue" />
-          <Metric label="Patients uniques" value={metrics.uniquePatients} tone="green" />
-          <Metric label="Urgences" value={metrics.urgent} tone="red" />
-          <Metric label="Bons paramedicaux" value={metrics.voucher} tone="amber" />
+          <Metric label={tx("Admissions")} value={metrics.total} />
+          <Metric label={tx("Ce mois")} value={metrics.month} tone="blue" />
+          <Metric label={tx("Patients uniques")} value={metrics.uniquePatients} tone="green" />
+          <Metric label={tx("Urgences")} value={metrics.urgent} tone="red" />
+          <Metric label={tx("Bons paramedicaux")} value={metrics.voucher} tone="amber" />
         </div>
       </section>
 
-      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{txn(error)}</div>}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
         <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -164,39 +165,39 @@ export default function HistoriqueReception() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher patient, service, statut, assurance..."
+              placeholder={tx("Rechercher patient, service, statut, assurance...")}
               className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white md:max-w-md"
             />
-            <p className="text-sm text-slate-500">{filteredRecords.length} entree(s)</p>
+            <p className="text-sm text-slate-500">{filteredRecords.length} {tx("entree(s)")}</p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
                 <tr>
-                  <th className="py-3 pr-4">Dossier</th>
-                  <th className="py-3 pr-4">Patient</th>
-                  <th className="py-3 pr-4">Service</th>
-                <th className="py-3 pr-4">Réceptionniste</th>
-                  <th className="py-3 pr-4">Date</th>
-                  <th className="py-3 pr-4">Statut</th>
-                  <th className="py-3 pr-4">Assurance</th>
+                  <th className="py-3 pr-4">{tx("Dossier")}</th>
+                  <th className="py-3 pr-4">{tx("Patient")}</th>
+                  <th className="py-3 pr-4">{tx("Service")}</th>
+                <th className="py-3 pr-4">{tx("Réceptionniste")}</th>
+                  <th className="py-3 pr-4">{tx("Date")}</th>
+                  <th className="py-3 pr-4">{tx("Statut")}</th>
+                  <th className="py-3 pr-4">{tx("Assurance")}</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
-                  <tr><td colSpan={7} className="py-8 text-center text-slate-500">Chargement...</td></tr>
+                  <tr><td colSpan={7} className="py-8 text-center text-slate-500">{tx("Chargement...")}</td></tr>
                 ) : filteredRecords.length === 0 ? (
-                  <tr><td colSpan={7} className="py-8 text-center text-slate-500">Aucune admission trouvee.</td></tr>
+                  <tr><td colSpan={7} className="py-8 text-center text-slate-500">{tx("Aucune admission trouvee.")}</td></tr>
                 ) : admissionPagination.pageItems.map((record) => (
                   <tr key={record.visitId} onClick={() => setSelectedRecord(record)} className="cursor-pointer border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950">
                     <td className="py-3 pr-4 font-medium text-slate-900 dark:text-white">{record.id}</td>
-                    <td className="py-3 pr-4">{record.patient}</td>
-                    <td className="py-3 pr-4">{record.service}</td>
-                    <td className="py-3 pr-4">{record.receptionist}</td>
-                    <td className="py-3 pr-4">{record.entryDate}</td>
+                    <td className="py-3 pr-4">{txn(record.patient)}</td>
+                    <td className="py-3 pr-4">{txn(record.service)}</td>
+                    <td className="py-3 pr-4">{txn(record.receptionist)}</td>
+                    <td className="py-3 pr-4">{txn(record.entryDate)}</td>
                     <td className="py-3 pr-4"><StatusBadge status={record.status} /></td>
-                    <td className="py-3 pr-4">{record.insurance}</td>
+                    <td className="py-3 pr-4">{txn(record.insurance)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -207,36 +208,36 @@ export default function HistoriqueReception() {
             totalItems={filteredRecords.length}
             totalPages={admissionPagination.totalPages}
             onPageChange={admissionPagination.setPage}
-            label="admissions"
+            label={tx("admissions")}
           />
         </section>
 
         <aside className="space-y-6">
           <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-semibold text-slate-900 dark:text-white">Detail selection</h2>
+            <h2 className="font-semibold text-slate-900 dark:text-white">{tx("Detail selection")}</h2>
             {selectedRecord ? (
               <div className="mt-4 space-y-3">
-                <Info label="Patient" value={selectedRecord.patient} />
-                <Info label="Service" value={selectedRecord.service} />
-                <Info label="Réceptionniste" value={selectedRecord.receptionist} />
-                <Info label="Motif" value={selectedRecord.reason} />
-                <Info label="Heure d'arrivee" value={`${selectedRecord.entryHour}h`} />
-                <Info label="Statut" value={<StatusBadge status={selectedRecord.status} />} />
+                <Info label={tx("Patient")} value={selectedRecord.patient} />
+                <Info label={tx("Service")} value={selectedRecord.service} />
+                <Info label={tx("Réceptionniste")} value={selectedRecord.receptionist} />
+                <Info label={tx("Motif")} value={selectedRecord.reason} />
+                <Info label={tx("Heure d'arrivee")} value={`${selectedRecord.entryHour}h`} />
+                <Info label={tx("Statut")} value={<StatusBadge status={selectedRecord.status} />} />
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">Selectionnez une admission.</p>
+              <p className="mt-4 text-sm text-slate-500">{tx("Selectionnez une admission.")}</p>
             )}
           </section>
 
           <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-semibold text-slate-900 dark:text-white">Patients frequents</h2>
+            <h2 className="font-semibold text-slate-900 dark:text-white">{tx("Patients frequents")}</h2>
             <div className="mt-4 space-y-3">
               {frequentAdmissions.length === 0 ? (
-                <p className="text-sm text-slate-500">Aucune recurrence detectee.</p>
+                <p className="text-sm text-slate-500">{tx("Aucune recurrence detectee.")}</p>
               ) : frequentAdmissions.map((item) => (
                 <div key={item.patientId} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
-                  <span className="font-medium text-slate-900 dark:text-white">{item.patient}</span>
-                  <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{item.count}</span>
+                  <span className="font-medium text-slate-900 dark:text-white">{txn(item.patient)}</span>
+                  <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{txn(item.count)}</span>
                 </div>
               ))}
             </div>
@@ -255,11 +256,11 @@ function Metric({ label, value, tone = "default" }: { label: string; value: numb
     red: "text-red-700 dark:text-red-300",
     amber: "text-amber-700 dark:text-amber-300",
   };
-  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-xs text-slate-500">{label}</p><p className={`mt-2 text-2xl font-semibold ${colors[tone]}`}>{value}</p></div>;
+  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-xs text-slate-500">{txn(label)}</p><p className={`mt-2 text-2xl font-semibold ${colors[tone]}`}>{txn(value)}</p></div>;
 }
 
 function Info({ label, value }: { label: string; value: ReactNode }) {
-  return <div className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950"><p className="text-xs text-slate-500">{label}</p><div className="mt-1 font-medium text-slate-900 dark:text-white">{value}</div></div>;
+  return <div className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950"><p className="text-xs text-slate-500">{txn(label)}</p><div className="mt-1 font-medium text-slate-900 dark:text-white">{txn(value)}</div></div>;
 }
 
 const VISIT_STATUS_LABELS: Record<string, string> = {
@@ -282,5 +283,5 @@ function StatusBadge({ status }: { status: string }) {
     : normalized.includes("ANNULE")
     ? "bg-red-100 text-red-700"
     : "bg-blue-100 text-blue-700";
-  return <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{label}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{txn(label)}</span>;
 }

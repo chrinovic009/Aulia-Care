@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
+import { tr, tx, txn } from "../../i18n";
 
 const minutesKey = (userId?: string) =>
   `aulia.session-lock.minutes.${userId || "anonymous"}`;
@@ -487,7 +488,7 @@ export default function SessionLock() {
       <section className="w-full max-w-sm rounded-3xl border border-white/20 bg-slate-950/75 p-6 text-center text-white shadow-2xl backdrop-blur-xl">
         <img
           src="/logo/logo.png"
-          alt="Aulia Care"
+          alt={tx("Aulia Care")}
           className="mx-auto h-16 w-16 object-contain"
           onError={(event) => {
             event.currentTarget.style.display =
@@ -496,13 +497,13 @@ export default function SessionLock() {
         />
 
         <h1 className="mt-4 text-xl font-bold">
-          Session verrouillée
+          {tx("Session verrouillée")}
         </h1>
 
         <p className="mt-2 text-sm text-slate-200">
           {checkingPin
-            ? "Vérification de la sécurité de votre session…"
-            : `${currentUser?.displayName}, saisissez votre code PIN pour reprendre.`}
+            ? tx("Vérification de la sécurité de votre session…")
+            : tr("{0}, saisissez votre code PIN pour reprendre.", currentUser?.displayName)}
         </p>
 
         {!checkingPin && (
@@ -535,7 +536,7 @@ export default function SessionLock() {
 
             {error && (
               <p className="mt-3 text-sm text-red-200">
-                {error}
+                {txn(error)}
               </p>
             )}
 
@@ -572,7 +573,7 @@ export default function SessionLock() {
                   }
                   className="h-12 rounded-xl bg-white/10 text-lg font-semibold active:bg-aulia-teal"
                 >
-                  {value}
+                  {txn(value)}
                 </button>
               ))}
             </div>
@@ -584,7 +585,7 @@ export default function SessionLock() {
               }
               className="mt-5 w-full rounded-xl bg-aulia-teal px-4 py-3 font-bold text-white hover:bg-aulia-teal/90"
             >
-              Déverrouiller
+              {tx("Déverrouiller")}
             </button>
           </>
         )}

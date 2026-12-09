@@ -5,6 +5,7 @@ import { ApexOptions } from "apexcharts";
 import flatpickr from "flatpickr";
 import { CalenderIcon } from "../../icons";
 import { fetchPatientsFromDatabase, fetchHospitalizationsFromDatabase } from "../../api/reception";
+import { appLocale, tx, txn } from "../../i18n";
 
 const rangeOptions = [
   { key: "today", label: "Aujourd'hui" },
@@ -76,7 +77,7 @@ export default function StatisticsChart() {
         return Array.from({ length: 7 }).map((_, index) => {
           const date = new Date();
           date.setDate(date.getDate() - (6 - index));
-          return date.toLocaleDateString("fr-FR", { weekday: "short" });
+          return date.toLocaleDateString(appLocale(), { weekday: "short" });
         });
       }
 
@@ -317,11 +318,11 @@ export default function StatisticsChart() {
 
         <div className="w-full">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Flux des patients
+            {tx("Flux des patients")}
           </h3>
 
           <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">
-            Patients ambulants vs hospitalisés
+            {tx("Patients ambulants vs hospitalisés")}
           </p>
         </div>
 
@@ -341,7 +342,7 @@ export default function StatisticsChart() {
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                {option.label}
+                {txn(option.label)}
               </button>
             ))}
           </div>
@@ -354,7 +355,7 @@ export default function StatisticsChart() {
             <input
               ref={datePickerRef}
               className="h-10 w-10 cursor-pointer rounded-lg border border-gray-200 bg-white text-sm font-medium text-transparent outline-none dark:border-gray-700 dark:bg-gray-800 lg:h-auto lg:w-40 lg:py-2 lg:pl-10 lg:pr-3 lg:text-gray-700 dark:lg:text-gray-300"
-              placeholder="Choisir une plage"
+              placeholder={tx("Choisir une plage")}
             />
           </div>
         </div>
@@ -363,11 +364,11 @@ export default function StatisticsChart() {
       {/* CHART */}
       {error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-700 dark:bg-red-950/20 dark:text-red-300">
-          {error}
+          {txn(error)}
         </div>
       ) : noChartData ? (
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-          Aucune donnée disponible pour cette période.
+          {tx("Aucune donnée disponible pour cette période.")}
         </div>
       ) : (
         <div className="max-w-full overflow-x-auto custom-scrollbar">
@@ -387,31 +388,31 @@ export default function StatisticsChart() {
 
         <div className="rounded-2xl bg-gray-50 p-4 dark:bg-white/[0.03]">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Admissions aujourd’hui
+            {tx("Admissions aujourd’hui")}
           </p>
 
           <h4 className="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">
-            {todayAdmissions}
+            {txn(todayAdmissions)}
           </h4>
         </div>
 
         <div className="rounded-2xl bg-gray-50 p-4 dark:bg-white/[0.03]">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Temps moyen d’attente
+            {tx("Temps moyen d’attente")}
           </p>
 
           <h4 className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
-            {averageWait}
+            {txn(averageWait)}
           </h4>
         </div>
 
         <div className="rounded-2xl bg-gray-50 p-4 dark:bg-white/[0.03]">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Capacité actuelle
+            {tx("Capacité actuelle")}
           </p>
 
           <h4 className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-            {capacity || "Non disponible"}
+            {txn(capacity) || tx("Non disponible")}
           </h4>
         </div>
       </div>

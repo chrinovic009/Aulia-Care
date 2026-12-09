@@ -1,10 +1,11 @@
 import RoleMessages from "../../components/messages/RoleMessages";
+import { tx } from "../../i18n";
 
 export default function MessagesFinance() {
   return (
     <RoleMessages
-      title="Messages finance | Aulia Care"
-      description="Messagerie sécurisée avec les personnels, l’administration et le super-administrateur."
+      title={tx("Messages finance | Aulia Care")}
+      description={tx("Messagerie sécurisée avec les personnels, l’administration et le super-administrateur.")}
     />
   );
 }

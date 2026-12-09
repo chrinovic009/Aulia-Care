@@ -8,6 +8,7 @@ import {
 } from "../../ui/table";
 
 import Badge from "../../ui/badge/Badge";
+import { tx, txn } from "../../../i18n";
 
 interface HealthResult {
   id: number;
@@ -262,30 +263,30 @@ export default function BasicTableOne() {
         <div className="flex flex-col gap-4 mb-4">
           <div>
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Examens et résultats médicaux
+              {tx("Examens et résultats médicaux")}
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Dossier de {patientName}
+              {tx("Dossier de")} {txn(patientName)}
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="w-full sm:w-auto">
               <label className="sr-only" htmlFor="search-results">
-                Rechercher
+                {tx("Rechercher")}
               </label>
               <input
                 id="search-results"
                 type="text"
                 value={searchValue}
                 onChange={handleSearchChange}
-                placeholder="Recherche libre..."
+                placeholder={tx("Recherche libre...")}
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 shadow-theme-xs outline-none transition focus:border-theme-500 focus:ring-2 focus:ring-theme-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:focus:border-theme-400"
               />
             </div>
             <div>
               <label className="sr-only" htmlFor="status-filter">
-                Filtrer par statut
+                {tx("Filtrer par statut")}
               </label>
               <select
                 id="status-filter"
@@ -293,10 +294,10 @@ export default function BasicTableOne() {
                 onChange={handleStatusFilterChange}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 shadow-theme-xs outline-none transition focus:border-theme-500 focus:ring-2 focus:ring-theme-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:focus:border-theme-400"
               >
-                <option value="All">Tous les statuts</option>
-                <option value="Normal">Normal</option>
-                <option value="Abnormal">Anormal</option>
-                <option value="Pending">En attente</option>
+                <option value="All">{tx("Tous les statuts")}</option>
+                <option value="Normal">{tx("Normal")}</option>
+                <option value="Abnormal">{tx("Anormal")}</option>
+                <option value="Pending">{tx("En attente")}</option>
               </select>
             </div>
           </div>
@@ -313,31 +314,31 @@ export default function BasicTableOne() {
                 isHeader
                 className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Examen
+                {tx("Examen")}
               </TableCell>
               <TableCell
                 isHeader
                 className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Service
+                {tx("Service")}
               </TableCell>
               <TableCell
                 isHeader
                 className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Médecin
+                {tx("Médecin")}
               </TableCell>
               <TableCell
                 isHeader
                 className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Date
+                {tx("Date")}
               </TableCell>
               <TableCell
                 isHeader
                 className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Résultat
+                {tx("Résultat")}
               </TableCell>
             </TableRow>
           </TableHeader>
@@ -347,20 +348,20 @@ export default function BasicTableOne() {
             {paginatedResults.map((record) => (
               <TableRow key={record.id}>
                 <TableCell className="px-5 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                  {record.exam}
+                  {txn(record.exam)}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                  {record.department}
+                  {txn(record.department)}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                  {record.doctor}
+                  {txn(record.doctor)}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                  {record.date}
+                  {txn(record.date)}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
                   <div className="flex flex-col gap-1">
-                    <span>{record.resultSummary}</span>
+                    <span>{txn(record.resultSummary)}</span>
                     <Badge
                       size="sm"
                       color={
@@ -371,7 +372,7 @@ export default function BasicTableOne() {
                           : "error"
                       }
                     >
-                      {record.status === "Abnormal" ? "Anormal" : record.status}
+                      {record.status === "Abnormal" ? tx("Anormal") : txn(record.status)}
                     </Badge>
                   </div>
                 </TableCell>
@@ -383,7 +384,7 @@ export default function BasicTableOne() {
                   colSpan={5}
                   className="py-8 text-center text-gray-500 text-theme-sm dark:text-gray-400"
                 >
-                  Aucun résultat ne correspond à votre recherche.
+                  {tx("Aucun résultat ne correspond à votre recherche.")}
                 </TableCell>
               </TableRow>
             )}
@@ -397,9 +398,9 @@ export default function BasicTableOne() {
           <div className="text-sm text-gray-600 dark:text-gray-400">
             {filteredResults.length > 0 && (
               <>
-                Affichage {startIndex + 1} à{" "}
-                {Math.min(startIndex + ITEMS_PER_PAGE, filteredResults.length)}{" "}
-                sur {filteredResults.length} résultats
+                {tx("Affichage")} {txn(startIndex + 1)} {tx("à")}{" "}
+                {txn(Math.min(startIndex + ITEMS_PER_PAGE, filteredResults.length))}{" "}
+                {tx("sur")} {filteredResults.length} {tx("résultats")}
               </>
             )}
           </div>
@@ -409,7 +410,7 @@ export default function BasicTableOne() {
               disabled={currentPage === 0}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-theme-xs outline-none transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              ← Précédent
+              {tx("← Précédent")}
             </button>
             <div className="flex gap-2">
               {Array.from({ length: totalPages }, (_, i) => i).map((page) => (
@@ -422,7 +423,7 @@ export default function BasicTableOne() {
                       : "bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                   }`}
                 >
-                  {page + 1}
+                  {txn(page + 1)}
                 </button>
               ))}
             </div>
@@ -431,7 +432,7 @@ export default function BasicTableOne() {
               disabled={currentPage === totalPages - 1}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-theme-xs outline-none transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              Suivant →
+              {tx("Suivant →")}
             </button>
           </div>
         </div>

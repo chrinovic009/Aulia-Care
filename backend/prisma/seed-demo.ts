@@ -50,7 +50,7 @@ const roleIds: Record<RoleSlug, string> = {
   PATIENT: '21111111-1111-4111-8111-111111111125',
   MIDWIFE: '21111111-1111-4111-8111-111111111126',
   PARAMEDIC: '21111111-1111-4111-8111-111111111127',
-  DISPATCHER: '21111111-1111-4111-8111-111111111128',
+  DIALYSIS_STAFF: '21111111-1111-4111-8111-111111111128',
 } as Record<RoleSlug, string>;
 
 const demoRoles = [
@@ -98,10 +98,10 @@ const departmentData = [
 ] as const;
 
 const serviceData = [
-  { id: '41111111-1111-4111-8111-111111111111', name: 'Consultation générale DEMO', category: ServiceCategory.CONSULTATION, isParamedical: false },
-  { id: '41111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', category: ServiceCategory.LABORATORY, isParamedical: true },
-  { id: '41111111-1111-4111-8111-111111111113', name: 'Imagerie DEMO', category: ServiceCategory.IMAGING, isParamedical: true },
-  { id: '41111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', category: ServiceCategory.PHARMACY, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111111', name: 'Consultation générale DEMO', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', location: 'à droite de l’accueil', category: ServiceCategory.CONSULTATION, isParamedical: false },
+  { id: '41111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', location: 'après la caisse', category: ServiceCategory.LABORATORY, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111113', name: 'Imagerie DEMO', building: 'B', floor: 'Niveau 1', wing: 'Aile ouest', location: 'escalier B', category: ServiceCategory.IMAGING, isParamedical: true },
+  { id: '41111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', location: 'guichet vitré', category: ServiceCategory.PHARMACY, isParamedical: true },
 ] as const;
 
 const patientData = [
@@ -118,10 +118,10 @@ const patientData = [
 // public fictitious dataset.  Keeping the fixtures explicit makes a second
 // seed idempotent and lets the guard reject an already populated database.
 const serviceUnitData = [
-  { id: '61111111-1111-4111-8111-111111111111', name: 'Consultations DEMO', departmentId: departmentData[1].id, category: ServiceCategory.CONSULTATION },
-  { id: '61111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', departmentId: departmentData[2].id, category: ServiceCategory.LABORATORY },
-  { id: '61111111-1111-4111-8111-111111111113', name: 'Radiologie DEMO', departmentId: departmentData[3].id, category: ServiceCategory.IMAGING },
-  { id: '61111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', departmentId: departmentData[4].id, category: ServiceCategory.PHARMACY },
+  { id: '61111111-1111-4111-8111-111111111111', name: 'Consultations DEMO', departmentId: departmentData[1].id, building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', category: ServiceCategory.CONSULTATION },
+  { id: '61111111-1111-4111-8111-111111111112', name: 'Laboratoire DEMO', departmentId: departmentData[2].id, building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', category: ServiceCategory.LABORATORY },
+  { id: '61111111-1111-4111-8111-111111111113', name: 'Radiologie DEMO', departmentId: departmentData[3].id, building: 'B', floor: 'Niveau 1', wing: 'Aile ouest', category: ServiceCategory.IMAGING },
+  { id: '61111111-1111-4111-8111-111111111114', name: 'Pharmacie DEMO', departmentId: departmentData[4].id, building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', category: ServiceCategory.PHARMACY },
 ] as const;
 
 const fixtureIds = {
@@ -185,7 +185,7 @@ const attendanceRoles = new Set<RoleSlug>([
   RoleSlug.ANESTHESIOLOGIST,
   RoleSlug.MIDWIFE,
   RoleSlug.PARAMEDIC,
-  RoleSlug.DISPATCHER,
+  RoleSlug.DIALYSIS_STAFF,
 ]);
 
 /** The public baseline intentionally contains accounts and patients only.
@@ -229,6 +229,75 @@ const demoChecklist = [
   { phase: 'SIGN_OUT', label: 'Avant la sortie de salle', items: ['Intitulé de l’intervention enregistré', 'Compte des instruments, compresses et aiguilles correct', 'Prélèvements étiquetés', 'Problèmes de matériel signalés', 'Consignes postopératoires transmises à l’équipe de réveil'] },
 ];
 const dialysisSteps = ['ARRIVAL', 'PRE_WEIGHT', 'PRE_ASSESSMENT', 'ACCESS_CHECK', 'MACHINE_PREP', 'CONNECTION', 'START', 'MONITORING', 'END', 'DISCONNECTION', 'POST_ASSESSMENT', 'CLOSURE'];
+
+/** Fictitious HR data: contracts and salaries, two late arrivals (one over an hour), pending leave and a replacement. */
+async function seedHumanResources(tx: Prisma.TransactionClient) {
+  const salaries: Partial<Record<RoleSlug, number>> = {
+    [RoleSlug.PHYSICIAN]: 1800, [RoleSlug.SURGEON]: 2500, [RoleSlug.NURSE]: 650, [RoleSlug.MIDWIFE]: 700, [RoleSlug.FINANCE]: 1100,
+    [RoleSlug.CASHIER]: 450, [RoleSlug.RECEPTIONIST]: 400, [RoleSlug.LAB_MANAGER]: 1200, [RoleSlug.RADIOLOGIST]: 1600, [RoleSlug.PHARMACIST]: 1000,
+    [RoleSlug.PARAMEDIC]: 550,
+  };
+  await tx.hrPolicy.upsert({ where: { clinicId: CLINIC_ID }, update: {}, create: { clinicId: CLINIC_ID } });
+  const staff = accounts.filter((account) => attendanceRoles.has(account.role));
+  for (const [index, account] of staff.entries()) {
+    const id = `8b111111-1111-4111-8111-${String(index + 1).padStart(12, '0')}`;
+    await tx.employeeContract.upsert({
+      where: { id }, update: {},
+      create: { id, employeeId: account.employeeId, type: index % 4 === 3 ? 'TEMPORARY' : 'PERMANENT', startDate: new Date('2026-01-01T00:00:00.000Z'), endDate: index % 4 === 3 ? new Date(Date.now() + 20 * 86_400_000) : null, salary: salaries[account.role] ?? 600, currency: 'USD', frequency: 'MONTHLY', reason: 'Embauche (démonstration)' },
+    });
+  }
+  const employeeOf = (username: string) => accounts.find((account) => account.username === username)!.employeeId;
+  // Two late arrivals this month for the nurse: 3 h 46 min and 25 min (planned start 07:30, Lubumbashi).
+  const day = (daysAgo: number) => { const date = new Date(Date.now() - daysAgo * 86_400_000); date.setUTCHours(5, 30, 0, 0); return date; };
+  const late = [{ id: '8c111111-1111-4111-8111-000000000001', daysAgo: 2, minutes: 226 }, { id: '8c111111-1111-4111-8111-000000000002', daysAgo: 1, minutes: 25 }];
+  for (const entry of late) {
+    const plannedStartAt = day(entry.daysAgo);
+    await tx.attendance.upsert({
+      where: { id: entry.id }, update: {},
+      create: { id: entry.id, employeeId: employeeOf('demo.infirmier'), plannedStartAt, plannedEndAt: new Date(plannedStartAt.getTime() + 10 * 3_600_000), clockInAt: new Date(plannedStartAt.getTime() + entry.minutes * 60_000), clockOutAt: new Date(plannedStartAt.getTime() + 10 * 3_600_000), status: 'LATE', handoverState: 'COMPLETED' },
+    });
+  }
+  const isoIn = (days: number) => { const date = new Date(Date.now() + days * 86_400_000); date.setUTCHours(0, 0, 0, 0); return date; };
+  await tx.leaveRequest.upsert({
+    where: { id: '8d111111-1111-4111-8111-000000000001' }, update: {},
+    create: { id: '8d111111-1111-4111-8111-000000000001', employeeId: employeeOf('demo.infirmier'), leaveType: 'BEREAVEMENT', startDate: isoIn(3), endDate: isoIn(5), days: 3, deductsBalance: false, reason: 'Décès d’un proche (fictif)', status: 'PENDING', replacementEmployeeId: employeeOf('demo.sagefemme') },
+  });
+  await tx.leaveRequest.upsert({
+    where: { id: '8d111111-1111-4111-8111-000000000002' }, update: {},
+    create: { id: '8d111111-1111-4111-8111-000000000002', employeeId: employeeOf('demo.reception'), leaveType: 'ANNUAL', startDate: isoIn(14), endDate: isoIn(18), days: 4, deductsBalance: true, reason: null, status: 'PENDING' },
+  });
+  await tx.replacementRequest.upsert({
+    where: { id: '8e111111-1111-4111-8111-000000000001' }, update: {},
+    create: { id: '8e111111-1111-4111-8111-000000000001', clinicId: CLINIC_ID, requesterId: employeeOf('demo.infirmier'), replacerId: employeeOf('demo.sagefemme'), leaveRequestId: '8d111111-1111-4111-8111-000000000001', startAt: isoIn(3), endAt: new Date(isoIn(5).getTime() + 86_399_000), reason: 'Deuil — démonstration', status: 'PENDING_COLLEAGUE' },
+  });
+}
+
+/**
+ * Chirurgie générale DEMO: its responsable (the demo surgeon) has built the
+ * unit's services as in a real hospital, with a price on each act.
+ */
+async function seedCareOfferings(tx: Prisma.TransactionClient) {
+  const departmentId = '31111111-1111-4111-8111-111111111116';
+  const unitId = '61111111-1111-4111-8111-111111111115';
+  const surgeonId = accounts.find((account) => account.username === 'demo.chirurgien')!.id;
+  await tx.department.upsert({ where: { id: departmentId }, update: {}, create: { id: departmentId, clinicId: CLINIC_ID, name: 'Chirurgie DEMO', code: 'DEMO-CHI', type: DepartmentType.SURGERY, sourceNode: DEMO_SOURCE_NODE } });
+  await tx.serviceUnit.upsert({ where: { id: unitId }, update: {}, create: { id: unitId, clinicId: CLINIC_ID, departmentId, name: 'Chirurgie générale DEMO', category: ServiceCategory.OTHER_CLINICAL, active: true, sourceNode: DEMO_SOURCE_NODE } });
+  await tx.serviceUnitResponsable.upsert({ where: { serviceUnitId_userId: { serviceUnitId: unitId, userId: surgeonId } }, update: { active: true }, create: { clinicId: CLINIC_ID, serviceUnitId: unitId, userId: surgeonId } });
+  const items: Array<[string, string | null, string, number | null, number]> = [
+    ['9e111111-1111-4111-8111-111111111111', null, 'Chirurgie viscérale et digestive', null, 0],
+    ['9e111111-1111-4111-8111-111111111112', '9e111111-1111-4111-8111-111111111111', 'Appendicectomie', 350000, 0],
+    ['9e111111-1111-4111-8111-111111111113', '9e111111-1111-4111-8111-111111111111', 'Cure de hernie inguinale', 250000, 1],
+    ['9e111111-1111-4111-8111-111111111114', null, 'Chirurgie orthopédique', null, 1],
+    ['9e111111-1111-4111-8111-111111111115', '9e111111-1111-4111-8111-111111111114', 'Réduction de fracture', 150000, 0],
+    ['9e111111-1111-4111-8111-111111111116', '9e111111-1111-4111-8111-111111111114', 'Plâtre', 40000, 1],
+  ];
+  for (const [id, parentId, name, price, position] of items) {
+    await tx.careOffering.upsert({ where: { id }, update: {}, create: { id, clinicId: CLINIC_ID, serviceUnitId: unitId, parentId, name, price, position, createdById: surgeonId } });
+    if (price !== null && !(await tx.careOfferingPrice.findFirst({ where: { offeringId: id }, select: { id: true } }))) {
+      await tx.careOfferingPrice.create({ data: { clinicId: CLINIC_ID, offeringId: id, amount: price, setById: surgeonId } });
+    }
+  }
+}
 
 async function seedCareUnits(tx: Prisma.TransactionClient) {
   const byUsername = (username: string) => accounts.find((account) => account.username === username)!.id;
@@ -356,7 +425,8 @@ async function assertNoForeignData(tx: Prisma.TransactionClient) {
     tx.patient.findFirst({ where: { id: { notIn: patientData.map((patient) => patient.id) } }, select: { id: true } }),
     tx.department.findFirst({ where: { id: { notIn: departmentData.map((department) => department.id) } }, select: { id: true } }),
     tx.service.findFirst({ where: { id: { notIn: serviceData.map((service) => service.id) } }, select: { id: true } }),
-    tx.role.findFirst({ where: { id: { notIn: demoRoles.map((role) => roleIds[role]) } }, select: { id: true } }),
+    // Platform reference roles inserted by migrations (id 'aulia-…', e.g. MEDICAL_DIRECTOR) are not foreign data.
+    tx.role.findFirst({ where: { id: { notIn: demoRoles.map((role) => roleIds[role]) }, NOT: { id: { startsWith: 'aulia-' } } }, select: { id: true } }),
     tx.serviceUnit.findFirst({ where: { id: { notIn: serviceUnitData.map((unit) => unit.id) } }, select: { id: true } }),
     tx.appointment.findFirst({ where: { id: { notIn: appointments.map((record) => record.id) } }, select: { id: true } }),
     tx.consultation.findFirst({ where: { id: { notIn: consultations.map((record) => record.id) } }, select: { id: true } }),
@@ -385,13 +455,15 @@ async function assertNoForeignData(tx: Prisma.TransactionClient) {
     tx.hospitalization.findFirst({ where: { id: { not: '8a111111-1111-4111-8111-111111111111' } }, select: { id: true } }),
   ]);
 
-  if ([clinic, user, employee, patient, department, service, role, serviceUnit,
+  const found = { clinic, user, employee, patient, department, service, role, serviceUnit,
     appointment, consultation, visit, vital, invoice, payment, invoiceLine,
     labSection, labCategory, labTest, labRequest, labItem, labResult,
     imagingCatalogue, imagingMachine, imagingRequest, imagingReport,
     medicationSection, medicationCategory, medication, stockLot, salePrice,
-    prescription, prescriptionLine, hospitalization].some(Boolean)) {
-    throw new Error('Refus : des enregistrements étrangers à la démonstration sont présents dans cette base.');
+    prescription, prescriptionLine, hospitalization };
+  const foreign = Object.entries(found).filter(([, row]) => Boolean(row)).map(([name]) => name);
+  if (foreign.length) {
+    throw new Error(`Refus : des enregistrements étrangers à la démonstration sont présents dans cette base (${foreign.join(', ')}).`);
   }
 }
 
@@ -475,7 +547,7 @@ async function main() {
     for (const service of serviceData) {
       await tx.service.upsert({
         where: { id: service.id },
-        update: { name: service.name, category: service.category, isParamedical: service.isParamedical, clinicId: CLINIC_ID, active: true },
+        update: { name: service.name, category: service.category, isParamedical: service.isParamedical, building: service.building, floor: service.floor, wing: service.wing, location: service.location, clinicId: CLINIC_ID, active: true },
         create: { ...service, clinicId: CLINIC_ID, active: true, sourceNode: DEMO_SOURCE_NODE },
       });
     }
@@ -484,7 +556,7 @@ async function main() {
       for (const unit of serviceUnitData) {
         await tx.serviceUnit.upsert({
           where: { id: unit.id },
-          update: { name: unit.name, departmentId: unit.departmentId, clinicId: CLINIC_ID, category: unit.category, active: true },
+          update: { name: unit.name, departmentId: unit.departmentId, clinicId: CLINIC_ID, category: unit.category, building: unit.building, floor: unit.floor, wing: unit.wing, active: true },
           create: { ...unit, clinicId: CLINIC_ID, active: true, sourceNode: DEMO_SOURCE_NODE },
         });
       }
@@ -732,11 +804,70 @@ async function main() {
       create: { id: '8a111111-1111-4111-8111-111111111111', patientId: patientData[1].id, clinicId: CLINIC_ID, serviceUnitId: serviceUnitData[0].id, physicianId: accounts[6].id, nurseInChargeId: accounts[5].id, status: 'ADMITTED', admissionReason: 'Observation fictive de démonstration', sourceNode: DEMO_SOURCE_NODE },
     });
 
+    // Nursing service of the demo nurse: emergency, with a reinforcement at the maternity.
+    const demoNurse = accounts.find((account) => account.username === 'demo.infirmier')!;
+    const reinforcementUntil = new Date(Date.now() + 60 * 86_400_000);
+    await tx.nurseAssignment.upsert({
+      where: { userId: demoNurse.id },
+      update: { clinicId: CLINIC_ID, primaryService: 'EMERGENCY', reinforcementService: 'MATERNITY', reinforcementUntil, supervisedService: null },
+      create: { clinicId: CLINIC_ID, userId: demoNurse.id, primaryService: 'EMERGENCY', reinforcementService: 'MATERNITY', reinforcementUntil },
+    });
+    const demoActs = [
+      { id: '9a111111-1111-4111-8111-111111111111', service: 'EMERGENCY' as const, actCode: 'TRIAGE', values: { level: '3', complaint: 'Fièvre et céphalées (fictif)', temperature: 38.9, spo2: 97, heartRate: 104 }, computed: null, alertReasons: ['Température élevée (38.9 °C)'], minutesAgo: 95 },
+      { id: '9a111111-1111-4111-8111-111111111112', service: 'EMERGENCY' as const, actCode: 'GLASGOW', values: { eyes: '4', verbal: '5', motor: '6' }, computed: 15, alertReasons: [], minutesAgo: 40 },
+    ];
+    // Recorded gestures are never rewritten (insert only): a re-seed keeps the existing ones.
+    await tx.nursingAct.createMany({
+      skipDuplicates: true,
+      data: demoActs.map((act) => ({ id: act.id, clinicId: CLINIC_ID, service: act.service, actCode: act.actCode, patientId: patientData[1].id, authorId: demoNurse.id, values: act.values, computed: act.computed, alert: act.alertReasons.length > 0, alertReasons: act.alertReasons, performedAt: new Date(Date.now() - act.minutesAgo * 60_000) })),
+    });
+
+    // Rooms of the demo establishment, each with its use and its precise address.
+    const demoRooms = [
+      { id: '9b111111-1111-4111-8111-111111111111', kind: 'RECEPTION' as const, number: 'DEMO-A001', name: 'Accueil et réception', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111112', kind: 'WAITING_ROOM' as const, number: 'DEMO-A002', name: 'Salle d’attente principale', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111113', kind: 'CASHIER' as const, number: 'DEMO-A003', name: 'Caisse', building: 'A', floor: 'Rez-de-chaussée', wing: 'Hall d’entrée', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111114', kind: 'CONSULTATION' as const, number: 'DEMO-A101', name: 'Cabinet de consultation 1', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111115', kind: 'NURSING_STATION' as const, number: 'DEMO-A102', name: 'Infirmerie — tri et constantes', building: 'A', floor: 'Rez-de-chaussée', wing: 'Aile est', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111116', kind: 'NURSING_STATION' as const, number: 'DEMO-C101', name: 'Infirmerie de la maternité (CPN)', building: 'C', floor: 'Niveau 1', wing: 'Maternité', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111117', kind: 'HOSPITALIZATION' as const, number: 'DEMO-C201', name: 'Chambre 201', building: 'C', floor: 'Niveau 2', wing: 'Aile nord', unit: 0 },
+      { id: '9b111111-1111-4111-8111-111111111118', kind: 'PARAMEDICAL' as const, number: 'DEMO-B001', name: 'Salle de prélèvements', building: 'B', floor: 'Rez-de-chaussée', wing: 'Aile ouest', unit: 1, paramedicalServiceId: serviceData[1].id },
+      { id: '9b111111-1111-4111-8111-111111111119', kind: 'ADMINISTRATIVE_OFFICE' as const, number: 'DEMO-A201', name: 'Bureau de l’administration', building: 'A', floor: 'Niveau 2', wing: 'Aile est', unit: 0 },
+    ];
+    if (profile === 'FULL') {
+      for (const room of demoRooms) {
+        const data = { kind: room.kind, number: room.number, name: room.name, building: room.building, floor: room.floor, wing: room.wing, serviceUnitId: serviceUnitData[room.unit].id, paramedicalServiceId: room.paramedicalServiceId ?? null };
+        await tx.room.upsert({ where: { id: room.id }, update: data, create: { id: room.id, ...data, sourceNode: DEMO_SOURCE_NODE } });
+      }
+      for (const code of ['A', 'B']) {
+        await tx.bed.upsert({ where: { id: `9c111111-1111-4111-8111-11111111111${code === 'A' ? 1 : 2}` }, update: { roomId: demoRooms[6].id, code: `201-${code}` }, create: { id: `9c111111-1111-4111-8111-11111111111${code === 'A' ? 1 : 2}`, roomId: demoRooms[6].id, code: `201-${code}` } });
+      }
+    }
+
+    // A pregnant woman followed at the maternity (CPN recentrée): her visit waits for the maternity nurses.
+    const antenatalLmp = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) - 26 * 7 * 86_400_000);
+    await tx.antenatalCare.upsert({
+      where: { id: '9d111111-1111-4111-8111-111111111111' },
+      update: {},
+      create: {
+        id: '9d111111-1111-4111-8111-111111111111', clinicId: CLINIC_ID, patientId: patientData[0].id, lastMenstrualPeriod: antenatalLmp,
+        expectedDeliveryDate: new Date(antenatalLmp.getTime() + 280 * 86_400_000), gravida: 2, parity: 1, registeredById: accounts[4].id,
+        visits: { create: [
+          { clinicId: CLINIC_ID, number: 1, windowStart: new Date(Date.now() - 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 29 * 7 * 86_400_000 - 1), status: 'WAITING', arrivedAt: new Date(Date.now() - 20 * 60_000), arrivalRecordedById: accounts[4].id },
+          { clinicId: CLINIC_ID, number: 2, windowStart: new Date(antenatalLmp.getTime() + 30 * 7 * 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 35 * 7 * 86_400_000 - 1) },
+          { clinicId: CLINIC_ID, number: 3, windowStart: new Date(antenatalLmp.getTime() + 36 * 7 * 86_400_000), windowEnd: new Date(antenatalLmp.getTime() + 41 * 7 * 86_400_000 - 1) },
+        ] },
+      },
+    });
+
     // Patient portal: the first fictitious patient signs in as demo.patient.
     await tx.patient.update({ where: { id: patientData[0].id }, data: { portalUserId: accounts.find((account) => account.username === 'demo.patient')!.id } });
     await seedCareUnits(tx);
+    await seedCareOfferings(tx);
+    await seedHumanResources(tx);
     }
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  // The full demo writes a few hundred rows: Prisma's 5 s default is too short on a loaded laptop.
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000, maxWait: 20_000 });
 
   console.log(`Seed DEMO Core ${profile} terminé pour ${accounts.length} comptes et ${patientData.length} patients fictifs.`);
 }

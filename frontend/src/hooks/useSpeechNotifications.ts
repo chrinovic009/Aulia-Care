@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
+import { appLocale } from "../i18n";
 
 function speak(text: string) {
   if (!('speechSynthesis' in window) || !text.trim()) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'fr-FR';
+  utterance.lang = appLocale();
   utterance.rate = 0.95;
   window.speechSynthesis.speak(utterance);
 }

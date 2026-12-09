@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
-import { parseClockTime, resolveNursePatientCapacity } from '../core/operational-policy';
+import { parseClockTime } from '../core/operational-policy';
+import { resolveNursePatientCapacity } from './nurse-capacity.policy';
+import { establishmentWorkDays, permanentWorkDays, weekdayOfSerial, worksPermanentDay } from '../core/permanent-work-days';
 import { clinicDate, clinicDateFromSerial, clinicDaySerial, clinicMinuteOfDay, clinicWallClockToUtc } from '../core/clinic-time';
 
 type Coverage = 'DAY' | 'NIGHT';
@@ -60,6 +62,8 @@ export class NurseSchedulingService {
     const minuteOfDay = clinicMinuteOfDay(now, clock.timezone);
     const isPermanentDay = employee.shiftPattern === 'PERMANENT_DAY';
     if (!isPermanentDay && !employee.rotationAnchorAt) return null;
+    // A permanent rota rests on the days the administrator left out.
+    if (isPermanentDay && !(await worksPermanentDay(this.prisma, employee, todaySerial))) return null;
     const anchor = clinicDate(employee.rotationAnchorAt || now, clock.timezone);
     const dayIndex = todaySerial - clinicDaySerial(anchor);
     if (!isPermanentDay && dayIndex < 0) return null;
@@ -98,7 +102,7 @@ export class NurseSchedulingService {
     const employee = await this.prisma.employee.findFirst({ where: { userId, status: 'ACTIVE', ...(serviceUnitId ? { OR: [{ serviceUnitId }, { serviceUnitId: null }] } : {}) }, include: { user: { select: PUBLIC_USER_SELECT }, serviceUnit: true } });
     if (!employee || employee.shiftPattern === 'MANUAL') return null;
     if (employee.shiftPattern === 'PERMANENT_DAY') {
-      if (coverage !== 'DAY') return null;
+      if (coverage !== 'DAY' || !(await worksPermanentDay(this.prisma, employee, daySerial))) return null;
       const permanentEnd = parseClockTime(employee.permanentShiftEndTime, `${clock.dayEnd.hour.toString().padStart(2, '0')}:${clock.dayEnd.minute.toString().padStart(2, '0')}`);
       return { startAt: start, endAt: clinicWallClockToUtc(day, permanentEnd.hour, permanentEnd.minute, clock.timezone), employee };
     }
@@ -174,6 +178,7 @@ export class NurseSchedulingService {
           rotationAnchorAt: true,
           rotationDays: true,
           permanentShiftEndTime: true,
+          permanentWorkDays: true,
         },
       }),
       this.prisma.shift.findMany({
@@ -193,6 +198,7 @@ export class NurseSchedulingService {
       }),
     ]);
 
+    const establishmentWeek = await establishmentWorkDays(this.prisma, clinicId);
     const explicitByUser = new Map<string, typeof explicitShifts>();
     for (const shift of explicitShifts) {
       const userShifts = explicitByUser.get(shift.employee.userId) || [];
@@ -214,7 +220,7 @@ export class NurseSchedulingService {
         }
         if (employee.shiftPattern === 'MANUAL') continue;
         if (employee.shiftPattern === 'PERMANENT_DAY') {
-          if (kind === 'DAY') {
+          if (kind === 'DAY' && permanentWorkDays(employee.permanentWorkDays, establishmentWeek).includes(weekdayOfSerial(daySerial))) {
             const permanentEnd = parseClockTime(
               employee.permanentShiftEndTime,
               `${dayEnd.hour.toString().padStart(2, '0')}:${dayEnd.minute.toString().padStart(2, '0')}`,

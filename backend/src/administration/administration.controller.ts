@@ -42,12 +42,13 @@ export class AdministrationController {
     'LAB_MANAGER',
     'LAB_TECHNICIAN',
     'RADIOLOGIST',
+    'RADIOLOGY_TECHNICIAN',
     'PHARMACIST',
     'SURGEON',
     'ANESTHESIOLOGIST',
     'MIDWIFE',
     'PARAMEDIC',
-    'DISPATCHER',
+    'DIALYSIS_STAFF',
   )
   clinicBranding(@Request() req: any) {
     return this.administrationService.getClinicBranding(

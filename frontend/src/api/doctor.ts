@@ -109,7 +109,7 @@ export const createPrescription = (consultationId: string, payload: Record<strin
     body: JSON.stringify(payload),
   });
 
-export const certifyPatientDeath = (patientId: string, payload: { occurredAt: string; causeOfDeath: string; clinicalSummary?: string }) =>
+export const certifyPatientDeath = (patientId: string, payload: { occurredAt: string; causeOfDeath: string; clinicalSummary?: string; underlyingCause?: string; contributingConditions?: string; mannerOfDeath?: string; placeOfDeath?: string; autopsyRequested?: boolean }) =>
   apiFetch(`/patients/${patientId}/death-certification`, {
     method: 'POST',
     body: JSON.stringify(payload),

@@ -3,6 +3,7 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { useRealtime } from "../../context/RealtimeContext";
 import { getAuthHeaders } from "../../config/api";
+import { tx, txn } from "../../i18n";
 
 const statusColor: Record<string, string> = {
   "En attente": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
@@ -63,7 +64,8 @@ function toReceptionRequest(appointment: any): ReceptionRequest {
     ...appointment,
     patientName: [patient.lastName, patient.firstName].filter(Boolean).join(" ") || "Patient non renseigné",
     service: appointment.serviceUnit?.name || "Service à confirmer",
-    doctorRequested: appointment.provider?.displayName || "À affecter",
+    // Booked by a physician: the appointment is with that physician.
+    doctorRequested: (appointment.physician ? appointment.physician.displayName || [appointment.physician.firstName, appointment.physician.lastName].filter(Boolean).join(" ") : null) || appointment.provider?.displayName || "À affecter",
     dateRequested: appointment.scheduledAt ? new Date(appointment.scheduledAt).toLocaleString("fr-CD") : "Non planifié",
     requestedOn: appointment.scheduledAt,
     status: receptionStatus,
@@ -329,9 +331,9 @@ export default function RendezVousReception() {
   if (loading) {
     return (
       <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-950 min-h-screen">
-        <PageBreadcrumb pageTitle="Rendez-vous" />
+        <PageBreadcrumb pageTitle={tx("Rendez-vous")} />
         <div className="flex items-center justify-center py-12">
-          <p className="text-slate-600 dark:text-slate-400">Chargement des rendez-vous...</p>
+          <p className="text-slate-600 dark:text-slate-400">{tx("Chargement des rendez-vous...")}</p>
         </div>
       </div>
     );
@@ -340,32 +342,32 @@ export default function RendezVousReception() {
   return (
     <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-950 min-h-screen">
       <PageMeta
-        title="Rendez-vous Réception | Aulia Care"
-        description="Tableau de bord de gestion des demandes de rendez-vous pour la réception."
+        title={tx("Rendez-vous Réception | Aulia Care")}
+        description={tx("Tableau de bord de gestion des demandes de rendez-vous pour la réception.")}
       />
-      <PageBreadcrumb pageTitle="Rendez-vous" />
+      <PageBreadcrumb pageTitle={tx("Rendez-vous")} />
 
       <div className="grid gap-6">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-gray-200 bg-white p-5 text-slate-900 shadow-sm dark:border-gray-800 dark:bg-slate-900 dark:text-white">
-            <p className="text-sm font-medium">📅 Demandes aujourd'hui</p>
-            <p className="mt-3 text-3xl font-semibold">{stats.total}</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Demandes en file de gestion</p>
+            <p className="text-sm font-medium">{tx("📅 Demandes aujourd'hui")}</p>
+            <p className="mt-3 text-3xl font-semibold">{txn(stats.total)}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Demandes en file de gestion")}</p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 text-slate-900 shadow-sm dark:border-gray-800 dark:bg-slate-900 dark:text-white">
-            <p className="text-sm font-medium">🟢 Confirmés</p>
-            <p className="mt-3 text-3xl font-semibold">{stats.confirmed}</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Rendez-vous validés</p>
+            <p className="text-sm font-medium">{tx("🟢 Confirmés")}</p>
+            <p className="mt-3 text-3xl font-semibold">{txn(stats.confirmed)}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Rendez-vous validés")}</p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 text-slate-900 shadow-sm dark:border-gray-800 dark:bg-slate-900 dark:text-white">
-            <p className="text-sm font-medium">🟡 En attente validation</p>
-            <p className="mt-3 text-3xl font-semibold">{stats.pending}</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Demandes à traiter</p>
+            <p className="text-sm font-medium">{tx("🟡 En attente validation")}</p>
+            <p className="mt-3 text-3xl font-semibold">{txn(stats.pending)}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Demandes à traiter")}</p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 text-slate-900 shadow-sm dark:border-gray-800 dark:bg-slate-900 dark:text-white">
-            <p className="text-sm font-medium">🔴 Refusés / reportés</p>
-            <p className="mt-3 text-3xl font-semibold">{stats.refused}</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Rendez-vous recalés</p>
+            <p className="text-sm font-medium">{tx("🔴 Refusés / reportés")}</p>
+            <p className="mt-3 text-3xl font-semibold">{txn(stats.refused)}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Rendez-vous recalés")}</p>
           </div>
         </div>
 
@@ -373,51 +375,58 @@ export default function RendezVousReception() {
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
             <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Demandes de rendez-vous</h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Le centre de gestion des demandes médicales de la réception.</p>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tx("Demandes de rendez-vous")}</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Le centre de gestion des demandes médicales de la réception.")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => setFilter('day')} aria-pressed={filter==='day'} className={`rounded-full px-3 py-1 text-xs font-medium transition ${filter==='day' ? 'border border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900' : 'border border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
-                  Jour
+                  {tx("Jour")}
                 </button>
                 <button onClick={() => setFilter('week')} aria-pressed={filter==='week'} className={`rounded-full px-3 py-1 text-xs font-medium transition ${filter==='week' ? 'border border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900' : 'border border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
-                  Semaine
+                  {tx("Semaine")}
                 </button>
                 <button onClick={() => setFilter('month')} aria-pressed={filter==='month'} className={`rounded-full px-3 py-1 text-xs font-medium transition ${filter==='month' ? 'border border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900' : 'border border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
-                  Mois
+                  {tx("Mois")}
                 </button>
               </div>
             </div>
 
-            <div className="hidden md:block overflow-x-auto">
+            {filteredRequests.length === 0 && (
+              <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900/40">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{tx("Aucune demande de rendez-vous sur cette période")}</p>
+                <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">{tx("Les nouvelles demandes des patients et des médecins apparaîtront ici dès leur enregistrement.")}</p>
+              </div>
+            )}
+
+            <div className={`${filteredRequests.length === 0 ? "hidden" : "hidden md:block"} overflow-x-auto`}>
               <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                    <th className="py-3 px-3">Patient</th>
-                    <th className="py-3 px-3">Service</th>
-                    <th className="py-3 px-3">Médecin demandé</th>
-                    <th className="py-3 px-3">Date souhaitée</th>
-                    <th className="py-3 px-3">Statut</th>
-                    <th className="py-3 px-3">Priorité</th>
-                    <th className="py-3 px-3">Actions</th>
+                    <th className="py-3 px-3">{tx("Patient")}</th>
+                    <th className="py-3 px-3">{tx("Service")}</th>
+                    <th className="py-3 px-3">{tx("Médecin demandé")}</th>
+                    <th className="py-3 px-3">{tx("Date souhaitée")}</th>
+                    <th className="py-3 px-3">{tx("Statut")}</th>
+                    <th className="py-3 px-3">{tx("Priorité")}</th>
+                    <th className="py-3 px-3">{tx("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredRequests.map((request) => (
                     <tr key={request.id} className="border-b border-slate-200 dark:border-slate-700">
-                      <td className="py-3 px-3 text-slate-900 dark:text-white">{request.patientName}</td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{request.service}</td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{request.doctorRequested}</td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{request.dateRequested}</td>
+                      <td className="py-3 px-3 text-slate-900 dark:text-white">{txn(request.patientName)}</td>
+                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{txn(request.service)}</td>
+                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{txn(request.doctorRequested)}</td>
+                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{txn(request.dateRequested)}</td>
                       <td className="py-3 px-3">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusColor[request.status]}`}>{request.status}</span>
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusColor[request.status]}`}>{txn(request.status)}</span>
                       </td>
                       <td className="py-3 px-3">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${priorityColor[request.priority]}`}>{request.priority}</span>
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${priorityColor[request.priority]}`}>{txn(request.priority)}</span>
                       </td>
                       <td className="py-3 px-3">
                         <button onClick={() => openRequest(request)} className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                          Voir
+                          {tx("Voir")}
                         </button>
                       </td>
                     </tr>
@@ -431,24 +440,24 @@ export default function RendezVousReception() {
                 <div key={request.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">{request.patientName}</p>
-                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{request.service} • {request.dateRequested}</p>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">{txn(request.patientName)}</p>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{txn(request.service)} • {txn(request.dateRequested)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusColor[request.status]}`}>{request.status}</span>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priorityColor[request.priority]}`}>{request.priority}</span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusColor[request.status]}`}>{txn(request.status)}</span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${priorityColor[request.priority]}`}>{txn(request.priority)}</span>
                     </div>
                   </div>
                   <div className="mt-3 grid gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <div>
-                      <span className="font-medium text-slate-900 dark:text-white">Médecin demandé:</span> {request.doctorRequested}
+                      <span className="font-medium text-slate-900 dark:text-white">{tx("Médecin demandé:")}</span> {txn(request.doctorRequested)}
                     </div>
                     <div>
-                      <span className="font-medium text-slate-900 dark:text-white">Telephone:</span> {request.phone}
+                      <span className="font-medium text-slate-900 dark:text-white">{tx("Telephone:")}</span> {txn(request.phone)}
                     </div>
                   </div>
                   <button onClick={() => openRequest(request)} className="mt-4 inline-flex w-full justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200">
-                    Voir
+                    {tx("Voir")}
                   </button>
                 </div>
               ))}
@@ -457,41 +466,41 @@ export default function RendezVousReception() {
 
           <aside className="space-y-6">
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
-              <h4 className="text-base font-semibold text-slate-900 dark:text-white">Suivi opérationnel</h4>
-              <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Les créneaux sont contrôlés par le serveur à la confirmation et à la reprogrammation. Aucun conseil clinique ou délai estimé fictif n’est affiché.</p>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Suivi opérationnel")}</h4>
+              <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{tx("Les créneaux sont contrôlés par le serveur à la confirmation et à la reprogrammation. Aucun conseil clinique ou délai estimé fictif n’est affiché.")}</p>
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
-              <h4 className="text-base font-semibold text-slate-900 dark:text-white">Calendrier global</h4>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Calendrier global")}</h4>
               <div className="mt-4 grid gap-3">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Jour</p>
-                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{mostBookedServiceToday.service} • {mostBookedServiceToday.count} rendez-vous</p>
+                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">{tx("Jour")}</p>
+                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{txn(mostBookedServiceToday.service)} • {txn(mostBookedServiceToday.count)} {tx("rendez-vous")}</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Semaine</p>
-                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">Urgences cette semaine passée • {lastWeekEmergencies} cas</p>
+                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">{tx("Semaine")}</p>
+                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{tx("Urgences cette semaine passée •")} {txn(lastWeekEmergencies)} {tx("cas")}</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Mois</p>
-                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">Affectation médicale gérée par le service</p>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Annulés / non respectés: {cancelledOrMissed.length}</p>
+                  <p className="text-sm uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">{tx("Mois")}</p>
+                  <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{tx("Affectation médicale gérée par le service")}</p>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{tx("Annulés / non respectés:")} {cancelledOrMissed.length}</p>
                 </div>
               </div>
             </div>
 
             {nextUpcoming && (
               <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
-                <h4 className="text-base font-semibold text-slate-900 dark:text-white">Prochain rendez-vous</h4>
+                <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Prochain rendez-vous")}</h4>
                 <div className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                  <div className="font-medium text-slate-900 dark:text-white">{(nextUpcoming as any).patientName || (nextUpcoming as any).patient || (nextUpcoming as any).displayName || '—'}</div>
-                  <div className="text-xs">{new Date((nextUpcoming as any).time).toLocaleString()} • {(nextUpcoming as any).service || '—'}</div>
+                  <div className="font-medium text-slate-900 dark:text-white">{txn((nextUpcoming as any).patientName) || txn((nextUpcoming as any).patient) || txn((nextUpcoming as any).displayName) || '—'}</div>
+                  <div className="text-xs">{txn(new Date((nextUpcoming as any).time).toLocaleString())} • {txn((nextUpcoming as any).service) || '—'}</div>
                 </div>
               </div>
             )}
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
-              <h4 className="text-base font-semibold text-slate-900 dark:text-white">File des urgences</h4>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("File des urgences")}</h4>
               <div className="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                     {emergencyQueueToday.map((e) => (
                       <div key={e.id || e._id || `${e.patient}-${e.scheduledAt}`} className="flex items-center gap-3 py-2">
@@ -501,10 +510,10 @@ export default function RendezVousReception() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between">
                             <div className="truncate">
-                              <div className="text-sm font-medium text-slate-900 dark:text-white">{e.patientName || e.patient || e.patientDisplay || e.displayName || '—'}</div>
-                              <div className="text-xs text-slate-500 dark:text-slate-400">{e.service || e.department || '—'}</div>
+                              <div className="text-sm font-medium text-slate-900 dark:text-white">{txn(e.patientName) || txn(e.patient) || txn(e.patientDisplay) || txn(e.displayName) || '—'}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">{txn(e.service) || txn(e.department) || '—'}</div>
                             </div>
-                            <div className="ml-2 flex-shrink-0 text-xs text-rose-600">{(e.priority || 'Urgent').toString()}</div>
+                            <div className="ml-2 flex-shrink-0 text-xs text-rose-600">{txn((e.priority || 'Urgent').toString())}</div>
                           </div>
                         </div>
                       </div>
@@ -513,13 +522,13 @@ export default function RendezVousReception() {
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-slate-900">
-              <h4 className="text-base font-semibold text-slate-900 dark:text-white">Historique rendez-vous</h4>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Historique rendez-vous")}</h4>
               <ul className="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                 {historyList.map((h) => (
                   <li key={h.id || h._id || `${h.patient}-${h.requestedOn}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                    <div className="font-semibold text-slate-900 dark:text-white">{h.patientName || h.patient || h.displayName || '—'}</div>
-                    <div>{h.service || h.appointmentType || h.note || '—'}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{new Date(h.requestedOn || h.dateRequested || h.scheduledAt || h.startDate || h.date || 0).toLocaleString()}</div>
+                    <div className="font-semibold text-slate-900 dark:text-white">{txn(h.patientName) || txn(h.patient) || txn(h.displayName) || '—'}</div>
+                    <div>{txn(h.service) || txn(h.appointmentType) || txn(h.note) || '—'}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{txn(new Date(h.requestedOn || h.dateRequested || h.scheduledAt || h.startDate || h.date || 0).toLocaleString())}</div>
                   </li>
                 ))}
               </ul>
@@ -534,91 +543,91 @@ export default function RendezVousReception() {
             <div className="max-h-[calc(100vh-3rem)] overflow-y-auto p-6">
               <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">Détails de la demande</h3>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Gérer la demande avant confirmation, reprogrammation ou refus.</p>
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">{tx("Détails de la demande")}</h3>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{tx("Gérer la demande avant confirmation, reprogrammation ou refus.")}</p>
                 </div>
-                <button onClick={closeRequest} className="rounded-full border border-slate-300 px-4 py-2 text-sm text-slate-700 dark:border-slate-600 dark:text-slate-200">Fermer</button>
+                <button onClick={closeRequest} className="rounded-full border border-slate-300 px-4 py-2 text-sm text-slate-700 dark:border-slate-600 dark:text-slate-200">{tx("Fermer")}</button>
               </div>
 
               <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
                 <div className="space-y-6">
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Informations patient</h4>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Informations patient")}</h4>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Nom</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.patientName}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Nom")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.patientName)}</div>
                       </div>
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Téléphone</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.phone}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Téléphone")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.phone)}</div>
                       </div>
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Âge</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.age} ans</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Âge")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.age)} {tx("ans")}</div>
                       </div>
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Dossier médical</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.dossier}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Dossier médical")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.dossier)}</div>
                       </div>
                     </div>
                     <div className="mt-5">
-                      <div className="text-sm text-slate-500 dark:text-slate-400">Dernières visites</div>
-                      <div className="mt-2 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">{selectedRequest.lastVisits}</div>
+                      <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Dernières visites")}</div>
+                      <div className="mt-2 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">{txn(selectedRequest.lastVisits)}</div>
                     </div>
                   </div>
 
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Motif du rendez-vous</h4>
-                    <p className="mt-3 text-slate-700 dark:text-slate-200">{selectedRequest.motive}</p>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Motif du rendez-vous")}</h4>
+                    <p className="mt-3 text-slate-700 dark:text-slate-200">{txn(selectedRequest.motive)}</p>
                   </div>
 
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Choix médical</h4>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Choix médical")}</h4>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Service demandé</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.service}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Service demandé")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.service)}</div>
                       </div>
                       <div className="rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white border border-gray-200 dark:border-slate-700">
-                        <div className="text-sm text-slate-500 dark:text-slate-400">Médecin demandé</div>
-                        <div className="mt-1 font-semibold">{selectedRequest.doctorRequested}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">{tx("Médecin demandé")}</div>
+                        <div className="mt-1 font-semibold">{txn(selectedRequest.doctorRequested)}</div>
                       </div>
                     </div>
-                    <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Si aucun médecin spécifique, la réception peut assigner automatiquement en fonction de la charge.</p>
+                    <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{tx("Si aucun médecin spécifique, la réception peut assigner automatiquement en fonction de la charge.")}</p>
                   </div>
 
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Disponibilité</h4>
-                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Le créneau est vérifié contre les rendez-vous actifs de l’unité lors de l’enregistrement. En cas de collision, le backend refuse la modification.</p>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Disponibilité")}</h4>
+                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{tx("Le créneau est vérifié contre les rendez-vous actifs de l’unité lors de l’enregistrement. En cas de collision, le backend refuse la modification.")}</p>
                   </div>
                 </div>
 
                 <div className="space-y-6">
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Actions réceptionniste</h4>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Actions réceptionniste")}</h4>
                     <div className="mt-4 space-y-3">
-                      {actionError ? <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p> : null}
-                      <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleConfirm} className="w-full rounded-2xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-45">✅ Confirmer</button>
+                      {actionError ? <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{txn(actionError)}</p> : null}
+                      <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleConfirm} className="w-full rounded-2xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-45">{tx("✅ Confirmer")}</button>
                       <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">🔄 Reprogrammer</p>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{tx("🔄 Reprogrammer")}</p>
                         <div className="mt-4 space-y-3">
                           <input type="date" value={reprogramDate} onChange={(e) => setReprogramDate(e.target.value)} className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
                           <input type="time" value={reprogramTime} onChange={(e) => setReprogramTime(e.target.value)} className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
-                          <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleReprogram} className="w-full rounded-2xl bg-sky-900 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-45">Reprogrammer</button>
+                          <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleReprogram} className="w-full rounded-2xl bg-sky-900 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-45">{tx("Reprogrammer")}</button>
                         </div>
                       </div>
                       <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">❌ Refuser</p>
-                        <textarea placeholder="Motif de refus" value={refusalReason} onChange={(e) => setRefusalReason(e.target.value)} className="mt-3 h-24 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
-                        <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleRefuse} className="mt-3 w-full rounded-2xl bg-red-900 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-45">Refuser</button>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{tx("❌ Refuser")}</p>
+                        <textarea placeholder={tx("Motif de refus")} value={refusalReason} onChange={(e) => setRefusalReason(e.target.value)} className="mt-3 h-24 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+                        <button disabled={isReceivedAppointment(selectedRequest)} onClick={handleRefuse} className="mt-3 w-full rounded-2xl bg-red-900 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-45">{tx("Refuser")}</button>
                       </div>
                     </div>
                   </div>
 
                   <div className="rounded-3xl border border-gray-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800">
-                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">Informations de contrôle</h4>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Ce centre vérifie les disponibilités, équilibre la charge et priorise les urgences avant attribution.</p>
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-white">{tx("Informations de contrôle")}</h4>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Ce centre vérifie les disponibilités, équilibre la charge et priorise les urgences avant attribution.")}</p>
                   </div>
                 </div>
               </div>

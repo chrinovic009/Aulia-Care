@@ -6,6 +6,7 @@ import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
 import { useAuth } from "../../context/AuthContext";
+import { tx, txn } from "../../i18n";
 
 function getRoleLabel(role: string, gender?: string, specialty?: string) {
   switch (role) {
@@ -103,11 +104,11 @@ export default function UserMetaCard() {
               </h4>
               <div className="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {getRoleLabel(currentUser.primaryRole, currentUser.gender, currentUser.specialty)}
+                  {txn(getRoleLabel(currentUser.primaryRole, currentUser.gender, currentUser.specialty))}
                 </p>
                 <div className="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"></div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {currentUser.addressCity}, {currentUser.addressProvince}
+                  {txn(currentUser.addressCity)}, {txn(currentUser.addressProvince)}
                 </p>
               </div>
             </div>
@@ -189,7 +190,7 @@ export default function UserMetaCard() {
                 fill=""
               />
             </svg>
-            Modifier
+            {tx("Modifier")}
           </button>
         </div>
       </div>
@@ -197,56 +198,56 @@ export default function UserMetaCard() {
         <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
           <div className="px-2 pr-14">
             <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
-              Modifier vos informations de profil
+              {tx("Modifier vos informations de profil")}
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Mettez à jour votre affichage, vos contacts et votre bio ici.
+              {tx("Mettez à jour votre affichage, vos contacts et votre bio ici.")}
             </p>
           </div>
           <form className="flex flex-col">
-            {saveError ? <p role="alert" className="mx-2 mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">{saveError}</p> : null}
+            {saveError ? <p role="alert" className="mx-2 mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">{txn(saveError)}</p> : null}
             <div className="px-2 overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                 <div>
-                  <Label>Facebook</Label>
+                  <Label>{tx("Facebook")}</Label>
                   <Input type="text" value={facebook} onChange={(e) => setFacebook(e.target.value)} />
                 </div>
                 <div>
-                  <Label>Whatsapp</Label>
+                  <Label>{tx("Whatsapp")}</Label>
                   <Input type="text" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
                 </div>
                 <div>
-                  <Label>LinkedIn</Label>
+                  <Label>{tx("LinkedIn")}</Label>
                   <Input type="text" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} />
                 </div>
                 <div>
-                  <Label>Instagram</Label>
+                  <Label>{tx("Instagram")}</Label>
                   <Input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
                 </div>
               </div>
               <div className="mt-7">
                 <h5 className="mb-5 text-lg font-medium text-gray-800 dark:text-white/90 lg:mb-6">
-                  Identité
+                  {tx("Identité")}
                 </h5>
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Prénom</Label>
+                    <Label>{tx("Prénom")}</Label>
                     <Input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                   </div>
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Nom</Label>
+                    <Label>{tx("Nom")}</Label>
                     <Input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} />
                   </div>
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Courriel</Label>
+                    <Label>{tx("Courriel")}</Label>
                     <Input type="text" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Téléphone</Label>
+                    <Label>{tx("Téléphone")}</Label>
                     <Input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} />
                   </div>
                   <div className="col-span-2">
-                    <Label>Bio</Label>
+                    <Label>{tx("Bio")}</Label>
                     <Input type="text" value={bio} onChange={(e) => setBio(e.target.value)} />
                   </div>
                 </div>
@@ -254,10 +255,10 @@ export default function UserMetaCard() {
             </div>
             <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
               <Button size="sm" variant="outline" onClick={closeModal}>
-                Fermer
+                {tx("Fermer")}
               </Button>
               <Button size="sm" onClick={() => void handleSave()}>
-                Enregistrer les modifications
+                {tx("Enregistrer les modifications")}
               </Button>
             </div>
           </form>

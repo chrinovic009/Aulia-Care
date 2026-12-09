@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { BedStatus, Prisma } from '@prisma/client';
+import { BedStatus, Prisma, RoomKind, RoomStatus } from '@prisma/client';
+import { addressPatch, optionalAddress, requireAddress } from '../core/place-address';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
 import { UpdateClinicBrandingDto } from './dto/update-clinic-branding.dto';
 import { UpdateClinicOperationalPolicyDto } from './dto/update-clinic-operational-policy.dto';
 import { CreateRoomDto, UpdateRoomDto } from './dto/room.dto';
-import { isValidClockTime, isValidIanaTimezone, SYSTEM_MAX_NURSE_PATIENT_CAPACITY } from '../core/operational-policy';
+import { isValidClockTime, isValidIanaTimezone } from '../core/operational-policy';
+import { SYSTEM_MAX_NURSE_PATIENT_CAPACITY } from '../hospitalizations/nurse-capacity.policy';
 import { categoryForDepartmentType } from '../services/service-category.policy';
 
 @Injectable()
@@ -13,7 +15,7 @@ export class AdministrationService {
   constructor(private readonly prisma: PrismaService) {}
 
   private readonly departmentTypes = new Set([
-    'RECEPTION', 'NURSING', 'MEDICAL', 'LABORATORY', 'RADIOLOGY', 'SURGERY', 'PHARMACY', 'BILLING', 'ADMINISTRATION',
+    'RECEPTION', 'NURSING', 'MEDICAL', 'LABORATORY', 'RADIOLOGY', 'SURGERY', 'DIALYSIS', 'PHARMACY', 'BILLING', 'ADMINISTRATION',
   ]);
 
   private async requireClinicAdministrator(userId?: string) {
@@ -263,6 +265,7 @@ export class AdministrationService {
       'PHYSICIAN',
       'SURGEON',
       'RADIOLOGIST',
+      'RADIOLOGY_TECHNICIAN',
       'ANESTHESIOLOGIST',
       'LAB_TECHNICIAN',
       'LAB_MANAGER',
@@ -433,10 +436,12 @@ export class AdministrationService {
     const name = String(data.name || '').trim();
     if (!name) throw new BadRequestException('Le nom de l’unité est obligatoire.');
     const category = categoryForDepartmentType(department.type);
+    // The precise address is given with each room of the unit.
+    const address = optionalAddress(data) ?? {};
     const prior = await this.prisma.serviceUnit.findFirst({ where: { departmentId: department.id, clinicId: actor.clinicId, name } });
     const created = prior
-      ? await this.prisma.serviceUnit.update({ where: { id: prior.id }, data: { deletedAt: null, location: data.location ?? null, contactNumber: data.contactNumber ?? null, active: data.active ?? true, category } })
-      : await this.prisma.serviceUnit.create({ data: { clinicId: actor.clinicId, name, departmentId: department.id, location: data.location ?? null, contactNumber: data.contactNumber ?? null, active: data.active ?? true, category } });
+      ? await this.prisma.serviceUnit.update({ where: { id: prior.id }, data: { deletedAt: null, ...address, contactNumber: data.contactNumber ?? null, active: data.active ?? true, category } })
+      : await this.prisma.serviceUnit.create({ data: { clinicId: actor.clinicId, name, departmentId: department.id, ...address, contactNumber: data.contactNumber ?? null, active: data.active ?? true, category } });
     return { ...created, billable: department.type !== 'ADMINISTRATION' };
   }
 
@@ -445,7 +450,7 @@ export class AdministrationService {
     const [rooms, operatingRooms] = await Promise.all([
       this.prisma.room.findMany({
         where: { serviceUnit: { clinicId: clinic.clinicId } },
-        include: { serviceUnit: { include: { department: true } }, beds: { include: { hospitalization: { include: { patient: true } } } }, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } },
+        include: { paramedicalService: { select: { id: true, name: true } }, serviceUnit: { include: { department: true } }, beds: { include: { hospitalization: { include: { patient: true } } } }, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } },
         orderBy: { number: 'asc' },
       }),
       this.prisma.operatingRoom.findMany({ where: { clinicId: clinic.clinicId, deletedAt: null }, include: { surgeries: { where: { patient: { clinicId: clinic.clinicId } }, orderBy: { scheduledAt: 'desc' }, take: 10 } }, orderBy: { name: 'asc' } }),
@@ -463,7 +468,7 @@ export class AdministrationService {
         clinicId: clinic.clinicId,
         status: 'ACTIVE',
         deletedAt: null,
-        primaryRole: { in: ['PHYSICIAN', 'NURSE', 'RECEPTIONIST', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'PHARMACIST'] },
+        primaryRole: { in: ['PHYSICIAN', 'NURSE', 'RECEPTIONIST', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST'] },
       },
       select: { id: true, firstName: true, lastName: true, displayName: true, primaryRole: true },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
@@ -481,16 +486,27 @@ export class AdministrationService {
     const serviceUnit = await this.prisma.serviceUnit.findFirst({ where: { id: data.serviceUnitId, clinicId: clinic.clinicId, active: true, deletedAt: null }, select: { id: true } });
     if (!serviceUnit) throw new BadRequestException('Unité de service introuvable ou hors établissement.');
     await this.validateRoomMembers(clinic.clinicId, data.staffUserIds);
+    const address = requireAddress(data);
+    const paramedicalServiceId = await this.roomParamedicalService(clinic.clinicId, data.kind, data.paramedicalServiceId);
     return this.prisma.room.create({
-      data: { number: data.number.trim(), name: data.name.trim(), location: data.location.trim(), serviceUnitId: serviceUnit.id, staffAssignments: data.staffUserIds?.length ? { createMany: { data: data.staffUserIds.map((userId) => ({ userId })) } } : undefined },
+      data: { kind: data.kind, number: data.number.trim(), name: data.name.trim(), ...address, paramedicalServiceId, dailyRate: roomDailyRate(data.kind, data.dailyRate) ?? null, serviceUnitId: serviceUnit.id, staffAssignments: data.staffUserIds?.length ? { createMany: { data: data.staffUserIds.map((userId) => ({ userId })) } } : undefined },
       include: { beds: true, serviceUnit: true, staffAssignments: { include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } },
     });
   }
 
   async updateRoom(id: string, data: UpdateRoomDto, actorId?: string) {
     const clinic = await this.requireClinicAdministrator(actorId);
-    const existing = await this.prisma.room.findFirst({ where: { id, serviceUnit: { clinicId: clinic.clinicId } }, select: { id: true, serviceUnitId: true } });
+    const existing = await this.prisma.room.findFirst({ where: { id, serviceUnit: { clinicId: clinic.clinicId } }, select: { id: true, serviceUnitId: true, kind: true, paramedicalServiceId: true, _count: { select: { beds: true } } } });
     if (!existing) throw new NotFoundException('Salle introuvable dans cet établissement.');
+    const kind = data.kind ?? existing.kind;
+    if (kind !== RoomKind.HOSPITALIZATION && existing._count.beds > 0) {
+      throw new BadRequestException('Cette salle contient des lits : seule une chambre d’hospitalisation en a. Retirez d’abord les lits.');
+    }
+    const address = addressPatch(data);
+    const paramedicalServiceId = data.kind !== undefined || data.paramedicalServiceId !== undefined
+      ? await this.roomParamedicalService(clinic.clinicId, kind, data.paramedicalServiceId === undefined ? existing.paramedicalServiceId : data.paramedicalServiceId)
+      : undefined;
+    const status = data.status && (Object.values(RoomStatus) as string[]).includes(data.status) ? (data.status as RoomStatus) : undefined;
     if (data.serviceUnitId) {
       const unit = await this.prisma.serviceUnit.findFirst({ where: { id: data.serviceUnitId, clinicId: clinic.clinicId, active: true, deletedAt: null }, select: { id: true } });
       if (!unit) throw new BadRequestException('Unité de service introuvable ou inactive.');
@@ -501,8 +517,18 @@ export class AdministrationService {
         await tx.roomStaffAssignment.updateMany({ where: { roomId: id, userId: { notIn: data.staffUserIds }, active: true }, data: { active: false, releasedAt: new Date() } });
         for (const userId of data.staffUserIds) await tx.roomStaffAssignment.upsert({ where: { roomId_userId: { roomId: id, userId } }, create: { roomId: id, userId }, update: { active: true, releasedAt: null } });
       }
-      return tx.room.update({ where: { id }, data: { number: data.number?.trim(), name: data.name?.trim(), location: data.location?.trim(), serviceUnitId: data.serviceUnitId }, include: { beds: true, serviceUnit: true, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } } });
+      const dailyRate = data.dailyRate !== undefined || data.kind !== undefined ? roomDailyRate(kind, data.dailyRate) : undefined;
+      return tx.room.update({ where: { id }, data: { kind: data.kind, number: data.number?.trim(), name: data.name?.trim(), ...address, paramedicalServiceId, status, serviceUnitId: data.serviceUnitId, dailyRate }, include: { beds: true, serviceUnit: true, staffAssignments: { where: { active: true }, include: { user: { select: { id: true, firstName: true, lastName: true, primaryRole: true } } } } } });
     });
+  }
+
+  /** A paramedical room names the paramedical service working there; other rooms have none. */
+  private async roomParamedicalService(clinicId: string, kind: RoomKind, serviceId?: string | null) {
+    if (kind !== RoomKind.PARAMEDICAL) return null;
+    if (!serviceId) throw new BadRequestException('Choisissez le service paramédical qui occupe cette salle (laboratoire, imagerie, kinésithérapie…).');
+    const service = await this.prisma.service.findFirst({ where: { id: serviceId, clinicId, active: true, isParamedical: true }, select: { id: true } });
+    if (!service) throw new BadRequestException('Service paramédical introuvable dans cet établissement.');
+    return service.id;
   }
 
   async removeRoom(id: string, actorId?: string) {
@@ -518,9 +544,10 @@ export class AdministrationService {
     const actor = await this.requireClinicManager(actorId);
     const room = await this.prisma.room.findFirst({
       where: { id: data.roomId, serviceUnit: { clinicId: actor.clinicId } },
-      select: { id: true },
+      select: { id: true, kind: true },
     });
     if (!room) throw new NotFoundException('Salle introuvable dans cet établissement.');
+    if (room.kind !== RoomKind.HOSPITALIZATION) throw new BadRequestException('Les lits se placent uniquement dans une chambre d’hospitalisation.');
     const code = data.code?.trim();
     if (!code) throw new BadRequestException('Le code du lit est obligatoire.');
     return this.prisma.bed.create({ data: { roomId: room.id, code, status: data.status ?? BedStatus.FREE } });
@@ -1194,4 +1221,14 @@ export class AdministrationService {
       },
     };
   }
+}
+
+/** Price of a night: only a hospitalization room has one (null removes it). */
+function roomDailyRate(kind: RoomKind, value: number | null | undefined): number | null | undefined {
+  if (kind !== RoomKind.HOSPITALIZATION) return null;
+  if (value === undefined) return undefined;
+  if (value === null || Number(value) === 0) return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) throw new BadRequestException('Le prix par nuit doit être un montant positif.');
+  return Math.round(amount * 100) / 100;
 }

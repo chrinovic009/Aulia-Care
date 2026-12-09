@@ -18,6 +18,7 @@ import {
 import { apiFetch } from "../../config/api";
 import { fetchServices } from "../../api/reception";
 import { ClientPagination, useClientPagination } from "../../components/common/ClientPagination";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type VitalsForm = RecordVitalSignsPayload;
 
@@ -37,7 +38,7 @@ const emptyVitalsForm: VitalsForm = {
 
 const formatDateTime = (value?: string | null) => {
   if (!value) return "Non renseigne";
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat(appLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
@@ -45,7 +46,7 @@ const formatDateTime = (value?: string | null) => {
 
 const formatDate = (value?: string | null) => {
   if (!value) return "Non renseignee";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value));
+  return new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium" }).format(new Date(value));
 };
 
 export default function PatientAssignes() {
@@ -73,6 +74,8 @@ export default function PatientAssignes() {
     username?: string;
     firstName?: string;
     lastName?: string;
+    available?: boolean;
+    availability?: string;
   }>>([]);
   const [servicesCatalog, setServicesCatalog] = useState<Array<{
     id?: string;
@@ -126,7 +129,7 @@ export default function PatientAssignes() {
     loadPatients();
     loadHistory(historyPeriod);
     Promise.all([
-      apiFetch<Array<{ id?: string; primaryRole?: string; displayName?: string; username?: string; firstName?: string; lastName?: string }>>("/users/physicians/available").catch(() => []),
+      apiFetch<Array<{ id?: string; primaryRole?: string; displayName?: string; username?: string; firstName?: string; lastName?: string; available?: boolean; availability?: string }>>("/staffing/physicians").catch(() => []),
       fetchServices().catch(() => []),
     ]).then(([users, services]) => {
       setPhysicians(users || []);
@@ -246,7 +249,7 @@ export default function PatientAssignes() {
         const speakWithVoice = (voices: SpeechSynthesisVoice[]) => {
           const frenchVoice = findFrenchVoice(voices);
           const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'fr-FR';
+          utter.lang = appLocale();
           if (frenchVoice) {
             utter.voice = frenchVoice;
           }
@@ -315,6 +318,7 @@ export default function PatientAssignes() {
 
   const sortedPhysicians = useMemo(() => {
     return [...physicians].sort((a, b) => {
+      if (Boolean(a.available) !== Boolean(b.available)) return a.available ? -1 : 1;
       const aInService = servicePhysicianIds.has(a.id) ? 0 : 1;
       const bInService = servicePhysicianIds.has(b.id) ? 0 : 1;
       if (aInService !== bInService) return aInService - bInService;
@@ -325,58 +329,58 @@ export default function PatientAssignes() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Patients infirmier | Aulia Care"
-        description="File infirmier alimentee uniquement par les patients PostgreSQL en attente de signes vitaux."
+        title={tx("Patients infirmier | Aulia Care")}
+        description={tx("File infirmier alimentee uniquement par les patients PostgreSQL en attente de signes vitaux.")}
       />
-      <PageBreadcrumb pageTitle="Patients a prelever" />
+      <PageBreadcrumb pageTitle={tx("Patients a prelever")} />
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
-              Source: base PostgreSQL
+              {tx("Source: base PostgreSQL")}
             </p>
             <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
-              File infirmier pour signes vitaux
+              {tx("File infirmier pour signes vitaux")}
             </h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              Affiche uniquement les patients en `EN_ATTENTE_INFIRMERIE` ou marques urgents en base.
+              {tx("Affiche uniquement les patients en `EN_ATTENTE_INFIRMERIE` ou marques urgents en base.")}
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
-              <p className="text-sm text-slate-500 dark:text-slate-400">Total</p>
-              <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{counts.total}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Total")}</p>
+              <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{txn(counts.total)}</p>
             </div>
             <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-700 dark:bg-red-900/10">
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">Urgents</p>
-              <p className="mt-2 text-3xl font-semibold text-red-700 dark:text-red-300">{counts.urgent}</p>
+              <p className="text-sm font-semibold text-red-700 dark:text-red-300">{tx("Urgents")}</p>
+              <p className="mt-2 text-3xl font-semibold text-red-700 dark:text-red-300">{txn(counts.urgent)}</p>
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/10">
-              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">En attente</p>
-              <p className="mt-2 text-3xl font-semibold text-amber-700 dark:text-amber-300">{counts.waiting}</p>
+              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">{tx("En attente")}</p>
+              <p className="mt-2 text-3xl font-semibold text-amber-700 dark:text-amber-300">{txn(counts.waiting)}</p>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-700 dark:bg-emerald-900/10">
-              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Non urgents</p>
-              <p className="mt-2 text-3xl font-semibold text-emerald-700 dark:text-emerald-300">{counts.normal}</p>
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{tx("Non urgents")}</p>
+              <p className="mt-2 text-3xl font-semibold text-emerald-700 dark:text-emerald-300">{txn(counts.normal)}</p>
             </div>
           </div>
         </div>
 
         <div className="mt-6 grid gap-3 md:grid-cols-[1fr_240px_auto]">
           <label className="block">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Recherche</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{tx("Recherche")}</span>
             <input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Nom, telephone, service"
+              placeholder={tx("Nom, telephone, service")}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Service</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{tx("Service")}</span>
             <select
               value={serviceFilter}
               onChange={(event) => setServiceFilter(event.target.value)}
@@ -384,7 +388,7 @@ export default function PatientAssignes() {
             >
               {services.map((service) => (
                 <option key={service} value={service}>
-                  {service}
+                  {txn(service)}
                 </option>
               ))}
             </select>
@@ -395,25 +399,25 @@ export default function PatientAssignes() {
             disabled={isLoading}
             className="self-end rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-700"
           >
-            {isLoading ? "Chargement" : "Actualiser"}
+            {isLoading ? tx("Chargement") : tx("Actualiser")}
           </button>
         </div>
       </section>
 
       {error && (
         <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/10 dark:text-red-300">
-          {error}
+          {txn(error)}
         </div>
       )}
 
       <section className="mt-6 space-y-4">
         {isLoading ? (
           <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-            Chargement des patients depuis la base...
+            {tx("Chargement des patients depuis la base...")}
           </div>
         ) : filteredPatients.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-            Aucun patient ne correspond actuellement a la file infirmier.
+            {tx("Aucun patient ne correspond actuellement a la file infirmier.")}
           </div>
         ) : (
           patientPagination.pageItems.map((patient) => {
@@ -433,24 +437,24 @@ export default function PatientAssignes() {
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex gap-4">
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg font-bold text-slate-900 dark:bg-slate-800 dark:text-white">
-                      {initials}
+                      {txn(initials)}
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{name}</h2>
+                        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{txn(name)}</h2>
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-semibold ${
                             urgent ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
                           }`}
                         >
-                          {urgent ? "Urgent" : patient.workflowStatus}
+                          {urgent ? tx("Urgent") : txn(patient.workflowStatus)}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        {patient.gender || "Sexe inconnu"} - {patient.service || "Service non affecte"} - {patient.phone || "Telephone non renseigne"}
+                        {txn(patient.gender) || tx("Sexe inconnu")} - {txn(patient.service) || tx("Service non affecte")} - {txn(patient.phone) || tx("Telephone non renseigne")}
                       </p>
                       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Arrivee: {formatDateTime(patient.arrivalAt || patient.createdAt)}
+                        {tx("Arrivee:")} {txn(formatDateTime(patient.arrivalAt || patient.createdAt))}
                       </p>
                     </div>
                   </div>
@@ -460,39 +464,39 @@ export default function PatientAssignes() {
                       onClick={() => openVitalsModal(patient)}
                       className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white dark:bg-slate-700"
                     >
-                      Prelever signes vitaux
+                      {tx("Prelever signes vitaux")}
                     </button>
                     <button
                       onClick={() => setDetailsPatient(patient)}
                       className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                     >
-                      Dossier
+                      {tx("Dossier")}
                     </button>
                     <button
                       onClick={() => contactDoctor(patient)}
                       className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-900/10 dark:text-sky-300"
                     >
-                      Contacter medecin
+                      {tx("Contacter medecin")}
                     </button>
                     <button
                       onClick={() => { setDeathReportPatient(patient); setDeathReportNotes(""); }}
                       className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
                     >
-                      Signaler un décès
+                      {tx("Signaler un décès")}
                     </button>
                   </div>
                 </div>
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                  <VitalCard label="Temperature" value={patient.vitals.temperature} />
-                  <VitalCard label="Tension" value={patient.vitals.bloodPressure} />
-                  <VitalCard label="SpO2" value={patient.vitals.spo2} />
-                  <VitalCard label="Frequence cardiaque" value={patient.vitals.heartRate} />
-                  <VitalCard label="Frequence respiratoire" value={patient.vitals.respiratoryRate} />
-                  <VitalCard label="Poids" value={patient.vitals.weight} />
-                  <VitalCard label="Taille" value={patient.vitals.height} />
-                  <VitalCard label="Perimetre thoracique" value={patient.vitals.chestCircumference} />
-                  <VitalCard label="Perimetre brachial" value={patient.vitals.armCircumference} />
+                  <VitalCard label={tx("Temperature")} value={patient.vitals.temperature} />
+                  <VitalCard label={tx("Tension")} value={patient.vitals.bloodPressure} />
+                  <VitalCard label={tx("SpO2")} value={patient.vitals.spo2} />
+                  <VitalCard label={tx("Frequence cardiaque")} value={patient.vitals.heartRate} />
+                  <VitalCard label={tx("Frequence respiratoire")} value={patient.vitals.respiratoryRate} />
+                  <VitalCard label={tx("Poids")} value={patient.vitals.weight} />
+                  <VitalCard label={tx("Taille")} value={patient.vitals.height} />
+                  <VitalCard label={tx("Perimetre thoracique")} value={patient.vitals.chestCircumference} />
+                  <VitalCard label={tx("Perimetre brachial")} value={patient.vitals.armCircumference} />
                 </div>
               </article>
             );
@@ -503,7 +507,7 @@ export default function PatientAssignes() {
           totalItems={filteredPatients.length}
           totalPages={patientPagination.totalPages}
           onPageChange={patientPagination.setPage}
-          label="patients"
+          label={tx("patients")}
         />
       </section>
 
@@ -512,22 +516,22 @@ export default function PatientAssignes() {
           <div>
             <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
               {historyPeriod === 'today'
-                ? "Historique du jour"
+                ? tx("Historique du jour")
                 : historyPeriod === 'yesterday'
-                ? "Historique d'hier"
+                ? tx("Historique d'hier")
                 : historyPeriod === 'week'
-                ? "Historique des 7 derniers jours"
-                : "Historique complet"}
+                ? tx("Historique des 7 derniers jours")
+                : tx("Historique complet")}
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">Bon de rendu - orientation infirmière</h2>
+            <h2 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{tx("Bon de rendu - orientation infirmière")}</h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {historyPeriod === 'today'
-                ? "Affiche les orientations prises aujourd’hui. Les patients orientés quittent la file infirmier."
+                ? tx("Affiche les orientations prises aujourd’hui. Les patients orientés quittent la file infirmier.")
                 : historyPeriod === 'yesterday'
-                ? "Affiche les orientations infirmières enregistrées hier."
+                ? tx("Affiche les orientations infirmières enregistrées hier.")
                 : historyPeriod === 'week'
-                ? "Affiche les orientations infirmières enregistrées au cours des 7 derniers jours."
-                : "Affiche toutes les orientations infirmières enregistrées."}
+                ? tx("Affiche les orientations infirmières enregistrées au cours des 7 derniers jours.")
+                : tx("Affiche toutes les orientations infirmières enregistrées.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -538,7 +542,7 @@ export default function PatientAssignes() {
                 onClick={() => setHistoryPeriod(period)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold ${historyPeriod === period ? 'bg-slate-900 text-white dark:bg-slate-700' : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-white'}`}
               >
-                {period === 'today' ? "Aujourd'hui" : period === 'yesterday' ? 'Hier' : period === 'week' ? '7 derniers jours' : 'Tous'}
+                {period === 'today' ? tx("Aujourd'hui") : period === 'yesterday' ? tx('Hier') : period === 'week' ? tx('7 derniers jours') : tx('Tous')}
               </button>
             ))}
           </div>
@@ -546,11 +550,11 @@ export default function PatientAssignes() {
 
         {isHistoryLoading ? (
           <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
-            Chargement de l'historique d'orientation...
+            {tx("Chargement de l'historique d'orientation...")}
           </div>
         ) : historyItems.length === 0 ? (
           <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
-            Aucune orientation infirmière n'a été enregistrée pour cette période.
+            {tx("Aucune orientation infirmière n'a été enregistrée pour cette période.")}
           </div>
         ) : (
           <div className="mt-6 space-y-3">
@@ -558,25 +562,25 @@ export default function PatientAssignes() {
               <article key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.patientName || 'Patient inconnu'}</p>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Service : {item.service || 'Non affecté'}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{txn(item.patientName) || tx('Patient inconnu')}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Service :")} {txn(item.service) || tx('Non affecté')}</p>
                   </div>
                   <div className="text-right text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    {formatDateTime(item.eventDate)}
+                    {txn(formatDateTime(item.eventDate))}
                   </div>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-lg bg-white p-3 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                    <p className="font-semibold text-slate-900 dark:text-white">Infirmier</p>
-                    <p>{item.nurseName || 'Non renseigné'}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{tx("Infirmier")}</p>
+                    <p>{txn(item.nurseName) || tx('Non renseigné')}</p>
                   </div>
                   <div className="rounded-lg bg-white p-3 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                    <p className="font-semibold text-slate-900 dark:text-white">Médecin orienté</p>
-                    <p>{item.physicianName || 'Non renseigné'}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{tx("Médecin orienté")}</p>
+                    <p>{txn(item.physicianName) || tx('Non renseigné')}</p>
                   </div>
                 </div>
                 {item.notes && (
-                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Notes : {item.notes}</p>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{tx("Notes :")} {txn(item.notes)}</p>
                 )}
               </article>
             ))}
@@ -585,7 +589,7 @@ export default function PatientAssignes() {
               totalItems={historyItems.length}
               totalPages={historyPagination.totalPages}
               onPageChange={historyPagination.setPage}
-              label="orientations"
+              label={tx("orientations")}
             />
           </div>
         )}
@@ -596,24 +600,24 @@ export default function PatientAssignes() {
           <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-2xl dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Dossier patient</p>
-                <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{formatPatientName(detailsPatient)}</h3>
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{tx("Dossier patient")}</p>
+                <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{txn(formatPatientName(detailsPatient))}</h3>
               </div>
               <button
                 onClick={() => setDetailsPatient(null)}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200"
               >
-                Fermer
+                {tx("Fermer")}
               </button>
             </div>
             <div className="mt-5 space-y-3 text-sm text-slate-700 dark:text-slate-200">
-              <p>Date de naissance: <span className="font-semibold">{formatDate(detailsPatient.dateOfBirth)}</span></p>
-              <p>Sexe: <span className="font-semibold">{detailsPatient.gender || "Non specifie"}</span></p>
-              <p>Telephone: <span className="font-semibold">{detailsPatient.phone || "Non renseigne"}</span></p>
-              <p>Email: <span className="font-semibold">{detailsPatient.email || "Non renseigne"}</span></p>
-              <p>Service: <span className="font-semibold">{detailsPatient.service || "Non affecte"}</span></p>
-              <p>Priorite: <span className="font-semibold">{detailsPatient.priority || "Normale"}</span></p>
-              <p>Derniere prise: <span className="font-semibold">{formatDateTime(detailsPatient.lastVitalRecordedAt)}</span></p>
+              <p>{tx("Date de naissance:")} <span className="font-semibold">{txn(formatDate(detailsPatient.dateOfBirth))}</span></p>
+              <p>{tx("Sexe:")} <span className="font-semibold">{txn(detailsPatient.gender) || tx("Non specifie")}</span></p>
+              <p>{tx("Telephone:")} <span className="font-semibold">{txn(detailsPatient.phone) || tx("Non renseigne")}</span></p>
+              <p>{tx("Email:")} <span className="font-semibold">{txn(detailsPatient.email) || tx("Non renseigne")}</span></p>
+              <p>{tx("Service:")} <span className="font-semibold">{txn(detailsPatient.service) || tx("Non affecte")}</span></p>
+              <p>{tx("Priorite:")} <span className="font-semibold">{txn(detailsPatient.priority) || tx("Normale")}</span></p>
+              <p>{tx("Derniere prise:")} <span className="font-semibold">{txn(formatDateTime(detailsPatient.lastVitalRecordedAt))}</span></p>
             </div>
           </div>
         </div>
@@ -624,48 +628,49 @@ export default function PatientAssignes() {
           <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-2xl dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Prise des constantes</p>
-                <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{formatPatientName(selectedPatient)}</h3>
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{tx("Prise des constantes")}</p>
+                <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{txn(formatPatientName(selectedPatient))}</h3>
               </div>
               <button
                 onClick={() => setSelectedPatient(null)}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200"
               >
-                Fermer
+                {tx("Fermer")}
               </button>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <VitalInput label="Temperature (C)" value={vitalsForm.temperature} onChange={(value) => updateVitalsField("temperature", value)} />
-              <VitalInput label="Tension arterielle" value={vitalsForm.bloodPressure} onChange={(value) => updateVitalsField("bloodPressure", value)} />
-              <VitalInput label="SpO2 (%)" value={vitalsForm.spo2} onChange={(value) => updateVitalsField("spo2", value)} />
-              <VitalInput label="Frequence cardiaque (bpm)" value={vitalsForm.heartRate} onChange={(value) => updateVitalsField("heartRate", value)} />
-              <VitalInput label="Frequence respiratoire (/min)" value={vitalsForm.respiratoryRate} onChange={(value) => updateVitalsField("respiratoryRate", value)} />
-              <VitalInput label="Poids (kg)" value={vitalsForm.weight} onChange={(value) => updateVitalsField("weight", value)} />
-              <VitalInput label="Taille (cm)" value={vitalsForm.height} onChange={(value) => updateVitalsField("height", value)} />
-              <VitalInput label="Perimetre thoracique (cm)" value={vitalsForm.chestCircumference} onChange={(value) => updateVitalsField("chestCircumference", value)} />
-              <VitalInput label="Perimetre brachial (cm)" value={vitalsForm.armCircumference} onChange={(value) => updateVitalsField("armCircumference", value)} />
+              <VitalInput label={tx("Temperature (C)")} value={vitalsForm.temperature} onChange={(value) => updateVitalsField("temperature", value)} />
+              <VitalInput label={tx("Tension arterielle")} value={vitalsForm.bloodPressure} onChange={(value) => updateVitalsField("bloodPressure", value)} />
+              <VitalInput label={tx("SpO2 (%)")} value={vitalsForm.spo2} onChange={(value) => updateVitalsField("spo2", value)} />
+              <VitalInput label={tx("Frequence cardiaque (bpm)")} value={vitalsForm.heartRate} onChange={(value) => updateVitalsField("heartRate", value)} />
+              <VitalInput label={tx("Frequence respiratoire (/min)")} value={vitalsForm.respiratoryRate} onChange={(value) => updateVitalsField("respiratoryRate", value)} />
+              <VitalInput label={tx("Poids (kg)")} value={vitalsForm.weight} onChange={(value) => updateVitalsField("weight", value)} />
+              <VitalInput label={tx("Taille (cm)")} value={vitalsForm.height} onChange={(value) => updateVitalsField("height", value)} />
+              <VitalInput label={tx("Perimetre thoracique (cm)")} value={vitalsForm.chestCircumference} onChange={(value) => updateVitalsField("chestCircumference", value)} />
+              <VitalInput label={tx("Perimetre brachial (cm)")} value={vitalsForm.armCircumference} onChange={(value) => updateVitalsField("armCircumference", value)} />
               <label className="block sm:col-span-2">
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">Medecin destinataire</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">{tx("Medecin destinataire")}</span>
                 <select
                   value={vitalsForm.physicianId || ""}
                   onChange={(event) => updateVitalsField("physicianId", event.target.value)}
                   className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 >
-                  <option value="">Choisir un medecin</option>
+                  <option value="">{tx("Choisir un medecin")}</option>
                   {sortedPhysicians.length === 0 && (
-                    <option value="" disabled>Aucun médecin actif disponible dans votre établissement</option>
+                    <option value="" disabled>{tx("Aucun médecin actif disponible dans votre établissement")}</option>
                   )}
                   {sortedPhysicians.map((doctor) => (
-                    <option key={doctor.id} value={doctor.id}>
-                      {doctor.displayName || `${doctor.firstName || ""} ${doctor.lastName || ""}`.trim() || doctor.username}
-                      {servicePhysicianIds.has(doctor.id) ? " - service du patient" : ""}
+                    <option key={doctor.id} value={doctor.id} disabled={!doctor.available}>
+                      {txn(doctor.displayName) || txn(`${doctor.firstName || ""} ${doctor.lastName || ""}`.trim()) || txn(doctor.username)}
+                      {servicePhysicianIds.has(doctor.id) ? tx(" - service du patient") : ""}
+                      {doctor.available ? "" : tr(" — indisponible : {0}", doctor.availability || "hors poste")}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="block sm:col-span-2">
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">Notes</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">{tx("Notes")}</span>
                 <textarea
                   value={vitalsForm.notes}
                   onChange={(event) => updateVitalsField("notes", event.target.value)}
@@ -681,13 +686,13 @@ export default function PatientAssignes() {
                 disabled={isSaving}
                 className="flex-1 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-700"
               >
-                {isSaving ? "Enregistrement" : "Enregistrer en base"}
+                {isSaving ? tx("Enregistrement") : tx("Enregistrer en base")}
               </button>
               <button
                 onClick={() => setSelectedPatient(null)}
                 className="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               >
-                Annuler
+                {tx("Annuler")}
               </button>
             </div>
           </div>
@@ -696,11 +701,11 @@ export default function PatientAssignes() {
       {deathReportPatient && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 px-4 py-6">
           <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-red-700">Alerte clinique infirmière</p>
-            <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">Signaler un décès au médecin</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{formatPatientName(deathReportPatient)}. Ce signalement ne constitue pas un certificat : seul un médecin peut le certifier.</p>
-            <label className="mt-5 block text-sm font-semibold">Observations de constat<textarea rows={5} value={deathReportNotes} onChange={(event) => setDeathReportNotes(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3 dark:border-slate-700 dark:bg-slate-950" placeholder="Date/heure constatée, circonstances, observations…" /></label>
-            <div className="mt-6 flex justify-end gap-3"><button disabled={deathReportSaving} onClick={() => setDeathReportPatient(null)} className="rounded-xl border px-4 py-2 font-semibold">Annuler</button><button disabled={deathReportSaving} onClick={() => void submitDeathReport()} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{deathReportSaving ? "Signalement…" : "Transmettre au médecin"}</button></div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-red-700">{tx("Alerte clinique infirmière")}</p>
+            <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{tx("Signaler un décès au médecin")}</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{txn(formatPatientName(deathReportPatient))}{tx(". Ce signalement ne constitue pas un certificat : seul un médecin peut le certifier.")}</p>
+            <label className="mt-5 block text-sm font-semibold">{tx("Observations de constat")}<textarea rows={5} value={deathReportNotes} onChange={(event) => setDeathReportNotes(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3 dark:border-slate-700 dark:bg-slate-950" placeholder={tx("Date/heure constatée, circonstances, observations…")} /></label>
+            <div className="mt-6 flex justify-end gap-3"><button disabled={deathReportSaving} onClick={() => setDeathReportPatient(null)} className="rounded-xl border px-4 py-2 font-semibold">{tx("Annuler")}</button><button disabled={deathReportSaving} onClick={() => void submitDeathReport()} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{deathReportSaving ? tx("Signalement…") : tx("Transmettre au médecin")}</button></div>
           </div>
         </div>
       )}
@@ -711,8 +716,8 @@ export default function PatientAssignes() {
 function VitalCard({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
-      <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-2 text-base font-semibold text-slate-900 dark:text-white">{value || "A prelever"}</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{txn(label)}</p>
+      <p className="mt-2 text-base font-semibold text-slate-900 dark:text-white">{txn(value) || tx("A prelever")}</p>
     </div>
   );
 }
@@ -728,7 +733,7 @@ function VitalInput({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-semibold text-slate-900 dark:text-white">{label}</span>
+      <span className="text-sm font-semibold text-slate-900 dark:text-white">{txn(label)}</span>
       <input
         value={value || ""}
         onChange={(event) => onChange(event.target.value)}

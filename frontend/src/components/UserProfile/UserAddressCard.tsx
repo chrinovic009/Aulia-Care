@@ -5,6 +5,7 @@ import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
 import { useAuth } from "../../context/AuthContext";
+import { tx, txn } from "../../i18n";
 
 export default function UserAddressCard() {
   const { isOpen, openModal, closeModal } = useModal();
@@ -57,43 +58,43 @@ export default function UserAddressCard() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90 lg:mb-6">
-              Adresse
+              {tx("Adresse")}
             </h4>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Nationalité
+                  {tx("Nationalité")}
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  {nationality}
+                  {txn(nationality)}
                 </p>
               </div>
 
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Ville / Province
+                  {tx("Ville / Province")}
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  {cityState}
+                  {txn(cityState)}
                 </p>
               </div>
 
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Quartier
+                  {tx("Quartier")}
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  {neighborhood}
+                  {txn(neighborhood)}
                 </p>
               </div>
 
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Avenue
+                  {tx("Avenue")}
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  {street}
+                  {txn(street)}
                 </p>
               </div>
             </div>
@@ -118,7 +119,7 @@ export default function UserAddressCard() {
                 fill=""
               />
             </svg>
-            Modifier
+            {tx("Modifier")}
           </button>
         </div>
       </div>
@@ -126,47 +127,47 @@ export default function UserAddressCard() {
         <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
           <div className="px-2 pr-14">
             <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
-              Modifiez votre adresse
+              {tx("Modifiez votre adresse")}
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Mettez à jour votre pays, ville et adresse de résidence.
+              {tx("Mettez à jour votre pays, ville et adresse de résidence.")}
             </p>
           </div>
           <form className="flex flex-col">
             <div className="px-2 overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                 <div>
-                  <Label>Nationalité</Label>
+                  <Label>{tx("Nationalité")}</Label>
                   <Input type="text" value={nationality} onChange={(e) => setNationality(e.target.value)} />
                 </div>
 
                 <div>
-                  <Label>Pays</Label>
+                  <Label>{tx("Pays")}</Label>
                   <Input type="text" value={country} onChange={(e) => setCountry(e.target.value)} />
                 </div>
 
                 <div>
-                  <Label>Ville / Province</Label>
+                  <Label>{tx("Ville / Province")}</Label>
                   <Input type="text" value={cityState} onChange={(e) => setCityState(e.target.value)} />
                 </div>
 
                 <div>
-                  <Label>Quartier</Label>
+                  <Label>{tx("Quartier")}</Label>
                   <Input type="text" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
                 </div>
 
                 <div className="col-span-2">
-                  <Label>Avenue / Rue</Label>
+                  <Label>{tx("Avenue / Rue")}</Label>
                   <Input type="text" value={street} onChange={(e) => setStreet(e.target.value)} />
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
               <Button size="sm" variant="outline" onClick={closeModal}>
-                Fermer
+                {tx("Fermer")}
               </Button>
               <Button size="sm" onClick={handleSave}>
-                Enregistrer les modifications
+                {tx("Enregistrer les modifications")}
               </Button>
             </div>
           </form>

@@ -5,6 +5,8 @@ import { recordAllergy } from "../../api/clinicalSafety";
 import { PatientAllergiesCard } from "../../components/clinical/PatientAllergiesCard";
 import { SPECIALTY_TEMPLATES, SpecialtyExam, type SpecialtyExamValue } from "./SpecialtyExam";
 import type { DoctorPatient } from "../../api/doctor";
+import { Icd10Picker } from "../../components/clinical/Icd10Picker";
+import { appLocale, tx, txn } from "../../i18n";
 
 type Item = Record<string, string>;
 type Treatment = { medication: string; duration: string; impact: string };
@@ -326,7 +328,7 @@ export function ClinicalConsultationWorkspace({
     type?: string,
   ) => (
     <Suggest
-      label={label}
+      label={txn(label)}
       value={draft[key] || ""}
       onChange={(next) => setDraftField(key, next)}
       suggestions={suggestions || []}
@@ -343,35 +345,35 @@ export function ClinicalConsultationWorkspace({
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[.16em] text-aulia-teal">
-              Consultation médicale · brouillon sécurisé
+              {tx("Consultation médicale · brouillon sécurisé")}
             </p>
             <h3 className="mt-1 text-lg font-bold text-aulia-navy dark:text-white">
-              {[patient.firstName, patient.middleName, patient.lastName]
+              {txn([patient.firstName, patient.middleName, patient.lastName]
                 .filter(Boolean)
-                .join(" ")}
+                .join(" "))}
             </h3>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {ageOf(patient.dateOfBirth)} ·{" "}
-              {patient.gender || "Sexe non renseigné"} · Dernière admission :{" "}
+              {txn(ageOf(patient.dateOfBirth))} ·{" "}
+              {txn(patient.gender) || tx("Sexe non renseigné")} {tx("· Dernière admission :")}{" "}
               {admissionOf(patient)
-                ? new Intl.DateTimeFormat("fr-FR", {
+                ? txn(new Intl.DateTimeFormat(appLocale(), {
                     dateStyle: "medium",
-                  }).format(new Date(admissionOf(patient)!))
-                : "Aucune"}
+                  }).format(new Date(admissionOf(patient)!)))
+                : tx("Aucune")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
           {(specialty?.label || doctorSpecialty) && (
-            <span className="w-fit rounded-full bg-aulia-navy/10 px-3 py-1 text-xs font-bold text-aulia-navy dark:bg-white/10 dark:text-white" title={specialty?.domain}>
-              {specialty?.label || doctorSpecialty}
+            <span className="w-fit rounded-full bg-aulia-navy/10 px-3 py-1 text-xs font-bold text-aulia-navy dark:bg-white/10 dark:text-white" title={txn(specialty?.domain)}>
+              {txn(specialty?.label) || txn(doctorSpecialty)}
             </span>
           )}
           <span className="w-fit rounded-full bg-aulia-teal/15 px-3 py-1 text-xs font-bold text-aulia-teal">
             {mode === "EMERGENCY"
-              ? "Parcours urgence"
+              ? tx("Parcours urgence")
               : mode === "HOME_VISIT"
-                ? "Visite à domicile"
-                : "Consultation présentielle"}
+                ? tx("Visite à domicile")
+                : tx("Consultation présentielle")}
           </span>
           </div>
         </div>
@@ -385,8 +387,8 @@ export function ClinicalConsultationWorkspace({
               onClick={() => setStep(index)}
               className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${step === index ? "bg-aulia-teal text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300"}`}
             >
-              {index + 1}. {name}
-              {index === 5 && !hasAvailableResults ? " · en attente" : ""}
+              {txn(index + 1)}. {txn(name)}
+              {index === 5 && !hasAvailableResults ? tx(" · en attente") : ""}
             </button>
           ))}
         </div>
@@ -394,18 +396,18 @@ export function ClinicalConsultationWorkspace({
       <div className="max-h-[min(61dvh,720px)] overflow-y-auto overscroll-contain p-4 sm:p-5">
         {step === 0 && (
           <Step
-            title="Motif, triage et plainte principale"
-            hint="Formulez clairement la plainte clinique."
+            title={tx("Motif, triage et plainte principale")}
+            hint={tx("Formulez clairement la plainte clinique.")}
           >
             <Text
-              label="Plainte principale"
+              label={tx("Plainte principale")}
               value={complaint}
               onChange={onComplaintChange}
-              placeholder="Ex. douleur épigastrique irradiant vers le dos"
+              placeholder={tx("Ex. douleur épigastrique irradiant vers le dos")}
             />
             <div className="grid gap-3 md:grid-cols-2">
               <Select
-                label="Priorité de triage"
+                label={tx("Priorité de triage")}
                 value={(patient.priority || "GREEN").toUpperCase()}
                 onChange={() => undefined}
                 disabled
@@ -416,7 +418,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Text
-                label="Orientation initiale"
+                label={tx("Orientation initiale")}
                 value={patient.workflowStatus || ""}
                 onChange={() => undefined}
                 disabled
@@ -426,12 +428,12 @@ export function ClinicalConsultationWorkspace({
         )}
         {step === 1 && (
           <Step
-            title="Histoire de la maladie"
-            hint="Le début et l’évolution sont ici ; l’intensité, les facteurs et l’impact fonctionnel sont volontairement absents."
+            title={tx("Histoire de la maladie")}
+            hint={tx("Le début et l’évolution sont ici ; l’intensité, les facteurs et l’impact fonctionnel sont volontairement absents.")}
           >
             <div className="grid gap-3 md:grid-cols-2">
               <Suggest
-                label="Durée / apparition"
+                label={tx("Durée / apparition")}
                 value={value.illness.duration}
                 onChange={(duration) => patch("illness", { duration })}
                 suggestions={[
@@ -442,7 +444,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Select
-                label="Mode de début"
+                label={tx("Mode de début")}
                 value={value.illness.onsetMode}
                 onChange={(onsetMode) => patch("illness", { onsetMode })}
                 options={[
@@ -454,13 +456,13 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Text
-                label="Date / heure de début"
+                label={tx("Date / heure de début")}
                 type="datetime-local"
                 value={value.illness.onsetAt}
                 onChange={(onsetAt) => patch("illness", { onsetAt })}
               />
               <Suggest
-                label="Localisation de la douleur"
+                label={tx("Localisation de la douleur")}
                 value={value.illness.location}
                 onChange={(location) => patch("illness", { location })}
                 suggestions={[
@@ -473,7 +475,7 @@ export function ClinicalConsultationWorkspace({
               />
             </div>
             <Select
-              label="Traitements antérieurs"
+              label={tx("Traitements antérieurs")}
               value={value.illness.previousTreatmentKnown ? "OUI" : "NON"}
               onChange={(answer) =>
                 patch("illness", { previousTreatmentKnown: answer === "OUI" })
@@ -484,24 +486,24 @@ export function ClinicalConsultationWorkspace({
               ]}
             />
             {value.illness.previousTreatmentKnown && (
-              <Entry title="Traitements déjà essayés">
+              <Entry title={tx("Traitements déjà essayés")}>
                 <div className="grid gap-2 md:grid-cols-3">
                   <Text
-                    label="Médicament"
+                    label={tx("Médicament")}
                     value={treatment.medication}
                     onChange={(medication) =>
                       setTreatment({ ...treatment, medication })
                     }
                   />
                   <Text
-                    label="Durée"
+                    label={tx("Durée")}
                     value={treatment.duration}
                     onChange={(duration) =>
                       setTreatment({ ...treatment, duration })
                     }
                   />
                   <Suggest
-                    label="Impact"
+                    label={tx("Impact")}
                     value={treatment.impact}
                     onChange={(impact) =>
                       setTreatment({ ...treatment, impact })
@@ -514,7 +516,7 @@ export function ClinicalConsultationWorkspace({
                     ]}
                   />
                 </div>
-                <Add onClick={addTreatment}>Ajouter le traitement</Add>
+                <Add onClick={addTreatment}>{tx("Ajouter le traitement")}</Add>
                 <Rows
                   items={value.illness.previousTreatments}
                   label={(item) =>
@@ -535,8 +537,8 @@ export function ClinicalConsultationWorkspace({
         )}
         {step === 2 && (
           <Step
-            title="Antécédents structurés"
-            hint="Les blocs sont indépendants et se parcourent de gauche à droite."
+            title={tx("Antécédents structurés")}
+            hint={tx("Les blocs sont indépendants et se parcourent de gauche à droite.")}
           >
             <Pager
               labels={antecedentPages}
@@ -544,25 +546,25 @@ export function ClinicalConsultationWorkspace({
               setPage={setHistoryPage}
             />
             {historyPage === 0 && (
-              <Entry title="Antécédents médicaux">
+              <Entry title={tx("Antécédents médicaux")}>
                 <Grid>
-                  {field("Pathologie", "label", [
+                  {txn(field("Pathologie", "label", [
                     "Diabète",
                     "Hypertension artérielle",
                     "Asthme",
                     "Épilepsie",
                     "Insuffisance rénale",
-                  ])}
-                  {field("Code pathologie · à vérifier", "code")}
-                  {field("Statut", "status", [
+                  ]))}
+                  {txn(field("Code pathologie · à vérifier", "code"))}
+                  {txn(field("Statut", "status", [
                     "Actif",
                     "En rémission",
                     "Guéri",
                     "Séquelles",
-                  ])}
-                  {field("Date début / diagnostic", "onset", [], "date")}
-                  {field("Date fin / rémission", "end", [], "date")}
-                  {field("Sévérité / stade", "severity", [
+                  ]))}
+                  {txn(field("Date début / diagnostic", "onset", [], "date"))}
+                  {txn(field("Date fin / rémission", "end", [], "date"))}
+                  {txn(field("Sévérité / stade", "severity", [
                     "Léger",
                     "Modéré",
                     "Sévère",
@@ -570,13 +572,13 @@ export function ClinicalConsultationWorkspace({
                     "Stade II",
                     "Stade III",
                     "Stade IV",
-                  ])}
-                  {field("Spécialité / médecin référent", "specialty")}
-                  {field("Traitement associé", "treatment")}
-                  {field("Notes cliniques", "notes")}
+                  ]))}
+                  {txn(field("Spécialité / médecin référent", "specialty"))}
+                  {txn(field("Traitement associé", "treatment"))}
+                  {txn(field("Notes cliniques", "notes"))}
                 </Grid>
                 <Add onClick={() => add("medical", "label")}>
-                  Ajouter l’antécédent médical
+                  {tx("Ajouter l’antécédent médical")}
                 </Add>
                 <Rows
                   items={value.antecedents.medical}
@@ -589,27 +591,27 @@ export function ClinicalConsultationWorkspace({
             )}
             {historyPage === 1 && (
               <>
-                <Entry title="Antécédents chirurgicaux">
+                <Entry title={tx("Antécédents chirurgicaux")}>
                   <Grid>
-                    {field("Acte / intervention", "label")}
-                    {field("Code intervention", "code")}
-                    {field("Date intervention", "date", [], "date")}
-                    {field("Établissement / chirurgien", "facility")}
-                    {field("Voie d’abord / technique", "technique", [
+                    {txn(field("Acte / intervention", "label"))}
+                    {txn(field("Code intervention", "code"))}
+                    {txn(field("Date intervention", "date", [], "date"))}
+                    {txn(field("Établissement / chirurgien", "facility"))}
+                    {txn(field("Voie d’abord / technique", "technique", [
                       "Cœlioscopie",
                       "Laparotomie",
                       "Endovasculaire",
                       "Chirurgie ouverte",
-                    ])}
-                    {field("Implant / dispositif", "implant", [
+                    ]))}
+                    {txn(field("Implant / dispositif", "implant", [
                       "Prothèse",
                       "Valve",
                       "Stent",
                       "Pacemaker",
                       "Ostéosynthèse",
                       "Aucun",
-                    ])}
-                    {field(
+                    ]))}
+                    {txn(field(
                       "Complications opératoires / anesthésiques",
                       "complication",
                       [
@@ -619,11 +621,11 @@ export function ClinicalConsultationWorkspace({
                         "Intubation difficile",
                         "TVP post-opératoire",
                       ],
-                    )}
-                    {field("Précisions", "notes")}
+                    ))}
+                    {txn(field("Précisions", "notes"))}
                   </Grid>
                   <Add onClick={() => add("surgical", "label")}>
-                    Ajouter l’antécédent chirurgical
+                    {tx("Ajouter l’antécédent chirurgical")}
                   </Add>
                   <Rows
                     items={value.antecedents.surgical}
@@ -633,28 +635,28 @@ export function ClinicalConsultationWorkspace({
                     onRemove={(i) => remove("surgical", i)}
                   />
                 </Entry>
-                <Entry title="Santé gynéco-obstétrique (si applicable)">
+                <Entry title={tx("Santé gynéco-obstétrique (si applicable)")}>
                   <Grid>
-                    {field("Âge des ménarches", "menarcheAge")}
-                    {field(
+                    {txn(field("Âge des ménarches", "menarcheAge"))}
+                    {txn(field(
                       "Dernières règles (DDR)",
                       "lastMenstrualPeriod",
                       [],
                       "date",
-                    )}
-                    {field("Ménopause / THM", "menopause")}
-                    {field("Gravidité (G)", "gravida")}
-                    {field("Parité (P)", "parity")}
-                    {field("Avortements / GEU", "abortions")}
-                    {field("Enfants vivants", "livingChildren")}
-                    {field("Contraception", "contraception")}
-                    {field(
+                    ))}
+                    {txn(field("Ménopause / THM", "menopause"))}
+                    {txn(field("Gravidité (G)", "gravida"))}
+                    {txn(field("Parité (P)", "parity"))}
+                    {txn(field("Avortements / GEU", "abortions"))}
+                    {txn(field("Enfants vivants", "livingChildren"))}
+                    {txn(field("Contraception", "contraception"))}
+                    {txn(field(
                       "Complications obstétricales",
                       "obstetricComplications",
-                    )}
+                    ))}
                   </Grid>
                   <Add onClick={() => add("womenHealth")}>
-                    Ajouter les données gynéco-obstétriques
+                    {tx("Ajouter les données gynéco-obstétriques")}
                   </Add>
                   <Rows
                     items={value.antecedents.womenHealth}
@@ -669,39 +671,39 @@ export function ClinicalConsultationWorkspace({
             {historyPage === 2 && (
               <>
               <div className="mt-4"><PatientAllergiesCard key={allergyRefresh} patientId={patient.id} /></div>
-              <Entry title="Allergies, intolérances et atopie">
+              <Entry title={tx("Allergies, intolérances et atopie")}>
                 <Grid>
-                  {field("Substance / allergène", "substance", [
+                  {txn(field("Substance / allergène", "substance", [
                     "Pénicillines",
                     "AINS",
                     "Produit de contraste iodé",
                     "Latex",
                     "Arachide",
-                  ])}
-                  {field("Type", "kind", [
+                  ]))}
+                  {txn(field("Type", "kind", [
                     "Médicamenteuse",
                     "Alimentaire",
                     "Environnementale",
                     "Atopie",
-                  ])}
-                  {field("Réaction", "reaction", [
+                  ]))}
+                  {txn(field("Réaction", "reaction", [
                     "Choc anaphylactique",
                     "Œdème de Quincke",
                     "Éruption cutanée",
                     "Bronchospasme",
                     "Intolérance digestive",
-                  ])}
-                  {field("Sévérité", "severity", [
+                  ]))}
+                  {txn(field("Sévérité", "severity", [
                     "Légère",
                     "Modérée",
                     "Sévère",
-                  ])}
-                  {field("Précisions", "notes")}
+                  ]))}
+                  {txn(field("Précisions", "notes"))}
                 </Grid>
                 <Add onClick={() => void addAllergy()}>
-                  Ajouter l’allergie / intolérance
+                  {tx("Ajouter l’allergie / intolérance")}
                 </Add>
-                {allergyNotice && <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{allergyNotice}</p>}
+                {allergyNotice && <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{txn(allergyNotice)}</p>}
                 <Rows
                   items={value.antecedents.allergies}
                   label={(x) =>
@@ -713,23 +715,23 @@ export function ClinicalConsultationWorkspace({
               </>
             )}
             {historyPage === 3 && (
-              <Entry title="Traitements habituels et vaccinations">
+              <Entry title={tx("Traitements habituels et vaccinations")}>
                 <Grid>
-                  {field(
+                  {txn(field(
                     "Traitements habituels / automédication",
                     "longTermTreatment",
-                  )}
-                  {field("DCI, dosage, forme, voie", "treatmentDetails")}
-                  {field("Posologie / horaires", "schedule")}
-                  {field("Indication / observance", "adherence", [
+                  ))}
+                  {txn(field("DCI, dosage, forme, voie", "treatmentDetails"))}
+                  {txn(field("Posologie / horaires", "schedule"))}
+                  {txn(field("Indication / observance", "adherence", [
                     "Bonne",
                     "Moyenne",
                     "Faible",
-                  ])}
-                  {field("Vaccinations / dernier rappel", "vaccinations")}
+                  ]))}
+                  {txn(field("Vaccinations / dernier rappel", "vaccinations"))}
                 </Grid>
                 <Add onClick={() => add("habits")}>
-                  Ajouter les traitements / vaccinations
+                  {tx("Ajouter les traitements / vaccinations")}
                 </Add>
                 <Rows
                   items={value.antecedents.habits}
@@ -743,28 +745,28 @@ export function ClinicalConsultationWorkspace({
               </Entry>
             )}
             {historyPage === 4 && (
-              <Entry title="Mode de vie, toxiques et environnement">
+              <Entry title={tx("Mode de vie, toxiques et environnement")}>
                 <Grid>
-                  {field("Tabac", "tobacco", [
+                  {txn(field("Tabac", "tobacco", [
                     "Non-fumeur",
                     "Actif",
                     "Sevré",
                     "Chicha",
                     "Cigarette électronique",
-                  ])}
-                  {field("Tabac · paquets-années / dates", "tobaccoDetails")}
-                  {field("Alcool", "alcohol", [
+                  ]))}
+                  {txn(field("Tabac · paquets-années / dates", "tobaccoDetails"))}
+                  {txn(field("Alcool", "alcohol", [
                     "Abstinent",
                     "Occasionnel",
                     "Régulier",
                     "Ex-consommateur",
-                  ])}
-                  {field("Alcool · UAS / AUDIT-C", "alcoholDetails")}
-                  {field("Drogues / autres substances", "substances")}
-                  {field("Activité physique / sédentarité", "activity")}
-                  {field("Alimentation / caféine", "diet")}
+                  ]))}
+                  {txn(field("Alcool · UAS / AUDIT-C", "alcoholDetails"))}
+                  {txn(field("Drogues / autres substances", "substances"))}
+                  {txn(field("Activité physique / sédentarité", "activity"))}
+                  {txn(field("Alimentation / caféine", "diet"))}
                 </Grid>
-                <Add onClick={() => add("habits")}>Ajouter les habitudes</Add>
+                <Add onClick={() => add("habits")}>{tx("Ajouter les habitudes")}</Add>
                 <Rows
                   items={value.antecedents.habits}
                   label={(x) =>
@@ -775,9 +777,9 @@ export function ClinicalConsultationWorkspace({
               </Entry>
             )}
             {historyPage === 5 && (
-              <Entry title="Antécédents familiaux">
+              <Entry title={tx("Antécédents familiaux")}>
                 <Grid>
-                  {field("Lien de parenté", "relationship", [
+                  {txn(field("Lien de parenté", "relationship", [
                     "Père",
                     "Mère",
                     "Frère",
@@ -785,25 +787,25 @@ export function ClinicalConsultationWorkspace({
                     "Enfant",
                     "Grand-parent",
                     "Oncle / tante",
-                  ])}
-                  {field("Statut du parent", "relativeStatus", [
+                  ]))}
+                  {txn(field("Statut du parent", "relativeStatus", [
                     "Vivant",
                     "Décédé",
-                  ])}
-                  {field("Pathologie", "pathology", [
+                  ]))}
+                  {txn(field("Pathologie", "pathology", [
                     "Diabète",
                     "Hypertension",
                     "Cancer",
                     "AVC",
                     "Cardiopathie",
-                  ])}
-                  {field("Code pathologie", "pathologyCode")}
-                  {field("Âge de survenue", "onsetAge")}
-                  {field("Cause du décès", "deathCause")}
-                  {field("Traitement connu", "treatment")}
+                  ]))}
+                  {txn(field("Code pathologie", "pathologyCode"))}
+                  {txn(field("Âge de survenue", "onsetAge"))}
+                  {txn(field("Cause du décès", "deathCause"))}
+                  {txn(field("Traitement connu", "treatment"))}
                 </Grid>
                 <Add onClick={() => add("family", "pathology")}>
-                  Ajouter l’antécédent familial
+                  {tx("Ajouter l’antécédent familial")}
                 </Add>
                 <Rows
                   items={value.antecedents.family}
@@ -815,18 +817,18 @@ export function ClinicalConsultationWorkspace({
               </Entry>
             )}
             {historyPage === 6 && (
-              <Entry title="Profil socio-professionnel et contexte de vie">
+              <Entry title={tx("Profil socio-professionnel et contexte de vie")}>
                 <Grid>
-                  {field("Profession actuelle / antérieure", "profession")}
-                  {field("Expositions professionnelles", "exposures")}
-                  {field("Travail de nuit / posté / stress", "workSchedule")}
-                  {field("Situation familiale / aidants", "household")}
-                  {field("Habitat / accès", "housing")}
-                  {field("Autonomie (ADL/IADL/GIR)", "autonomy")}
-                  {field("Couverture / mutuelle / ALD", "coverage")}
+                  {txn(field("Profession actuelle / antérieure", "profession"))}
+                  {txn(field("Expositions professionnelles", "exposures"))}
+                  {txn(field("Travail de nuit / posté / stress", "workSchedule"))}
+                  {txn(field("Situation familiale / aidants", "household"))}
+                  {txn(field("Habitat / accès", "housing"))}
+                  {txn(field("Autonomie (ADL/IADL/GIR)", "autonomy"))}
+                  {txn(field("Couverture / mutuelle / ALD", "coverage"))}
                 </Grid>
                 <Add onClick={() => add("social")}>
-                  Ajouter le contexte de vie
+                  {tx("Ajouter le contexte de vie")}
                 </Add>
                 <Rows
                   items={value.antecedents.social}
@@ -838,25 +840,25 @@ export function ClinicalConsultationWorkspace({
               </Entry>
             )}
             {historyPage === 7 && (
-              <Entry title="Antécédents pédiatriques (si applicable)">
+              <Entry title={tx("Antécédents pédiatriques (si applicable)")}>
                 <Grid>
-                  {field("Poids de naissance (kg)", "birthWeightKg")}
-                  {field(
+                  {txn(field("Poids de naissance (kg)", "birthWeightKg"))}
+                  {txn(field(
                     "Terme gestationnel (semaines)",
                     "gestationalAgeWeeks",
-                  )}
-                  {field("Mode d’accouchement", "deliveryMode", [
+                  ))}
+                  {txn(field("Mode d’accouchement", "deliveryMode", [
                     "Voie basse",
                     "Césarienne",
                     "Instrumental",
-                  ])}
-                  {field("Complications néonatales", "neonatalComplications")}
-                  {field("Alimentation", "feeding")}
-                  {field("Vaccinations", "vaccinations")}
-                  {field("Développement psychomoteur", "development")}
+                  ]))}
+                  {txn(field("Complications néonatales", "neonatalComplications"))}
+                  {txn(field("Alimentation", "feeding"))}
+                  {txn(field("Vaccinations", "vaccinations"))}
+                  {txn(field("Développement psychomoteur", "development"))}
                 </Grid>
                 <Add onClick={() => add("pediatric")}>
-                  Ajouter l’antécédent pédiatrique
+                  {tx("Ajouter l’antécédent pédiatrique")}
                 </Add>
                 <Rows
                   items={value.antecedents.pediatric}
@@ -871,12 +873,12 @@ export function ClinicalConsultationWorkspace({
         )}
         {step === 3 && (
           <Step
-            title="Complément d’anamnèse"
-            hint="Caractérisation de la plainte et revue des systèmes."
+            title={tx("Complément d’anamnèse")}
+            hint={tx("Caractérisation de la plainte et revue des systèmes.")}
           >
             <Grid>
               <Suggest
-                label="Symptôme"
+                label={tx("Symptôme")}
                 value={value.anamnesis.symptom}
                 onChange={(symptom) => patch("anamnesis", { symptom })}
                 suggestions={[
@@ -888,7 +890,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Facteur déclenchant"
+                label={tx("Facteur déclenchant")}
                 value={value.anamnesis.trigger}
                 onChange={(trigger) => patch("anamnesis", { trigger })}
                 suggestions={[
@@ -900,7 +902,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Facteurs soulageants"
+                label={tx("Facteurs soulageants")}
                 value={value.anamnesis.relievingFactors}
                 onChange={(relievingFactors) =>
                   patch("anamnesis", { relievingFactors })
@@ -914,13 +916,13 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Irradiation / trajet"
+                label={tx("Irradiation / trajet")}
                 value={value.anamnesis.irradiation}
                 onChange={(irradiation) => patch("anamnesis", { irradiation })}
                 suggestions={["Aucune", "Épaule droite", "Dos en ceinture"]}
               />
               <MultiChoice
-                label="Types de sensation"
+                label={tx("Types de sensation")}
                 value={value.anamnesis.types}
                 onChange={(types) => patch("anamnesis", { types })}
                 options={[
@@ -933,7 +935,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Select
-                label="Profil temporel"
+                label={tx("Profil temporel")}
                 value={value.anamnesis.temporalProfile}
                 onChange={(temporalProfile) =>
                   patch("anamnesis", { temporalProfile })
@@ -947,7 +949,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Signes généraux"
+                label={tx("Signes généraux")}
                 value={value.anamnesis.generalSymptoms}
                 onChange={(generalSymptoms) =>
                   patch("anamnesis", { generalSymptoms })
@@ -960,7 +962,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Digestif"
+                label={tx("Digestif")}
                 value={value.anamnesis.digestiveSymptoms}
                 onChange={(digestiveSymptoms) =>
                   patch("anamnesis", { digestiveSymptoms })
@@ -973,7 +975,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Cardio-respiratoire"
+                label={tx("Cardio-respiratoire")}
                 value={value.anamnesis.cardioRespiratorySymptoms}
                 onChange={(cardioRespiratorySymptoms) =>
                   patch("anamnesis", { cardioRespiratorySymptoms })
@@ -986,7 +988,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Suggest
-                label="Neurologique"
+                label={tx("Neurologique")}
                 value={value.anamnesis.neurologicalSymptoms}
                 onChange={(neurologicalSymptoms) =>
                   patch("anamnesis", { neurologicalSymptoms })
@@ -999,7 +1001,7 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Select
-                label="Signes d’alarme"
+                label={tx("Signes d’alarme")}
                 value={value.anamnesis.redFlags}
                 onChange={(redFlags) => patch("anamnesis", { redFlags })}
                 options={[
@@ -1012,8 +1014,8 @@ export function ClinicalConsultationWorkspace({
         )}
         {step === 4 && (
           <Step
-            title="Examen physique"
-            hint="Chaque famille clinique est paginée. Les constantes sont en lecture seule et l’IMC se calcule automatiquement."
+            title={tx("Examen physique")}
+            hint={tx("Chaque famille clinique est paginée. Les constantes sont en lecture seule et l’IMC se calcule automatiquement.")}
           >
             <Pager
               labels={examPages}
@@ -1025,7 +1027,7 @@ export function ClinicalConsultationWorkspace({
                 <VitalCards vitals={vitalMap} bmi={bmi} />
                 <Grid extra="mt-4">
                   <Select
-                    label="Position de mesure"
+                    label={tx("Position de mesure")}
                     value={physical("position")}
                     onChange={(v) => setPhysical("position", v)}
                     options={[
@@ -1035,7 +1037,7 @@ export function ClinicalConsultationWorkspace({
                     ]}
                   />
                   <Select
-                    label="Apport O₂"
+                    label={tx("Apport O₂")}
                     value={physical("oxygenSupport")}
                     onChange={(v) => setPhysical("oxygenSupport", v)}
                     options={[
@@ -1045,7 +1047,7 @@ export function ClinicalConsultationWorkspace({
                     ]}
                   />
                   <Select
-                    label="Site température"
+                    label={tx("Site température")}
                     value={physical("temperatureSite")}
                     onChange={(v) => setPhysical("temperatureSite", v)}
                     options={[
@@ -1055,12 +1057,12 @@ export function ClinicalConsultationWorkspace({
                     ]}
                   />
                   <Text
-                    label="Périmètre abdominal (cm)"
+                    label={tx("Périmètre abdominal (cm)")}
                     value={physical("abdominalCircumference")}
                     onChange={(v) => setPhysical("abdominalCircumference", v)}
                   />
                   <Text
-                    label="Périmètre brachial / crânien (cm)"
+                    label={tx("Périmètre brachial / crânien (cm)")}
                     value={physical("armCircumference")}
                     onChange={(v) => setPhysical("armCircumference", v)}
                   />
@@ -1069,7 +1071,7 @@ export function ClinicalConsultationWorkspace({
             )}
             {examPage > 0 && examPage < 10 && (
               <ExamText
-                title={physicalPages[examPage]}
+                title={txn(physicalPages[examPage])}
                 value={physical(
                   [
                     "",
@@ -1107,27 +1109,27 @@ export function ClinicalConsultationWorkspace({
             {examPage === 10 && (
               <>
                 <ExamText
-                  title="Évaluation fonctionnelle, autonomie et sécurité"
+                  title={tx("Évaluation fonctionnelle, autonomie et sécurité")}
                   value={physical("functionalSafety")}
                   onChange={(v) => setPhysical("functionalSafety", v)}
                   suggestions={examSuggestions[10]}
                 />
                 <Grid extra="mt-4">
                   <label className="block text-sm">
-                    <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Spécialité du médecin</span>
+                    <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">{tx("Spécialité du médecin")}</span>
                     <span className="block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
-                      {specialty?.label || doctorSpecialty || "Non renseignée — à compléter par l’administration"}
+                      {txn(specialty?.label) || txn(doctorSpecialty) || tx("Non renseignée — à compléter par l’administration")}
                     </span>
                   </label>
                   <Text
-                    label="Note du spécialiste"
+                    label={tx("Note du spécialiste")}
                     value={physical("specialistNote")}
                     onChange={(v) => setPhysical("specialistNote", v)}
                     multiline
                   />
                 </Grid>
                 <Text
-                  label="Note d’examen"
+                  label={tx("Note d’examen")}
                   value={physical("notes")}
                   onChange={(v) => setPhysical("notes", v)}
                   multiline
@@ -1141,7 +1143,7 @@ export function ClinicalConsultationWorkspace({
                 value={value.specialtyExam ?? { values: {} }}
                 onChange={(specialtyExam) => onChange({ ...value, specialtyExam })}
                 renderField={(label, input) => (
-                  <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">{label}</span>{input}</label>
+                  <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">{txn(label)}</span>{txn(input)}</label>
                 )}
               />
             )}
@@ -1149,31 +1151,41 @@ export function ClinicalConsultationWorkspace({
         )}
         {step === 5 && (
           <Step
-            title="Examens complémentaires"
-            hint="Les demandes sont rattachées à cette consultation et facturées selon le catalogue officiel."
+            title={tx("Examens complémentaires")}
+            hint={tx("Les demandes sont rattachées à cette consultation et facturées selon le catalogue officiel.")}
           >
-            {examinationsSlot || <Notice>Choisissez d’abord un patient puis enregistrez le brouillon pour créer une demande d’examen traçable.</Notice>}
+            {txn(examinationsSlot) || <Notice>{tx("Choisissez d’abord un patient puis enregistrez le brouillon pour créer une demande d’examen traçable.")}</Notice>}
           </Step>
         )}
         {step === 6 && (
           <Step
-            title="Ordonnance"
-            hint="La prescription utilise exclusivement le catalogue officiel ; aucun tarif n’est fourni par le navigateur."
+            title={tx("Ordonnance")}
+            hint={tx("La prescription utilise exclusivement le catalogue officiel ; aucun tarif n’est fourni par le navigateur.")}
           >
-            {prescriptionSlot || <Notice>Choisissez d’abord un patient puis enregistrez le brouillon pour prescrire de façon traçable.</Notice>}
+            {txn(prescriptionSlot) || <Notice>{tx("Choisissez d’abord un patient puis enregistrez le brouillon pour prescrire de façon traçable.")}</Notice>}
           </Step>
         )}
         {step === 7 && (
             <Step
-              title="Orientation & synthèse"
-              hint="Décision clinique après résultats."
+              title={tx("Orientation & synthèse")}
+              hint={tx("Décision clinique après résultats.")}
             >
-              {referralSlot}
+              {txn(referralSlot)}
               <Grid>
-                {Object.entries(value.orientation).map(([key, current]) => (
+                {Object.entries(value.orientation).map(([key, current]) => key === "icdCode" ? (
+                  <Icd10Picker
+                    key={key}
+                    label={txn(orientationLabels[key])}
+                    code={current}
+                    display={value.orientation.diagnosisLabel}
+                    onChange={(picked) => patch("orientation", picked.code
+                      ? { icdCode: picked.code, diagnosisLabel: value.orientation.diagnosisLabel || picked.display }
+                      : { icdCode: "" })}
+                  />
+                ) : (
                   <Text
                     key={key}
-                    label={orientationLabels[key] || key}
+                    label={txn(orientationLabels[key]) || txn(key)}
                     value={current}
                     onChange={(next) => patch("orientation", { [key]: next })}
                   />
@@ -1183,12 +1195,12 @@ export function ClinicalConsultationWorkspace({
           )}
         {step === 8 && (
           <Step
-            title="Prise en charge & suivi"
-            hint="La prescription médicamenteuse est sécurisée dans l’onglet Ordonnances."
+            title={tx("Prise en charge & suivi")}
+            hint={tx("La prescription médicamenteuse est sécurisée dans l’onglet Ordonnances.")}
           >
             <Grid>
               <Suggest
-                label="Soins non médicamenteux"
+                label={tx("Soins non médicamenteux")}
                 value={value.care.nonPharma}
                 onChange={(nonPharma) => patch("care", { nonPharma })}
                 suggestions={[
@@ -1199,43 +1211,43 @@ export function ClinicalConsultationWorkspace({
                 ]}
               />
               <Text
-                label="Objectif thérapeutique"
+                label={tx("Objectif thérapeutique")}
                 value={value.care.therapeuticGoal}
                 onChange={(therapeuticGoal) =>
                   patch("care", { therapeuticGoal })
                 }
               />
               <Text
-                label="Prochain rendez-vous / délai"
+                label={tx("Prochain rendez-vous / délai")}
                 value={value.care.nextAppointment}
                 onChange={(nextAppointment) =>
                   patch("care", { nextAppointment })
                 }
               />
               <Text
-                label="Motif du prochain rendez-vous"
+                label={tx("Motif du prochain rendez-vous")}
                 value={value.care.appointmentReason}
                 onChange={(appointmentReason) =>
                   patch("care", { appointmentReason })
                 }
               />
               <Text
-                label="Bilan avant prochain rendez-vous"
+                label={tx("Bilan avant prochain rendez-vous")}
                 value={value.care.controlTests}
                 onChange={(controlTests) => patch("care", { controlTests })}
               />
               <Text
-                label="Auto-mesures patient"
+                label={tx("Auto-mesures patient")}
                 value={value.care.selfMonitoring}
                 onChange={(selfMonitoring) => patch("care", { selfMonitoring })}
               />
               <Text
-                label="Seuils d’alerte"
+                label={tx("Seuils d’alerte")}
                 value={value.care.thresholds}
                 onChange={(thresholds) => patch("care", { thresholds })}
               />
               <Text
-                label="Consignes de sécurité"
+                label={tx("Consignes de sécurité")}
                 value={value.care.safetyInstructions}
                 onChange={(safetyInstructions) =>
                   patch("care", { safetyInstructions })
@@ -1253,10 +1265,10 @@ export function ClinicalConsultationWorkspace({
           onClick={() => setStep((n) => Math.max(0, n - 1))}
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200"
         >
-          Précédent
+          {tx("Précédent")}
         </button>
         <span className="text-xs text-slate-500">
-          Étape {step + 1} / {steps.length}
+          {tx("Étape")} {txn(step + 1)} / {steps.length}
         </span>
         <button
           type="button"
@@ -1264,7 +1276,7 @@ export function ClinicalConsultationWorkspace({
           onClick={() => setStep((n) => Math.min(steps.length - 1, n + 1))}
           className="rounded-lg bg-aulia-teal px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
-          Suivant
+          {tx("Suivant")}
         </button>
       </footer>
     </section>
@@ -1345,7 +1357,7 @@ const examSuggestions: Record<number, string[]> = {
 };
 const orientationLabels: Record<string, string> = {
   diagnosisType: "Type de diagnostic",
-  icdCode: "Code CIM-10 / ICD-11",
+  icdCode: "Diagnostic principal (CIM-10)",
   snomedCode: "Code SNOMED CT",
   diagnosisLabel: "Libellé diagnostic",
   certainty: "Degré de certitude",

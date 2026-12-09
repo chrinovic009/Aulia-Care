@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth, RoleSlug, hasRole } from "../../context/AuthContext";
+import { tx } from "../../i18n";
 
 interface RoleGuardProps {
   children: ReactNode;
@@ -15,7 +16,7 @@ export default function RoleGuard({ children, requiredRoles }: RoleGuardProps) {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
-          <p className="mt-4 text-gray-600">Vérification des permissions...</p>
+          <p className="mt-4 text-gray-600">{tx("Vérification des permissions...")}</p>
         </div>
       </div>
     );

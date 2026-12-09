@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { getGuidePath, useAuth, type RoleSlug } from "../context/AuthContext";
+import { tx } from "../i18n";
 
 export default function SidebarWidget() {
   const { currentUser } = useAuth();
@@ -13,16 +14,16 @@ export default function SidebarWidget() {
       }
     >
       <h3 className="mb-2 font-semibold text-gray-900 dark:text-white">
-        Guide d'utilisation
+        {tx("Guide d'utilisation")}
       </h3>
       <p className="mb-4 text-gray-500 text-theme-sm dark:text-gray-400">
-        Accédez aux instructions pour bien utiliser votre interface.
+        {tx("Accédez aux instructions pour bien utiliser votre interface.")}
       </p>
       <Link
         to={guidePath}
         className="flex items-center justify-center p-3 font-medium text-white rounded-lg bg-brand-500 text-theme-sm hover:bg-brand-600"
       >
-        Ouvrir le guide
+        {tx("Ouvrir le guide")}
       </Link>
     </div>
   );

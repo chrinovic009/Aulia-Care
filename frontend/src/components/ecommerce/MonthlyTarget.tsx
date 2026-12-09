@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { MoreDotIcon } from "../../icons";
+import { tx } from "../../i18n";
 
 export default function MonthlyTarget() {
   const series = [25];
@@ -71,10 +72,10 @@ export default function MonthlyTarget() {
         <div className="flex justify-between">
           <div>
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Suivi de convalescence
+              {tx("Suivi de convalescence")}
             </h3>
             <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">
-              Cure de 8 jours — jour 2 sur 8
+              {tx("Cure de 8 jours — jour 2 sur 8")}
             </p>
           </div>
           <div className="relative inline-block">
@@ -90,13 +91,13 @@ export default function MonthlyTarget() {
                 onItemClick={closeDropdown}
                 className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
-                Voir le détail
+                {tx("Voir le détail")}
               </DropdownItem>
               <DropdownItem
                 onItemClick={closeDropdown}
                 className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
-                Mettre à jour
+                {tx("Mettre à jour")}
               </DropdownItem>
             </Dropdown>
           </div>
@@ -113,29 +114,29 @@ export default function MonthlyTarget() {
           </div>
 
           <span className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-[95%] rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-            +25% de cure
+            {tx("+25% de cure")}
           </span>
         </div>
 
         <div className="mt-6 rounded-3xl border border-teal-100 bg-teal-50/70 p-4 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-900/20 dark:text-teal-100">
-          <p className="font-medium">Assistant IA :</p>
+          <p className="font-medium">{tx("Assistant IA :")}</p>
           <p className="mt-2 text-sm leading-6">
-            Rappel de prise du jour : matin à <span className="font-semibold">08:00</span> et soir à <span className="font-semibold">21:00</span>. Pensez à bien noter votre état après chaque prise.
+            {tx("Rappel de prise du jour : matin à")} <span className="font-semibold">08:00</span> {tx("et soir à")} <span className="font-semibold">21:00</span>{tx(". Pensez à bien noter votre état après chaque prise.")}
           </p>
         </div>
 
         <p className="mx-auto mt-6 w-full max-w-[380px] text-center text-sm text-gray-500 sm:text-base dark:text-gray-400">
-          Votre progression de convalescence est stable. Continuez la cure et suivez les rappels pour rester sur la bonne voie.
+          {tx("Votre progression de convalescence est stable. Continuez la cure et suivez les rappels pour rester sur la bonne voie.")}
         </p>
       </div>
 
       <div className="flex flex-col gap-4 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:py-5">
         <div className="text-center sm:text-left">
           <p className="mb-1 text-gray-500 text-theme-xs dark:text-gray-400 sm:text-sm">
-            Durée totale
+            {tx("Durée totale")}
           </p>
           <p className="text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
-            8 jours
+            {tx("8 jours")}
           </p>
         </div>
 
@@ -143,10 +144,10 @@ export default function MonthlyTarget() {
 
         <div className="text-center sm:text-left">
           <p className="mb-1 text-gray-500 text-theme-xs dark:text-gray-400 sm:text-sm">
-            Jours pris
+            {tx("Jours pris")}
           </p>
           <p className="text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
-            2 jours
+            {tx("2 jours")}
           </p>
         </div>
 
@@ -154,11 +155,11 @@ export default function MonthlyTarget() {
 
         <div className="text-center sm:text-left">
           <p className="mb-1 text-gray-500 text-theme-xs dark:text-gray-400 sm:text-sm">
-            Prochaine prise
+            {tx("Prochaine prise")}
           </p>
           <p className="text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
             08:00</p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">et 21:00 ce soir</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{tx("et 21:00 ce soir")}</p>
         </div>
       </div>
     </div>

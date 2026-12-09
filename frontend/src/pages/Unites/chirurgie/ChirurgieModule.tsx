@@ -9,6 +9,7 @@ import { isQueued } from "../../../offline/offlineQueue";
 import { ResourcesBoard } from "../ResourcesBoard";
 import { canWrite, PatientSearch, TransferDialog } from "../shared";
 import { Badge, Button, Card, Dialog, Empty, Field, inputClass, PriorityBadge, Stat } from "../ui";
+import { appLocale, tr, tx, txn } from "../../../i18n";
 
 export const SURGERY_TABS = [
   { id: "overview", label: "Vue d’ensemble" }, { id: "requests", label: "Demandes opératoires" }, { id: "schedule", label: "Programmation" },
@@ -67,13 +68,13 @@ const summaryOf = (fields: FieldDef[], values: Record<string, string>) => fields
 function EventForm({ title, fields, onSubmit, onClose }: { title: string; fields: FieldDef[]; onSubmit: (values: Record<string, string>) => Promise<void>; onClose: () => void }) {
   const [values, setValues] = useState<Record<string, string>>({});
   return (
-    <Dialog title={title} onClose={onClose} wide>
+    <Dialog title={txn(title)} onClose={onClose} wide>
       <div className="grid gap-3 md:grid-cols-3">
         {fields.map((field) => (
           <div key={field.key} className={field.long ? "md:col-span-3" : ""}>
-            <Field label={field.label}>
+            <Field label={txn(field.label)}>
               {field.options ? (
-                <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options.map((o) => <option key={o}>{o}</option>)}</select>
+                <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options.map((o) => <option key={o}>{txn(o)}</option>)}</select>
               ) : field.long ? (
                 <textarea className={inputClass} rows={3} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} />
               ) : <input className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} />}
@@ -81,9 +82,9 @@ function EventForm({ title, fields, onSubmit, onClose }: { title: string; fields
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Horodaté et signé ; disponible hors ligne. Les scores sont ceux que vous évaluez.</p>
-      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>Annuler</Button>
-        <Button disabled={!Object.values(values).some((v) => v.trim())} onClick={() => void onSubmit(Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])))}>Enregistrer</Button></div>
+      <p className="mt-2 text-xs text-slate-500">{tx("Horodaté et signé ; disponible hors ligne. Les scores sont ceux que vous évaluez.")}</p>
+      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>{tx("Annuler")}</Button>
+        <Button disabled={!Object.values(values).some((v) => v.trim())} onClick={() => void onSubmit(Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])))}>{tx("Enregistrer")}</Button></div>
     </Dialog>
   );
 }
@@ -164,22 +165,22 @@ export function ChirurgieModule({ worklist, tab, reload, openDossier }: Props) {
     return (
       <li key={episode.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDossier(episode.id)}>
-          <p className="font-semibold">{patientName(episode.patient)} <span className="text-xs font-normal text-slate-500">{[genderLabel(episode.patient.gender), ageLabel(episode.patient)].filter(Boolean).join(" · ")}</span></p>
+          <p className="font-semibold">{txn(patientName(episode.patient))} <span className="text-xs font-normal text-slate-500">{txn([genderLabel(episode.patient.gender), ageLabel(episode.patient)].filter(Boolean).join(" · "))}</span></p>
           <p className="text-xs text-slate-500">
-            {plan?.procedure || episode.reason || "Intervention à préciser"} · {SURGERY_STAGE_LABELS[stageOf(episode)] ?? stageOf(episode)}
-            {plan ? ` · ${timeLabel(plan.start)} (${plan.durationMinutes} min annoncées)${plan.room ? ` · ${plan.room}` : ""}${plan.surgeon ? ` · ${plan.surgeon}` : ""}` : ""}
+            {txn(plan?.procedure) || txn(episode.reason) || tx("Intervention à préciser")} · {txn(SURGERY_STAGE_LABELS[stageOf(episode)]) ?? txn(stageOf(episode))}
+            {plan ? tr(" · {0} ({1} min annoncées){2}{3}", timeLabel(plan.start), plan.durationMinutes, plan.room ? ` · ${plan.room}` : "", plan.surgeon ? ` · ${plan.surgeon}` : "") : ""}
           </p>
         </button>
-        <div className="flex flex-wrap items-center gap-1"><PriorityBadge priority={episode.priority} />{writable && actions}</div>
+        <div className="flex flex-wrap items-center gap-1"><PriorityBadge priority={episode.priority} />{writable && txn(actions)}</div>
       </li>
     );
   };
   const list = (items: CareEpisode[], empty: string, actions?: (episode: CareEpisode) => React.ReactNode) =>
-    items.length ? <ul className="space-y-2">{items.map((episode) => row(episode, actions?.(episode)))}</ul> : <Empty>{empty}</Empty>;
+    items.length ? <ul className="space-y-2">{items.map((episode) => row(episode, actions?.(episode)))}</ul> : <Empty>{txn(empty)}</Empty>;
   const nextStep = (episode: CareEpisode) => {
     const index = SURGERY_STEPS.findIndex((item) => item.code === stageOf(episode));
     const next = SURGERY_STEPS[index + 1];
-    return next ? <Button small onClick={() => void step(episode, next.code)}>→ {next.label}</Button> : null;
+    return next ? <Button small onClick={() => void step(episode, next.code)}>→ {txn(next.label)}</Button> : null;
   };
 
   let content: React.ReactNode = null;
@@ -188,33 +189,33 @@ export function ChirurgieModule({ worklist, tab, reload, openDossier }: Props) {
       content = (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Demandes à programmer" value={worklist.incomingRequests.length} tone={worklist.incomingRequests.length ? "amber" : undefined} />
-            <Stat label="Programmés" value={at("SCHEDULED", "PREOP").length} />
-            <Stat label="Au bloc" value={inTheatre.length} tone={inTheatre.length ? "amber" : undefined} />
-            <Stat label="En salle de réveil" value={at("OUT_OF_ROOM", "RECOVERY").length} />
-            <Stat label="Suites opératoires" value={at("POSTOP").length} />
-            <Stat label="Salles disponibles" value={`${rooms.filter((item) => item.status === "AVAILABLE").length} / ${rooms.length}`} />
+            <Stat label={tx("Demandes à programmer")} value={worklist.incomingRequests.length} tone={worklist.incomingRequests.length ? "amber" : undefined} />
+            <Stat label={tx("Programmés")} value={at("SCHEDULED", "PREOP").length} />
+            <Stat label={tx("Au bloc")} value={inTheatre.length} tone={inTheatre.length ? "amber" : undefined} />
+            <Stat label={tx("En salle de réveil")} value={at("OUT_OF_ROOM", "RECOVERY").length} />
+            <Stat label={tx("Suites opératoires")} value={at("POSTOP").length} />
+            <Stat label={tx("Salles disponibles")} value={`${rooms.filter((item) => item.status === "AVAILABLE").length} / ${rooms.length}`} />
           </div>
-          <Card title="Au bloc maintenant">{list(inTheatre, "Aucune intervention en cours.", nextStep)}</Card>
-          <Card title="Programme à venir">{list(upcoming, "Rien de programmé.")}</Card>
+          <Card title={tx("Au bloc maintenant")}>{txn(list(inTheatre, "Aucune intervention en cours.", nextStep))}</Card>
+          <Card title={tx("Programme à venir")}>{txn(list(upcoming, "Rien de programmé."))}</Card>
         </div>
       );
       break;
     case "requests":
       content = (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Card title={`Demandes reçues (${worklist.incomingRequests.length})`}>
-            {!worklist.incomingRequests.length ? <Empty>Aucune demande opératoire en attente.</Empty> : (
+          <Card title={tr("Demandes reçues ({0})", worklist.incomingRequests.length)}>
+            {!worklist.incomingRequests.length ? <Empty>{tx("Aucune demande opératoire en attente.")}</Empty> : (
               <ul className="space-y-2 text-sm">{worklist.incomingRequests.map((request) => (
                 <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 p-2 dark:border-slate-800">
-                  <span><strong>{request.label}</strong> · {patientName(request.patient)} · de {request.requesterUnit?.name ?? "—"} · {PRIORITY_LABELS[request.priority]}{request.reason ? ` · ${request.reason}` : ""}</span>
-                  {writable && request.patient && <Button small onClick={() => setScheduleTarget({ requestId: request.id, patientId: request.patient!.id, label: request.label, priority: request.priority })}>Programmer</Button>}
+                  <span><strong>{txn(request.label)}</strong> · {txn(patientName(request.patient))} {tx("· de")} {txn(request.requesterUnit?.name) ?? "—"} · {txn(PRIORITY_LABELS[request.priority])}{request.reason ? ` · ${request.reason}` : ""}</span>
+                  {writable && request.patient && <Button small onClick={() => setScheduleTarget({ requestId: request.id, patientId: request.patient!.id, label: request.label, priority: request.priority })}>{tx("Programmer")}</Button>}
                 </li>
               ))}</ul>
             )}
           </Card>
-          <Card title="Programmer sans demande (consultation de chirurgie)">
-            {writable ? <PatientSearch onPick={(patient) => setScheduleTarget({ patientId: patient.id })} /> : <Empty>Lecture seule.</Empty>}
+          <Card title={tx("Programmer sans demande (consultation de chirurgie)")}>
+            {writable ? <PatientSearch onPick={(patient) => setScheduleTarget({ patientId: patient.id })} /> : <Empty>{tx("Lecture seule.")}</Empty>}
           </Card>
         </div>
       );
@@ -223,68 +224,68 @@ export function ChirurgieModule({ worklist, tab, reload, openDossier }: Props) {
       content = <ScheduleBoard episodes={scheduled} rooms={rooms} onOpen={openDossier} />;
       break;
     case "preop":
-      content = <Card title="Préparation préopératoire">{notice && <p className="mb-2 text-sm">{notice}</p>}{list(at("SCHEDULED", "PREOP"), "Aucun patient à préparer.", (episode) => <>
-        <Button small tone="secondary" onClick={() => setForm({ kind: "preop", episode })}>Check-list préopératoire</Button>{nextStep(episode)}
-      </>)}</Card>;
+      content = <Card title={tx("Préparation préopératoire")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{txn(list(at("SCHEDULED", "PREOP"), "Aucun patient à préparer.", (episode) => <>
+        <Button small tone="secondary" onClick={() => setForm({ kind: "preop", episode })}>{tx("Check-list préopératoire")}</Button>{txn(nextStep(episode))}
+      </>))}</Card>;
       break;
     case "record":
-      content = <Card title="Dossiers opératoires (ouvrez un patient pour sa chronologie complète)">{list(episodes, "Aucun dossier opératoire ouvert.", (episode) => <Button small tone="secondary" onClick={() => openDossier(episode.id)}>Ouvrir</Button>)}</Card>;
+      content = <Card title={tx("Dossiers opératoires (ouvrez un patient pour sa chronologie complète)")}>{txn(list(episodes, "Aucun dossier opératoire ouvert.", (episode) => <Button small tone="secondary" onClick={() => openDossier(episode.id)}>{tx("Ouvrir")}</Button>))}</Card>;
       break;
     case "theatre":
       content = (
         <div className="space-y-4">
-          <ResourcesBoard unitId={unit.id} kind="ROOM" title="Salles d’opération" resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "type", label: "Type / spécialité" }]} />
-          <Card title="Entrée en salle">{list(at("PREOP", "SCHEDULED"), "Aucun patient prêt.", (episode) => {
+          <ResourcesBoard unitId={unit.id} kind="ROOM" title={tx("Salles d’opération")} resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "type", label: "Type / spécialité" }]} />
+          <Card title={tx("Entrée en salle")}>{txn(list(at("PREOP", "SCHEDULED"), "Aucun patient prêt.", (episode) => {
             const free = rooms.filter((item) => item.status === "AVAILABLE");
             return free.length ? (
               <select className={`${inputClass} w-auto`} value="" onChange={(e) => { const room = free.find((item) => item.id === e.target.value); if (room) void updateResource(room.id, { version: room.version, assignedEpisodeId: episode.id }).then(() => step(episode, "IN_ROOM")).catch(() => undefined); }}>
-                <option value="">Installer en salle…</option>{free.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.label}</option>)}
+                <option value="">{tx("Installer en salle…")}</option>{free.map((item) => <option key={item.id} value={item.id}>{txn(item.code)} · {txn(item.label)}</option>)}
               </select>
-            ) : <Badge tone="amber">Aucune salle libre</Badge>;
-          })}</Card>
-          <Card title="En salle">{list(inTheatre, "Aucune salle occupée.", nextStep)}</Card>
+            ) : <Badge tone="amber">{tx("Aucune salle libre")}</Badge>;
+          }))}</Card>
+          <Card title={tx("En salle")}>{txn(list(inTheatre, "Aucune salle occupée.", nextStep))}</Card>
         </div>
       );
       break;
     case "anesthesia":
-      content = <Card title="Anesthésie">{notice && <p className="mb-2 text-sm">{notice}</p>}{list([...at("PREOP", "SCHEDULED"), ...inTheatre], "Aucun patient.", (episode) => <Button small onClick={() => setForm({ kind: "anesthesia", episode })}>Feuille d’anesthésie</Button>)}</Card>;
+      content = <Card title={tx("Anesthésie")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{txn(list([...at("PREOP", "SCHEDULED"), ...inTheatre], "Aucun patient.", (episode) => <Button small onClick={() => setForm({ kind: "anesthesia", episode })}>{tx("Feuille d’anesthésie")}</Button>))}</Card>;
       break;
     case "procedure":
-      content = <Card title="Intervention">{notice && <p className="mb-2 text-sm">{notice}</p>}{list(inTheatre, "Aucune intervention en cours.", (episode) => <>{nextStep(episode)}<Button small tone="secondary" onClick={() => setForm({ kind: "operative", episode })}>Compte rendu opératoire</Button></>)}</Card>;
+      content = <Card title={tx("Intervention")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{txn(list(inTheatre, "Aucune intervention en cours.", (episode) => <>{txn(nextStep(episode))}<Button small tone="secondary" onClick={() => setForm({ kind: "operative", episode })}>{tx("Compte rendu opératoire")}</Button></>))}</Card>;
       break;
     case "checklists":
       content = (
         <>
-          {!checklistValidated && <p className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Check-list par défaut (inspirée de la liste OMS), non validée par l’établissement. Adaptez-la et validez-la dans Administration › Unités de soins.</p>}
-          <Card title="Check-lists de sécurité">{list(episodes.filter((episode) => ["SCHEDULED", "PREOP", "IN_ROOM", "ANESTHESIA", "INCISION", "CLOSURE", "OUT_OF_ROOM"].includes(stageOf(episode))), "Aucune intervention en cours.", (episode) => <Button small onClick={() => setChecklistOf(episode)}>Ouvrir la check-list</Button>)}</Card>
+          {!checklistValidated && <p className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{tx("Check-list par défaut (inspirée de la liste OMS), non validée par l’établissement. Adaptez-la et validez-la dans Administration › Unités de soins.")}</p>}
+          <Card title={tx("Check-lists de sécurité")}>{txn(list(episodes.filter((episode) => ["SCHEDULED", "PREOP", "IN_ROOM", "ANESTHESIA", "INCISION", "CLOSURE", "OUT_OF_ROOM"].includes(stageOf(episode))), "Aucune intervention en cours.", (episode) => <Button small onClick={() => setChecklistOf(episode)}>{tx("Ouvrir la check-list")}</Button>))}</Card>
         </>
       );
       break;
     case "recovery":
-      content = <Card title="Salle de réveil">{notice && <p className="mb-2 text-sm">{notice}</p>}{list(at("OUT_OF_ROOM", "RECOVERY"), "Aucun patient en salle de réveil.", (episode) => <>
-        <Button small tone="secondary" onClick={() => setForm({ kind: "recovery", episode })}>Surveillance</Button>{nextStep(episode)}
-      </>)}</Card>;
+      content = <Card title={tx("Salle de réveil")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{txn(list(at("OUT_OF_ROOM", "RECOVERY"), "Aucun patient en salle de réveil.", (episode) => <>
+        <Button small tone="secondary" onClick={() => setForm({ kind: "recovery", episode })}>{tx("Surveillance")}</Button>{txn(nextStep(episode))}
+      </>))}</Card>;
       break;
     case "postop":
-      content = <Card title="Suites postopératoires">{notice && <p className="mb-2 text-sm">{notice}</p>}{list(at("POSTOP"), "Aucun patient.", (episode) => <>
-        <Button small tone="secondary" onClick={() => setForm({ kind: "postop", episode })}>Visite postopératoire</Button>
-        <Button small tone="secondary" onClick={() => setTransferTarget(episode)}>Transférer (hospitalisation…)</Button>
+      content = <Card title={tx("Suites postopératoires")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{txn(list(at("POSTOP"), "Aucun patient.", (episode) => <>
+        <Button small tone="secondary" onClick={() => setForm({ kind: "postop", episode })}>{tx("Visite postopératoire")}</Button>
+        <Button small tone="secondary" onClick={() => setTransferTarget(episode)}>{tx("Transférer (hospitalisation…)")}</Button>
         <CloseCaseButton episode={episode} onDone={refresh} />
-      </>)}</Card>;
+      </>))}</Card>;
       break;
     case "implants":
       content = (
         <div className="space-y-4">
-          <Card title="Traçabilité du matériel implanté">{list(episodes, "Aucun patient.", (episode) => <Button small onClick={() => setForm({ kind: "implant", episode })}>Déclarer un implant</Button>)}</Card>
-          <ResourcesBoard unitId={unit.id} kind="EQUIPMENT" title="Matériel du bloc" resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "serial", label: "N° de série" }, { key: "nextCheck", label: "Prochaine maintenance" }]} />
+          <Card title={tx("Traçabilité du matériel implanté")}>{txn(list(episodes, "Aucun patient.", (episode) => <Button small onClick={() => setForm({ kind: "implant", episode })}>{tx("Déclarer un implant")}</Button>))}</Card>
+          <ResourcesBoard unitId={unit.id} kind="EQUIPMENT" title={tx("Matériel du bloc")} resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "serial", label: "N° de série" }, { key: "nextCheck", label: "Prochaine maintenance" }]} />
         </div>
       );
       break;
     case "sterilization":
       content = (
         <>
-          <p className="mb-3 text-sm text-slate-600">Boîtes et instruments : « Disponible » = stérile et prête ; « Engagé » = utilisée pour un patient ; « En maintenance » = en cycle de stérilisation (motif : n° de cycle).</p>
-          <ResourcesBoard unitId={unit.id} kind="MACHINE" title="Boîtes d’instruments" resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "content", label: "Contenu" }, { key: "lastCycle", label: "Dernier cycle" }, { key: "expiry", label: "Péremption stérilité" }]} />
+          <p className="mb-3 text-sm text-slate-600">{tx("Boîtes et instruments : « Disponible » = stérile et prête ; « Engagé » = utilisée pour un patient ; « En maintenance » = en cycle de stérilisation (motif : n° de cycle).")}</p>
+          <ResourcesBoard unitId={unit.id} kind="MACHINE" title={tx("Boîtes d’instruments")} resources={resources} role={unitRole} reload={loadResources} detailFields={[{ key: "content", label: "Contenu" }, { key: "lastCycle", label: "Dernier cycle" }, { key: "expiry", label: "Péremption stérilité" }]} />
         </>
       );
       break;
@@ -295,16 +296,16 @@ export function ChirurgieModule({ worklist, tab, reload, openDossier }: Props) {
 
   return (
     <>
-      {content}
-      {form?.kind === "preop" && <EventForm title={`Préopératoire — ${patientName(form.episode.patient)}`} fields={PREOP_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "PREOP_CHECK", "Préparation préopératoire", PREOP_FIELDS, v)} />}
-      {form?.kind === "anesthesia" && <EventForm title={`Anesthésie — ${patientName(form.episode.patient)}`} fields={ANESTHESIA_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "ANESTHESIA_RECORD", "Feuille d’anesthésie", ANESTHESIA_FIELDS, v)} />}
-      {form?.kind === "operative" && <EventForm title={`Compte rendu opératoire — ${patientName(form.episode.patient)}`} fields={OPERATIVE_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "OPERATIVE_REPORT", "Compte rendu opératoire", OPERATIVE_FIELDS, v)} />}
-      {form?.kind === "recovery" && <EventForm title={`Réveil — ${patientName(form.episode.patient)}`} fields={RECOVERY_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "RECOVERY_OBSERVATION", "Surveillance en salle de réveil", RECOVERY_FIELDS, v)} />}
-      {form?.kind === "postop" && <EventForm title={`Suites — ${patientName(form.episode.patient)}`} fields={POSTOP_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "POSTOP_FOLLOWUP", "Visite postopératoire", POSTOP_FIELDS, v)} />}
-      {form?.kind === "implant" && <EventForm title={`Implant — ${patientName(form.episode.patient)}`} fields={IMPLANT_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "IMPLANT_USED", "Implant déclaré", IMPLANT_FIELDS, v)} />}
+      {txn(content)}
+      {form?.kind === "preop" && <EventForm title={tr("Préopératoire — {0}", patientName(form.episode.patient))} fields={PREOP_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "PREOP_CHECK", "Préparation préopératoire", PREOP_FIELDS, v)} />}
+      {form?.kind === "anesthesia" && <EventForm title={tr("Anesthésie — {0}", patientName(form.episode.patient))} fields={ANESTHESIA_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "ANESTHESIA_RECORD", "Feuille d’anesthésie", ANESTHESIA_FIELDS, v)} />}
+      {form?.kind === "operative" && <EventForm title={tr("Compte rendu opératoire — {0}", patientName(form.episode.patient))} fields={OPERATIVE_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "OPERATIVE_REPORT", "Compte rendu opératoire", OPERATIVE_FIELDS, v)} />}
+      {form?.kind === "recovery" && <EventForm title={tr("Réveil — {0}", patientName(form.episode.patient))} fields={RECOVERY_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "RECOVERY_OBSERVATION", "Surveillance en salle de réveil", RECOVERY_FIELDS, v)} />}
+      {form?.kind === "postop" && <EventForm title={tr("Suites — {0}", patientName(form.episode.patient))} fields={POSTOP_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "POSTOP_FOLLOWUP", "Visite postopératoire", POSTOP_FIELDS, v)} />}
+      {form?.kind === "implant" && <EventForm title={tr("Implant — {0}", patientName(form.episode.patient))} fields={IMPLANT_FIELDS} onClose={() => setForm(null)} onSubmit={(v) => documentEvent(form.episode, "IMPLANT_USED", "Implant déclaré", IMPLANT_FIELDS, v)} />}
       {scheduleTarget && <ScheduleDialog unitId={unit.id} target={scheduleTarget} rooms={rooms} scheduled={scheduled} onClose={() => setScheduleTarget(null)} onDone={() => { setScheduleTarget(null); refresh(); }} />}
       {checklistOf && <ChecklistDialog episode={checklistOf} unitId={unit.id} checklist={checklist} onClose={() => setChecklistOf(null)} />}
-      {transferTarget && <TransferDialog episode={transferTarget} unit={unit} preset={{ toKind: "HOSPITALIZATION" }} onClose={() => setTransferTarget(null)} onDone={() => { setTransferTarget(null); refresh(); }} />}
+      {transferTarget && <TransferDialog episode={transferTarget} unit={txn(unit)} preset={{ toKind: "HOSPITALIZATION" }} onClose={() => setTransferTarget(null)} onDone={() => { setTransferTarget(null); refresh(); }} />}
     </>
   );
 }
@@ -334,26 +335,26 @@ function ScheduleDialog({ unitId, target, rooms, scheduled, onClose, onDone }: {
     } catch { /* reported globally */ }
   };
   return (
-    <Dialog title="Programmer une intervention" onClose={onClose} wide>
+    <Dialog title={tx("Programmer une intervention")} onClose={onClose} wide>
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="md:col-span-2"><Field label="Intervention prévue"><input className={inputClass} value={values.procedure} onChange={(e) => set("procedure", e.target.value)} /></Field></div>
-        <Field label="Côté / site"><input className={inputClass} value={values.side} onChange={(e) => set("side", e.target.value)} /></Field>
-        <Field label="Début"><input type="datetime-local" className={inputClass} value={values.start} onChange={(e) => set("start", e.target.value)} /></Field>
-        <Field label="Durée annoncée par le chirurgien (min)"><input type="number" min={5} className={inputClass} value={values.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} /></Field>
-        <Field label="Salle">
-          <select className={inputClass} value={values.room} onChange={(e) => set("room", e.target.value)}><option value="">À attribuer</option>{rooms.map((item) => <option key={item.id} value={item.code}>{item.code} · {item.label}</option>)}</select>
+        <div className="md:col-span-2"><Field label={tx("Intervention prévue")}><input className={inputClass} value={values.procedure} onChange={(e) => set("procedure", e.target.value)} /></Field></div>
+        <Field label={tx("Côté / site")}><input className={inputClass} value={values.side} onChange={(e) => set("side", e.target.value)} /></Field>
+        <Field label={tx("Début")}><input type="datetime-local" className={inputClass} value={values.start} onChange={(e) => set("start", e.target.value)} /></Field>
+        <Field label={tx("Durée annoncée par le chirurgien (min)")}><input type="number" min={5} className={inputClass} value={values.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} /></Field>
+        <Field label={tx("Salle")}>
+          <select className={inputClass} value={values.room} onChange={(e) => set("room", e.target.value)}><option value="">{tx("À attribuer")}</option>{rooms.map((item) => <option key={item.id} value={item.code}>{txn(item.code)} · {txn(item.label)}</option>)}</select>
         </Field>
-        <Field label="Chirurgien"><input className={inputClass} value={values.surgeon} onChange={(e) => set("surgeon", e.target.value)} /></Field>
-        <Field label="Anesthésie envisagée"><input className={inputClass} value={values.anesthesia} onChange={(e) => set("anesthesia", e.target.value)} /></Field>
-        <Field label="Remarques"><input className={inputClass} value={values.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+        <Field label={tx("Chirurgien")}><input className={inputClass} value={values.surgeon} onChange={(e) => set("surgeon", e.target.value)} /></Field>
+        <Field label={tx("Anesthésie envisagée")}><input className={inputClass} value={values.anesthesia} onChange={(e) => set("anesthesia", e.target.value)} /></Field>
+        <Field label={tx("Remarques")}><input className={inputClass} value={values.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       </div>
       {conflicts.length > 0 && (
         <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          Chevauchement dans {values.room} avec : {conflicts.map((episode) => `${patientName(episode.patient)} (${timeLabel(scheduleOf(episode)!.start)}, ${scheduleOf(episode)!.durationMinutes} min)`).join(" ; ")}. Vérifiez avant de confirmer.
+          {tx("Chevauchement dans")} {txn(values.room)} {tx("avec :")} {txn(conflicts.map((episode) => `${patientName(episode.patient)} (${timeLabel(scheduleOf(episode)!.start)}, ${scheduleOf(episode)!.durationMinutes} min)`).join(" ; "))}{tx(". Vérifiez avant de confirmer.")}
         </div>
       )}
-      <p className="mt-2 text-xs text-slate-500">Aulia Care ne prévoit pas de durée : il utilise celle annoncée par le chirurgien pour repérer les chevauchements.</p>
-      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>Annuler</Button><Button disabled={!ready} onClick={() => void submit()}>{conflicts.length ? "Programmer malgré le chevauchement" : "Programmer"}</Button></div>
+      <p className="mt-2 text-xs text-slate-500">{tx("Aulia Care ne prévoit pas de durée : il utilise celle annoncée par le chirurgien pour repérer les chevauchements.")}</p>
+      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>{tx("Annuler")}</Button><Button disabled={!ready} onClick={() => void submit()}>{conflicts.length ? tx("Programmer malgré le chevauchement") : tx("Programmer")}</Button></div>
     </Dialog>
   );
 }
@@ -364,23 +365,23 @@ function ScheduleBoard({ episodes, rooms, onOpen }: { episodes: CareEpisode[]; r
   const items = episodes.filter((episode) => { const plan = scheduleOf(episode); return plan && plan.startMs >= dayStart && plan.startMs < dayStart + 86_400_000; });
   const lanes = [...rooms.map((room) => room.code), "À attribuer"];
   return (
-    <Card title="Programme opératoire" actions={<input type="date" className={`${inputClass} w-auto`} value={day} onChange={(e) => setDay(e.target.value)} />}>
-      {!items.length ? <Empty>Rien de programmé ce jour.</Empty> : (
+    <Card title={tx("Programme opératoire")} actions={<input type="date" className={`${inputClass} w-auto`} value={day} onChange={(e) => setDay(e.target.value)} />}>
+      {!items.length ? <Empty>{tx("Rien de programmé ce jour.")}</Empty> : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {lanes.map((lane) => {
             const laneItems = items.filter((episode) => (scheduleOf(episode)!.room || "À attribuer") === lane).sort((a, b) => scheduleOf(a)!.startMs - scheduleOf(b)!.startMs);
             if (!laneItems.length) return null;
             return (
               <div key={lane} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                <p className="mb-2 text-sm font-bold">{lane}</p>
+                <p className="mb-2 text-sm font-bold">{txn(lane)}</p>
                 <ol className="space-y-2">{laneItems.map((episode, index) => {
                   const plan = scheduleOf(episode)!;
                   const overlap = index > 0 && scheduleOf(laneItems[index - 1])!.endMs > plan.startMs;
                   return (
                     <li key={episode.id}>
                       <button type="button" onClick={() => onOpen(episode.id)} className={`w-full rounded-lg border p-2 text-left text-xs ${overlap ? "border-red-300 bg-red-50 dark:bg-red-950/20" : "border-slate-100 dark:border-slate-800"}`}>
-                        <p className="font-semibold">{new Date(plan.startMs).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} – {new Date(plan.endMs).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {patientName(episode.patient)}</p>
-                        <p>{plan.procedure}{plan.surgeon ? ` · ${plan.surgeon}` : ""}{overlap ? " · chevauchement" : ""}</p>
+                        <p className="font-semibold">{txn(new Date(plan.startMs).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" }))} – {txn(new Date(plan.endMs).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" }))} · {txn(patientName(episode.patient))}</p>
+                        <p>{txn(plan.procedure)}{plan.surgeon ? ` · ${plan.surgeon}` : ""}{overlap ? tx(" · chevauchement") : ""}</p>
                       </button>
                     </li>
                   );
@@ -407,19 +408,19 @@ function ChecklistDialog({ episode, unitId, checklist, onClose }: { episode: Car
     try { await recordCareEvent({ careUnitId: unitId, episodeId: episode.id, type: "CHECKLIST_ITEM", summary: `${item} : ${answer}`, payload: { phase, item, answer } }, "Check-list"); await load(); } catch { /* reported globally */ }
   };
   return (
-    <Dialog title={`Check-list de sécurité — ${patientName(episode.patient)}`} onClose={onClose} wide>
-      {!detail ? <p className="text-sm text-slate-500">Chargement…</p> : checklist.map((phase) => {
+    <Dialog title={tr("Check-list de sécurité — {0}", patientName(episode.patient))} onClose={onClose} wide>
+      {!detail ? <p className="text-sm text-slate-500">{tx("Chargement…")}</p> : checklist.map((phase) => {
         const done = phase.items.filter((item) => ["Fait", "Oui", "Non applicable"].includes(String(ticks.get(`${phase.phase}|${item}`)?.payload?.answer))).length;
         return (
           <div key={phase.phase} className="mb-4 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-            <p className="mb-2 text-sm font-bold">{phase.label} <Badge tone={done === phase.items.length ? "green" : "amber"}>{done}/{phase.items.length}</Badge></p>
+            <p className="mb-2 text-sm font-bold">{txn(phase.label)} <Badge tone={done === phase.items.length ? "green" : "amber"}>{txn(done)}/{phase.items.length}</Badge></p>
             <ul className="space-y-1 text-sm">{phase.items.map((item) => {
               const event = ticks.get(`${phase.phase}|${item}`);
               return (
                 <li key={item} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{item}</span>
-                  {event ? <span className="text-xs text-slate-500"><Badge tone={event.payload?.answer === "Oui" || event.payload?.answer === "Fait" ? "green" : "amber"}>{String(event.payload?.answer)}</Badge> {personName(event.author)} · {timeLabel(event.occurredAt)}</span> : (
-                    <span className="flex gap-1"><Button small onClick={() => void tick(phase.phase, item, "Fait")}>Fait</Button><Button small tone="ghost" onClick={() => void tick(phase.phase, item, "Non applicable")}>N/A</Button><Button small tone="danger" onClick={() => { const why = window.prompt("Problème constaté :"); if (why && why.trim()) void tick(phase.phase, item, `Problème : ${why.trim()}`); }}>Problème</Button></span>
+                  <span>{txn(item)}</span>
+                  {event ? <span className="text-xs text-slate-500"><Badge tone={event.payload?.answer === "Oui" || event.payload?.answer === "Fait" ? "green" : "amber"}>{txn(String(event.payload?.answer))}</Badge> {txn(personName(event.author))} · {txn(timeLabel(event.occurredAt))}</span> : (
+                    <span className="flex gap-1"><Button small onClick={() => void tick(phase.phase, item, "Fait")}>{tx("Fait")}</Button><Button small tone="ghost" onClick={() => void tick(phase.phase, item, "Non applicable")}>{tx("N/A")}</Button><Button small tone="danger" onClick={() => { const why = window.prompt(tx("Problème constaté :")); if (why && why.trim()) void tick(phase.phase, item, `Problème : ${why.trim()}`); }}>{tx("Problème")}</Button></span>
                   )}
                 </li>
               );
@@ -427,18 +428,18 @@ function ChecklistDialog({ episode, unitId, checklist, onClose }: { episode: Car
           </div>
         );
       })}
-      <p className="text-xs text-slate-500">Chaque réponse est signée et horodatée ; une erreur se déclare depuis le dossier, sans effacer.</p>
+      <p className="text-xs text-slate-500">{tx("Chaque réponse est signée et horodatée ; une erreur se déclare depuis le dossier, sans effacer.")}</p>
     </Dialog>
   );
 }
 
 function CloseCaseButton({ episode, onDone }: { episode: CareEpisode; onDone: () => void }) {
   const close = async () => {
-    const outcome = window.prompt("Issue : HOME (sortie), TRANSFER_INTERNAL (autre unité), DECEASED…", "HOME");
+    const outcome = window.prompt(tx("Issue : HOME (sortie), TRANSFER_INTERNAL (autre unité), DECEASED…"), "HOME");
     if (!outcome) return;
     try { const fresh = await fetchEpisode(episode.id); await changeEpisodeStatus(episode.id, { version: fresh.version, status: "COMPLETED", outcome: outcome.trim().toUpperCase() }); onDone(); } catch { /* reported globally */ }
   };
-  return <Button small tone="danger" onClick={() => void close()}>Clôturer</Button>;
+  return <Button small tone="danger" onClick={() => void close()}>{tx("Clôturer")}</Button>;
 }
 
 function SurgeryReports({ unitId }: { unitId: string }) {
@@ -447,12 +448,12 @@ function SurgeryReports({ unitId }: { unitId: string }) {
   useEffect(() => { void fetchUnitHistory(unitId, days).then(setRows).catch(() => setRows([])); }, [unitId, days]);
   const byOutcome = rows.reduce<Record<string, number>>((acc, row) => { const key = row.outcome ?? row.status; acc[key] = (acc[key] ?? 0) + 1; return acc; }, {});
   return (
-    <Card title="Activité clôturée" actions={<select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>7 jours</option><option value={30}>30 jours</option><option value={90}>90 jours</option></select>}>
+    <Card title={tx("Activité clôturée")} actions={<select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>{tx("7 jours")}</option><option value={30}>{tx("30 jours")}</option><option value={90}>{tx("90 jours")}</option></select>}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label="Interventions clôturées" value={rows.length} />
-        {Object.entries(byOutcome).map(([key, count]) => <Stat key={key} label={key} value={count} />)}
+        <Stat label={tx("Interventions clôturées")} value={rows.length} />
+        {Object.entries(byOutcome).map(([key, count]) => <Stat key={key} label={txn(key)} value={count} />)}
       </div>
-      <ul className="mt-4 space-y-1 text-sm">{rows.map((row) => <li key={row.id}>{timeLabel(row.endedAt)} · {patientName(row.patient)} · {row.reason ?? ""} · {row.outcome ?? row.status}</li>)}</ul>
+      <ul className="mt-4 space-y-1 text-sm">{rows.map((row) => <li key={row.id}>{txn(timeLabel(row.endedAt))} · {txn(patientName(row.patient))} · {txn(row.reason) ?? ""} · {txn(row.outcome) ?? txn(row.status)}</li>)}</ul>
     </Card>
   );
 }

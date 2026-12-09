@@ -1,6 +1,7 @@
 import PageBreadcrumb from "../components/common/PageBreadCrumb";
 import PageMeta from "../components/common/PageMeta";
 import { useAuth, type RoleSlug } from "../context/AuthContext";
+import { tr, tx, txn } from "../i18n";
 
 type GuideDefinition = {
   title: string;
@@ -22,11 +23,12 @@ const roleLabels: Record<RoleSlug, string> = {
   LAB_TECHNICIAN: "Technicien de laboratoire",
   LAB_MANAGER: "Responsable laboratoire",
   RADIOLOGIST: "Radiologue",
+  RADIOLOGY_TECHNICIAN: "Technicien de radiologie",
   SURGEON: "Chirurgien",
   ANESTHESIOLOGIST: "Anesthésiste",
   MIDWIFE: "Sage-femme",
   PARAMEDIC: "Ambulancier / secouriste",
-  DISPATCHER: "Régulation",
+  DIALYSIS_STAFF: "Dialyse",
   PHARMACIST: "Pharmacie",
   PATIENT: "Patient",
   CASHIER: "Caissier",
@@ -138,6 +140,17 @@ const guideByRole: Record<RoleSlug, GuideDefinition> = {
     ],
     tips: ["Conservez un format de rapport standardisé.", "Mettez à jour la disponibilité des résultats rapidement."],
   },
+  RADIOLOGY_TECHNICIAN: {
+    title: "Technicien de radiologie",
+    description: "Réalisez les examens d’imagerie de la file d’attente ; le radiologue responsable interprète et valide.",
+    route: "/radiologie",
+    tabs: ["Tableau de bord", "File d'attente", "Workflow", "Planning", "Messages"],
+    workflow: [
+      "Prenez les examens qui vous sont attribués ou ceux de la file d’attente, par ordre d’urgence.",
+      "Passez l’examen « En cours » puis « Terminé » et joignez les images : le radiologue est prévenu pour l’interprétation.",
+    ],
+    tips: ["Vérifiez l’identité du patient et les contre-indications (produit de contraste, grossesse) avant l’acquisition."],
+  },
   SURGEON: {
     title: "Chirurgien",
     description: "Pilotez les interventions, les blocs opératoires et les suivis postopératoires.",
@@ -182,9 +195,9 @@ const guideByRole: Record<RoleSlug, GuideDefinition> = {
     ],
     tips: ["Sans réseau, les observations et constantes restent saisissables et partent au retour de la connexion."],
   },
-  DISPATCHER: {
-    title: "Régulation",
-    description: "Recevez les appels, engagez les équipes et suivez les missions en cours.",
+  DIALYSIS_STAFF: {
+    title: "Dialyse",
+    description: "Accueillez les patients dialysés, conduisez les séances prescrites et documentez la surveillance.",
     route: "/unites",
     tabs: ["Mes unités de soins", "File active", "Transmissions", "Historique"],
     workflow: [
@@ -300,47 +313,47 @@ export default function Guide() {
   return (
     <div>
       <PageMeta
-        title={`Guide d'utilisation | ${guide.title}`}
-        description="Guide d'utilisation détaillé et adapté au rôle connecté sur la plateforme clinique."
+        title={tr("Guide d'utilisation | {0}", guide.title)}
+        description={tx("Guide d'utilisation détaillé et adapté au rôle connecté sur la plateforme clinique.")}
       />
-      <PageBreadcrumb pageTitle="Guide d'utilisation" />
+      <PageBreadcrumb pageTitle={tx("Guide d'utilisation")} />
       <div className="min-h-screen rounded-2xl border border-gray-200 bg-white px-5 py-7 dark:border-gray-800 dark:bg-white/[0.03] xl:px-10 xl:py-12">
         <div className="mx-auto w-full max-w-[1100px] space-y-8">
           <section className="rounded-2xl border border-brand-100 bg-brand-50/60 p-6">
             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">
-              Guide adapté à votre profil
+              {tx("Guide adapté à votre profil")}
             </p>
             <h3 className="mb-3 text-2xl font-semibold text-gray-900 dark:text-white">
-              {guide.title}
+              {txn(guide.title)}
             </h3>
             <p className="mb-4 text-sm text-gray-700 sm:text-base">
-              {guide.description}
+              {txn(guide.description)}
             </p>
             <div className="rounded-xl border border-brand-200 bg-white p-4 text-sm text-gray-700">
-              <p className="font-semibold text-gray-900">Rôle détecté</p>
-              <p className="mt-1">{roleLabels[role] ?? role}</p>
-              <p className="mt-3">Accès principal : <span className="font-semibold text-brand-600">{guide.route}</span></p>
+              <p className="font-semibold text-gray-900">{tx("Rôle détecté")}</p>
+              <p className="mt-1">{txn(roleLabels[role]) ?? txn(role)}</p>
+              <p className="mt-3">{tx("Accès principal :")} <span className="font-semibold text-brand-600">{txn(guide.route)}</span></p>
             </div>
           </section>
 
           <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="rounded-2xl border border-gray-200 p-6">
-              <h4 className="mb-4 text-lg font-semibold text-gray-900">Onglets et usage principal</h4>
+              <h4 className="mb-4 text-lg font-semibold text-gray-900">{tx("Onglets et usage principal")}</h4>
               <ul className="space-y-3 text-sm text-gray-700">
                 {guide.tabs.map((tab) => (
                   <li key={tab} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                    {tab}
+                    {txn(tab)}
                   </li>
                 ))}
               </ul>
             </div>
             <div className="rounded-2xl border border-gray-200 p-6">
-              <h4 className="mb-4 text-lg font-semibold text-gray-900">Workflow recommandé</h4>
+              <h4 className="mb-4 text-lg font-semibold text-gray-900">{tx("Workflow recommandé")}</h4>
               <ol className="space-y-3 text-sm text-gray-700">
                 {guide.workflow.map((step, index) => (
                   <li key={step} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                    <span className="mr-2 font-semibold text-brand-600">{index + 1}.</span>
-                    {step}
+                    <span className="mr-2 font-semibold text-brand-600">{txn(index + 1)}.</span>
+                    {txn(step)}
                   </li>
                 ))}
               </ol>
@@ -348,26 +361,26 @@ export default function Guide() {
           </section>
 
           <section className="rounded-2xl border border-gray-200 p-6">
-            <h4 className="mb-4 text-lg font-semibold text-gray-900">Bonnes pratiques</h4>
+            <h4 className="mb-4 text-lg font-semibold text-gray-900">{tx("Bonnes pratiques")}</h4>
             <ul className="grid gap-3 text-sm text-gray-700 md:grid-cols-2">
               {guide.tips.map((tip) => (
                 <li key={tip} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                  {tip}
+                  {txn(tip)}
                 </li>
               ))}
             </ul>
           </section>
 
           <section className="rounded-2xl border border-gray-200 p-6">
-            <h4 className="mb-4 text-lg font-semibold text-gray-900">Guide rapide par interface</h4>
+            <h4 className="mb-4 text-lg font-semibold text-gray-900">{tx("Guide rapide par interface")}</h4>
             <div className="grid gap-4 md:grid-cols-2">
               {interfaceSummaries.map((item) => (
                 <div key={item.role} className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-                  <h5 className="font-semibold text-gray-900">{item.role}</h5>
-                  <p className="mt-1 text-sm text-brand-600">{item.scope}</p>
+                  <h5 className="font-semibold text-gray-900">{txn(item.role)}</h5>
+                  <p className="mt-1 text-sm text-brand-600">{txn(item.scope)}</p>
                   <ul className="mt-3 space-y-2 text-sm text-gray-700">
                     {item.details.map((detail) => (
-                      <li key={detail} className="leading-6">• {detail}</li>
+                      <li key={detail} className="leading-6">• {txn(detail)}</li>
                     ))}
                   </ul>
                 </div>

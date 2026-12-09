@@ -19,6 +19,7 @@ import MessageBubble, { type ChatMessage } from "./MessageBubble";
 import VoiceRecorder from "./VoiceRecorder";
 import ImagingPicker from "./ImagingPicker";
 import { canShareImaging, messagePreview } from "./message-format";
+import { appLocale, tx, txn } from "../../i18n";
 
 type RealtimeMessage = {
   id: string;
@@ -47,6 +48,7 @@ const roleLabels: Record<string, string> = {
   PHYSICIAN: "Médecin",
   LAB_TECHNICIAN: "Laboratoire",
   RADIOLOGIST: "Radiologie",
+  RADIOLOGY_TECHNICIAN: "Radiologie",
   PHARMACIST: "Pharmacie",
   PATIENT: "Patient",
   ADMIN: "Administration",
@@ -55,7 +57,7 @@ const roleLabels: Record<string, string> = {
   CASHIER: "Caisse",
 };
 
-const timeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const timeLabel = (value: string) => new Intl.DateTimeFormat(appLocale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 
 const mapStoredMessage = (stored: StoredMessage, currentUserId: string): ChatMessage => ({
   id: stored.id,
@@ -335,30 +337,30 @@ export default function RoleMessages({ title, description }: RoleMessagesProps) 
 
   return (
     <div className="flex min-h-0 flex-col px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
-      <PageMeta title={title} description={description} />
-      <PageBreadcrumb pageTitle="Messages" />
+      <PageMeta title={txn(title)} description={txn(description)} />
+      <PageBreadcrumb pageTitle={tx("Messages")} />
       <div className="h-[calc(100dvh-9rem)] min-h-[540px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="grid h-full min-h-0 xl:grid-cols-[350px_minmax(0,1fr)]">
           <aside className={`min-h-0 flex-col border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${selectedContact ? "hidden xl:flex xl:border-r" : "flex"}`}>
             <div className="shrink-0 border-b border-slate-200 px-4 py-4 dark:border-slate-800">
               <div className="flex items-center justify-between gap-3">
-                <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Discussions</h2><p className="mt-0.5 text-xs text-slate-500">Contacts autorisés par votre rôle</p></div>
-                <ShieldCheck className="h-6 w-6 text-[#00a884]" aria-label="Messagerie privée" />
+                <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">{tx("Discussions")}</h2><p className="mt-0.5 text-xs text-slate-500">{tx("Contacts autorisés par votre rôle")}</p></div>
+                <ShieldCheck className="h-6 w-6 text-[#00a884]" aria-label={tx("Messagerie privée")} />
               </div>
               <label className="mt-4 flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2.5 focus-within:ring-2 focus-within:ring-[#00a884]/25 dark:bg-slate-800">
                 <Search className="h-4 w-4 text-slate-500" />
-                <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} type="search" placeholder="Rechercher une discussion" className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none dark:text-slate-100" />
+                <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} type="search" placeholder={tx("Rechercher une discussion")} className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none dark:text-slate-100" />
               </label>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-              {isLoading ? <p className="p-4 text-sm text-slate-500">Chargement des contacts…</p>
-                : filteredContacts.length === 0 ? <p className="p-4 text-sm text-slate-500">Aucun contact disponible.</p>
+              {isLoading ? <p className="p-4 text-sm text-slate-500">{tx("Chargement des contacts…")}</p>
+                : filteredContacts.length === 0 ? <p className="p-4 text-sm text-slate-500">{tx("Aucun contact disponible.")}</p>
                 : filteredContacts.map(contact => (
                   <button key={`${contact.type}-${contact.id}`} onClick={() => setSelectedContact(contact)} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00a884]/40 dark:hover:bg-slate-800 ${selectedContact?.id === contact.id ? "bg-slate-100 dark:bg-slate-800" : ""}`}>
-                    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white">{initials(contact.name)}{onlineUsers[contact.id] && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#00a884] dark:border-slate-900" />}</span>
+                    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white">{txn(initials(contact.name))}{onlineUsers[contact.id] && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#00a884] dark:border-slate-900" />}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2"><span className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">{contact.name}</span>{contact.lastMessageAt && <span className="shrink-0 text-[11px] text-slate-400">{timeLabel(contact.lastMessageAt)}</span>}</span>
-                      <span className="mt-0.5 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-[13px] ${contact.unreadCount ? "font-semibold text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>{contact.lastMessagePreview || `${roleLabels[contact.role] || contact.role} · ${contact.subtitle || "Disponible"}`}</span>{(contact.unreadCount || 0) > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#00a884] px-1 text-[11px] font-bold text-white">{contact.unreadCount! > 99 ? "99+" : contact.unreadCount}</span>}</span>
+                      <span className="flex items-center justify-between gap-2"><span className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">{txn(contact.name)}</span>{contact.lastMessageAt && <span className="shrink-0 text-[11px] text-slate-400">{txn(timeLabel(contact.lastMessageAt))}</span>}</span>
+                      <span className="mt-0.5 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-[13px] ${contact.unreadCount ? "font-semibold text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>{txn(contact.lastMessagePreview) || `${roleLabels[contact.role] || contact.role} · ${contact.subtitle || "Disponible"}`}</span>{(contact.unreadCount || 0) > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#00a884] px-1 text-[11px] font-bold text-white">{contact.unreadCount! > 99 ? "99+" : txn(contact.unreadCount)}</span>}</span>
                     </span>
                   </button>
                 ))}
@@ -367,30 +369,30 @@ export default function RoleMessages({ title, description }: RoleMessagesProps) 
 
           <section className={`min-h-0 flex-col bg-[#efeae2] dark:bg-slate-950 ${selectedContact ? "flex" : "hidden xl:flex"}`}>
             <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
-              {selectedContact && <button type="button" onClick={() => setSelectedContact(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 xl:hidden" aria-label="Retour aux contacts"><span className="text-3xl leading-none">‹</span></button>}
+              {selectedContact && <button type="button" onClick={() => setSelectedContact(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 xl:hidden" aria-label={tx("Retour aux contacts")}><span className="text-3xl leading-none">‹</span></button>}
               {selectedContact ? <>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white">{initials(selectedContact.name)}</span>
-                <div className="min-w-0 flex-1"><h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{selectedContact.name}</h2><p className="truncate text-xs text-slate-500 dark:text-slate-400">{typingUsers[selectedContact.id] ? "est en train d’écrire…" : onlineUsers[selectedContact.id] ? "En ligne" : `${roleLabels[selectedContact.role] || selectedContact.role} · ${selectedContact.subtitle || "Contact autorisé"}`}</p></div>
-                <ShieldCheck className="h-5 w-5 shrink-0 text-teal-600" aria-label="Conversation autorisée" />
-              </> : <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">Choisissez une discussion</h2>}
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white">{txn(initials(selectedContact.name))}</span>
+                <div className="min-w-0 flex-1"><h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{txn(selectedContact.name)}</h2><p className="truncate text-xs text-slate-500 dark:text-slate-400">{typingUsers[selectedContact.id] ? tx("est en train d’écrire…") : onlineUsers[selectedContact.id] ? tx("En ligne") : `${roleLabels[selectedContact.role] || selectedContact.role} · ${selectedContact.subtitle || "Contact autorisé"}`}</p></div>
+                <ShieldCheck className="h-5 w-5 shrink-0 text-teal-600" aria-label={tx("Conversation autorisée")} />
+              </> : <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">{tx("Choisissez une discussion")}</h2>}
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-5" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(15, 118, 110, 0.09) 1px, transparent 0)", backgroundSize: "24px 24px" }}>
-              {state?.patientInfo && selectedContact?.id === state.patientId && <div className="mx-auto mb-4 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100"><p className="mb-1 font-bold">Contexte patient</p><p className="whitespace-pre-wrap">{state.patientInfo}</p></div>}
-              {error && <div className="sticky top-0 z-10 mx-auto mb-4 flex max-w-2xl items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 shadow-sm dark:bg-red-950 dark:text-red-100" role="alert"><span className="min-w-0 flex-1">{error}</span><button type="button" onClick={() => setError(null)} aria-label="Fermer l’erreur"><X className="h-4 w-4" /></button></div>}
-              {selectedMessages.length === 0 ? <div className="mx-auto mt-12 max-w-md rounded-2xl bg-white/85 p-5 text-center shadow-sm dark:bg-slate-900/90"><ShieldCheck className="mx-auto mb-3 h-8 w-8 text-[#00a884]" /><p className="font-semibold text-slate-800 dark:text-slate-100">Conversation privée</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Écrivez, envoyez une photo ou une note vocale. Les imageries suivent les autorisations cliniques.</p></div>
-                : <div className="mx-auto max-w-5xl space-y-2">{selectedMessages.map(chatMessage => <MessageBubble key={chatMessage.id} message={chatMessage} onOpenImage={setPreviewImage} />)}</div>}
+              {state?.patientInfo && selectedContact?.id === state.patientId && <div className="mx-auto mb-4 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100"><p className="mb-1 font-bold">{tx("Contexte patient")}</p><p className="whitespace-pre-wrap">{txn(state.patientInfo)}</p></div>}
+              {error && <div className="sticky top-0 z-10 mx-auto mb-4 flex max-w-2xl items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 shadow-sm dark:bg-red-950 dark:text-red-100" role="alert"><span className="min-w-0 flex-1">{txn(error)}</span><button type="button" onClick={() => setError(null)} aria-label={tx("Fermer l’erreur")}><X className="h-4 w-4" /></button></div>}
+              {selectedMessages.length === 0 ? <div className="mx-auto mt-12 max-w-md rounded-2xl bg-white/85 p-5 text-center shadow-sm dark:bg-slate-900/90"><ShieldCheck className="mx-auto mb-3 h-8 w-8 text-[#00a884]" /><p className="font-semibold text-slate-800 dark:text-slate-100">{tx("Conversation privée")}</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{tx("Écrivez, envoyez une photo ou une note vocale. Les imageries suivent les autorisations cliniques.")}</p></div>
+                : <div className="mx-auto max-w-5xl space-y-2">{selectedMessages.map(chatMessage => <MessageBubble key={chatMessage.id} message={txn(chatMessage)} onOpenImage={setPreviewImage} />)}</div>}
               <div ref={bottomRef} />
             </div>
 
             <footer className="relative shrink-0 border-t border-slate-200 bg-[#f0f2f5] px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900 sm:px-3 sm:py-3">
-              {photoDraft && <div className="mb-2 flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm dark:bg-slate-800"><img src={photoDraft.url} alt="Photo à envoyer" className="h-16 w-16 rounded-xl object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{photoDraft.file.name}</p><p className="text-xs text-slate-500">Ajoutez une légende puis envoyez.</p></div><button type="button" onClick={discardPhoto} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Retirer la photo"><X className="h-5 w-5" /></button><button type="button" onClick={sendPhoto} disabled={isSendingMedia} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#00a884] text-white disabled:opacity-50" aria-label="Envoyer la photo">{isSendingMedia ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}</button></div>}
+              {photoDraft && <div className="mb-2 flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm dark:bg-slate-800"><img src={photoDraft.url} alt={tx("Photo à envoyer")} className="h-16 w-16 rounded-xl object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{txn(photoDraft.file.name)}</p><p className="text-xs text-slate-500">{tx("Ajoutez une légende puis envoyez.")}</p></div><button type="button" onClick={discardPhoto} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label={tx("Retirer la photo")}><X className="h-5 w-5" /></button><button type="button" onClick={sendPhoto} disabled={isSendingMedia} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#00a884] text-white disabled:opacity-50" aria-label={tx("Envoyer la photo")}>{isSendingMedia ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}</button></div>}
               <div className="flex items-end gap-1 sm:gap-2">
                 <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event => choosePhoto(event.target.files?.[0])} />
-                <button type="button" onClick={() => photoInputRef.current?.click()} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-[#00a884] disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label="Envoyer une photo" title="Envoyer une photo"><ImageIcon className="h-6 w-6" /></button>
-                {canShareImaging(currentUser?.primaryRole) && <button type="button" onClick={() => setShowImagingPicker(true)} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-teal-700 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label="Partager une imagerie PACS" title="Partager une imagerie PACS"><ScanLine className="h-6 w-6" /></button>}
-                <label className="min-w-0 flex-1"><span className="sr-only">Message</span><textarea value={message} onChange={event => handleMessageChange(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (photoDraft) void sendPhoto(); else sendMessage(); } }} disabled={!selectedContact || isSendingMedia} rows={1} placeholder={selectedContact ? "Tapez un message" : "Choisissez d’abord un contact"} className="max-h-28 min-h-11 w-full resize-none rounded-3xl border border-transparent bg-white px-4 py-3 text-[15px] text-slate-800 outline-none transition focus:border-[#00a884]/40 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-800 dark:text-slate-100" /></label>
-                {message.trim() && !photoDraft ? <button type="button" onClick={sendMessage} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm transition hover:bg-[#008f72] disabled:opacity-40" aria-label="Envoyer le message"><Send className="h-5 w-5" /></button>
+                <button type="button" onClick={() => photoInputRef.current?.click()} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-[#00a884] disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label={tx("Envoyer une photo")} title={tx("Envoyer une photo")}><ImageIcon className="h-6 w-6" /></button>
+                {canShareImaging(currentUser?.primaryRole) && <button type="button" onClick={() => setShowImagingPicker(true)} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-teal-700 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label={tx("Partager une imagerie PACS")} title={tx("Partager une imagerie PACS")}><ScanLine className="h-6 w-6" /></button>}
+                <label className="min-w-0 flex-1"><span className="sr-only">{tx("Message")}</span><textarea value={message} onChange={event => handleMessageChange(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (photoDraft) void sendPhoto(); else sendMessage(); } }} disabled={!selectedContact || isSendingMedia} rows={1} placeholder={selectedContact ? tx("Tapez un message") : tx("Choisissez d’abord un contact")} className="max-h-28 min-h-11 w-full resize-none rounded-3xl border border-transparent bg-white px-4 py-3 text-[15px] text-slate-800 outline-none transition focus:border-[#00a884]/40 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-800 dark:text-slate-100" /></label>
+                {message.trim() && !photoDraft ? <button type="button" onClick={sendMessage} disabled={!selectedContact || isSendingMedia} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm transition hover:bg-[#008f72] disabled:opacity-40" aria-label={tx("Envoyer le message")}><Send className="h-5 w-5" /></button>
                   : !photoDraft && <VoiceRecorder disabled={!selectedContact || isSendingMedia} onSend={sendVoice} />}
               </div>
             </footer>
@@ -399,7 +401,7 @@ export default function RoleMessages({ title, description }: RoleMessagesProps) 
       </div>
 
       {showImagingPicker && selectedContact && <ImagingPicker contact={selectedContact} onClose={() => setShowImagingPicker(false)} onSent={updateAfterSent} />}
-      {previewImage && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4" role="dialog" aria-modal="true" aria-label="Aperçu de l’image" onMouseDown={event => { if (event.target === event.currentTarget) setPreviewImage(null); }}><button type="button" onClick={() => setPreviewImage(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Fermer l’image"><X className="h-6 w-6" /></button><img src={previewImage} alt="Aperçu agrandi" className="max-h-[90dvh] max-w-full rounded-xl object-contain" /></div>}
+      {previewImage && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4" role="dialog" aria-modal="true" aria-label={tx("Aperçu de l’image")} onMouseDown={event => { if (event.target === event.currentTarget) setPreviewImage(null); }}><button type="button" onClick={() => setPreviewImage(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label={tx("Fermer l’image")}><X className="h-6 w-6" /></button><img src={previewImage} alt={tx("Aperçu agrandi")} className="max-h-[90dvh] max-w-full rounded-xl object-contain" /></div>}
     </div>
   );
 }

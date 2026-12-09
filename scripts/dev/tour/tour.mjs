@@ -233,7 +233,6 @@ await page('/reception/admission', 'Admission d’un patient', 'Enregistrement d
 await scrolled('Admission (suite)', 'Contacts familiaux, assurance ou abonnement d’entreprise, puis orientation.');
 await page('/reception/patients', 'Registre des patients', 'Recherche d’un dossier unique : un patient n’a jamais deux dossiers.');
 await page('/reception/rendez-vous', 'Rendez-vous', 'Planification des consultations et des examens.');
-await page('/reception/services', 'Services', 'Choix du service qui accueillera le patient.');
 await page('/reception/hospitalisations', 'Hospitalisations', 'Admissions en hospitalisation et attribution des lits.');
 await page('/reception/abonnements', 'Abonnements d’entreprise', 'Employés couverts par l’abonnement de leur entreprise : leurs soins sont imputés au relevé mensuel.');
 await page('/reception/historique', 'Historique de la réception', 'Trace de toutes les arrivées et orientations.');
@@ -246,7 +245,7 @@ await page('/caissier/historique', 'Historique des paiements', 'Journal des enca
 
 chapter('Parcours patient · 3. Soins infirmiers', 'Prise des constantes et suivi des patients');
 await login('demo.infirmier', 'l’infirmier');
-await page('/nurse', 'Tableau de bord infirmier', 'Patients à prendre en charge et constantes à relever avant la consultation.');
+await page('/nurse', 'Mon service infirmier', 'Bandeau du service d’affectation, onglets des gestes propres au service et compétences.');
 await page('/nurse/patients', 'Patients du service', 'Constantes, soins et transmissions par patient.');
 await page('/nurse/rounds', 'Tournées de soins', 'Planification des soins et des administrations de traitement.');
 await page('/nurse/hospitalized', 'Patients hospitalisés', 'Suivi des patients hospitalisés et administration des traitements.');

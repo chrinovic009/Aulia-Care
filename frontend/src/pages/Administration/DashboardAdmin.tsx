@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Bed, Banknote, FileText, Hospital, Stethoscope, UsersRound } from "lucide-react";
+import DashboardWelcome from "../../components/common/DashboardWelcome";
 import { apiFetch } from "../../config/api";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatDate, formatMoney } from "./adminUi";
+import { tx, txn } from "../../i18n";
 
 type DashboardPayload = {
   generatedAt?: string;
@@ -92,32 +94,33 @@ export default function DashboardAdmin() {
 
   return (
     <AdminPageShell
-      title="Dashboard admin"
-      subtitle="Vue d'ensemble operationnelle, financiere et clinique de la structure."
-      actions={<button onClick={load} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">{isLoading ? "Chargement" : "Actualiser"}</button>}
+      title={tx("Dashboard admin")}
+      subtitle={tx("Vue d'ensemble operationnelle, financiere et clinique de la structure.")}
+      welcome={<DashboardWelcome eyebrow={tx("Aulia Care · Administration clinique")} description={tx("Retrouvez les indicateurs de votre établissement et accédez rapidement aux outils de gestion.")} actionLabel={tx("Gérer le personnel")} to="/administration/personnel" />}
+      actions={<button onClick={load} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">{isLoading ? tx("Chargement") : tx("Actualiser")}</button>}
     >
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-          {error}
+          {txn(error)}
         </div>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
-        <StatCard icon={<UsersRound size={20} />} label="Patients actifs" value={metrics.activePatients} />
-        <StatCard icon={<Stethoscope size={20} />} label="Consultations du jour" value={metrics.consultationsToday} tone="blue" />
-        <StatCard icon={<Hospital size={20} />} label="Hospitalisations" value={metrics.hospitalizations} tone="violet" />
-        <StatCard icon={<FileText size={20} />} label="Factures mois" value={metrics.invoicesMonth} tone="amber" />
-        <StatCard icon={<Banknote size={20} />} label="Paiements mois" value={formatMoney(metrics.paymentsMonth)} tone="green" />
-        <StatCard icon={<Bed size={20} />} label="Lits disponibles" value={metrics.availableBeds} tone="green" />
-        <StatCard icon={<AlertTriangle size={20} />} label="Alertes critiques" value={metrics.criticalAlerts} tone={metrics.criticalAlerts ? "red" : "green"} />
+        <StatCard icon={<UsersRound size={20} />} label={tx("Patients actifs")} value={metrics.activePatients} />
+        <StatCard icon={<Stethoscope size={20} />} label={tx("Consultations du jour")} value={metrics.consultationsToday} tone="blue" />
+        <StatCard icon={<Hospital size={20} />} label={tx("Hospitalisations")} value={metrics.hospitalizations} tone="violet" />
+        <StatCard icon={<FileText size={20} />} label={tx("Factures mois")} value={metrics.invoicesMonth} tone="amber" />
+        <StatCard icon={<Banknote size={20} />} label={tx("Paiements mois")} value={formatMoney(metrics.paymentsMonth)} tone="green" />
+        <StatCard icon={<Bed size={20} />} label={tx("Lits disponibles")} value={metrics.availableBeds} tone="green" />
+        <StatCard icon={<AlertTriangle size={20} />} label={tx("Alertes critiques")} value={metrics.criticalAlerts} tone={metrics.criticalAlerts ? "red" : "green"} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <Panel title="Performance par service" subtitle="Graphique base sur patients rattaches et membres d'equipe.">
+        <Panel title={tx("Performance par service")} subtitle={tx("Graphique base sur patients rattaches et membres d'equipe.")}>
           <div className="space-y-4">
             {performance.length === 0 ? (
               <div className="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-800">
-                Aucun service disponible depuis la base de donnees.
+                {tx("Aucun service disponible depuis la base de donnees.")}
               </div>
             ) : performance.map((service) => {
               const value = service.patientCount + service.staffCount;
@@ -125,8 +128,8 @@ export default function DashboardAdmin() {
               return (
                 <div key={service.id}>
                   <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                    <span className="font-medium text-slate-700 dark:text-slate-200">{service.name}</span>
-                    <span className="whitespace-nowrap text-slate-500">{service.patientCount} patient(s), {service.staffCount} agent(s)</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-200">{txn(service.name)}</span>
+                    <span className="whitespace-nowrap text-slate-500">{txn(service.patientCount)} {tx("patient(s),")} {txn(service.staffCount)} {tx("agent(s)")}</span>
                   </div>
                   <div className="h-3 rounded-full bg-slate-100 dark:bg-slate-800">
                     <div className="h-3 rounded-full bg-blue-600 transition-all" style={{ width: `${width}%` }} />
@@ -137,17 +140,17 @@ export default function DashboardAdmin() {
           </div>
         </Panel>
 
-        <Panel title="Alertes">
+        <Panel title={tx("Alertes")}>
           <div className="space-y-3">
-            <AlertLine label="Stock critique" value={dashboard.alerts?.criticalStock?.length || 0} tone={(dashboard.alerts?.criticalStock?.length || 0) ? "red" : "green"} />
-            <AlertLine label="Lits disponibles" value={`${dashboard.alerts?.beds?.available || 0}/${dashboard.alerts?.beds?.total || 0}`} tone={(dashboard.alerts?.beds?.available || 0) ? "green" : "amber"} />
-            <AlertLine label="Cas urgents/prioritaires" value={dashboard.alerts?.urgentPatients?.length || 0} tone={(dashboard.alerts?.urgentPatients?.length || 0) ? "red" : "green"} />
+            <AlertLine label={tx("Stock critique")} value={dashboard.alerts?.criticalStock?.length || 0} tone={(dashboard.alerts?.criticalStock?.length || 0) ? "red" : "green"} />
+            <AlertLine label={tx("Lits disponibles")} value={`${dashboard.alerts?.beds?.available || 0}/${dashboard.alerts?.beds?.total || 0}`} tone={(dashboard.alerts?.beds?.available || 0) ? "green" : "amber"} />
+            <AlertLine label={tx("Cas urgents/prioritaires")} value={dashboard.alerts?.urgentPatients?.length || 0} tone={(dashboard.alerts?.urgentPatients?.length || 0) ? "red" : "green"} />
           </div>
         </Panel>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Activite clinique recente">
+        <Panel title={tx("Activite clinique recente")}>
           <DataTable
             headers={["Patient", "Acte", "Date", "Statut"]}
             rows={[
@@ -155,19 +158,19 @@ export default function DashboardAdmin() {
                 patientName(item.patient),
                 item.provider?.displayName || "Consultation",
                 formatDate(item.createdAt),
-                <StatusBadge key="status" label={item.status || "-"} tone="blue" />,
+                <StatusBadge key="status" label={txn(item.status) || "-"} tone="blue" />,
               ]),
               ...(dashboard.recent?.hospitalizations || []).slice(0, 5).map((item) => [
                 patientName(item.patient),
                 item.ServiceUnit?.name || "Hospitalisation",
                 formatDate(item.admittedAt),
-                <StatusBadge key="status" label={item.status || "-"} tone="violet" />,
+                <StatusBadge key="status" label={txn(item.status) || "-"} tone="violet" />,
               ]),
             ]}
           />
         </Panel>
 
-        <Panel title="Activite financiere recente">
+        <Panel title={tx("Activite financiere recente")}>
           <DataTable
             headers={["Patient", "Operation", "Montant", "Date"]}
             rows={[
@@ -194,8 +197,8 @@ export default function DashboardAdmin() {
 function AlertLine({ label, value, tone }: { label: string; value: React.ReactNode; tone: "red" | "green" | "amber" }) {
   return (
     <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
-      <StatusBadge label={String(value)} tone={tone} />
+      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{txn(label)}</span>
+      <StatusBadge label={txn(String(value))} tone={tone} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
 import { useAuth } from "../../context/AuthContext";
+import { tx, txn } from "../../i18n";
 
 export default function UserInfoCard() {
   const { isOpen, openModal, closeModal } = useModal();
@@ -75,52 +76,52 @@ export default function UserInfoCard() {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90 lg:mb-6">
-            Informations personnelles
+            {tx("Informations personnelles")}
           </h4>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
             <div>
               <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                Nom
+                {tx("Nom")}
               </p>
               <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                {firstName}
+                {txn(firstName)}
               </p>
             </div>
 
             <div>
               <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                Prénom
+                {tx("Prénom")}
               </p>
               <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                {lastName}
+                {txn(lastName)}
               </p>
             </div>
 
             <div>
               <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                Courriel
+                {tx("Courriel")}
               </p>
               <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                {email}
+                {txn(email)}
               </p>
             </div>
 
             <div>
               <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                Téléphone
+                {tx("Téléphone")}
               </p>
               <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                {phone}
+                {txn(phone)}
               </p>
             </div>
 
             <div className="col-span-1 lg:col-span-2">
               <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                Bio
+                {tx("Bio")}
               </p>
               <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                {bio}
+                {txn(bio)}
               </p>
             </div>
           </div>
@@ -145,7 +146,7 @@ export default function UserInfoCard() {
               fill=""
             />
           </svg>
-          Modifier
+          {tx("Modifier")}
         </button>
       </div>
 
@@ -153,23 +154,23 @@ export default function UserInfoCard() {
         <div className="no-scrollbar relative w-full max-w-[700px] overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-11">
           <div className="px-2 pr-14">
             <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
-              Modifier vos informations personnelles
+              {tx("Modifier vos informations personnelles")}
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Mettez à jour vos informations personnelles et vos liens sociaux ici.
+              {tx("Mettez à jour vos informations personnelles et vos liens sociaux ici.")}
             </p>
           </div>
           <form className="flex flex-col">
-            {saveError ? <p role="alert" className="mx-2 mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">{saveError}</p> : null}
+            {saveError ? <p role="alert" className="mx-2 mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">{txn(saveError)}</p> : null}
             <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3">
               <div>
                 <h5 className="mb-5 text-lg font-medium text-gray-800 dark:text-white/90 lg:mb-6">
-                  Liens Sociaux
+                  {tx("Liens Sociaux")}
                 </h5>
 
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                   <div>
-                    <Label>Facebook</Label>
+                    <Label>{tx("Facebook")}</Label>
                     <Input
                       type="text"
                       value={facebook}
@@ -178,49 +179,49 @@ export default function UserInfoCard() {
                   </div>
 
                   <div>
-                    <Label>Whatsapp</Label>
+                    <Label>{tx("Whatsapp")}</Label>
                     <Input type="text" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
                   </div>
 
                   <div>
-                    <Label>LinkedIn</Label>
+                    <Label>{tx("LinkedIn")}</Label>
                     <Input type="text" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} />
                   </div>
 
                   <div>
-                    <Label>Instagram</Label>
+                    <Label>{tx("Instagram")}</Label>
                     <Input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
                   </div>
                 </div>
               </div>
               <div className="mt-7">
                 <h5 className="mb-5 text-lg font-medium text-gray-800 dark:text-white/90 lg:mb-6">
-                  Information personnelle
+                  {tx("Information personnelle")}
                 </h5>
 
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Prénom</Label>
+                    <Label>{tx("Prénom")}</Label>
                     <Input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                   </div>
 
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Nom</Label>
+                    <Label>{tx("Nom")}</Label>
                     <Input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} />
                   </div>
 
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Courriel</Label>
+                    <Label>{tx("Courriel")}</Label>
                     <Input type="text" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
 
                   <div className="col-span-2 lg:col-span-1">
-                    <Label>Téléphone</Label>
+                    <Label>{tx("Téléphone")}</Label>
                     <Input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} />
                   </div>
 
                   <div className="col-span-2">
-                    <Label>Bio</Label>
+                    <Label>{tx("Bio")}</Label>
                     <Input type="text" value={bio} onChange={(e) => setBio(e.target.value)} />
                   </div>
                 </div>
@@ -228,10 +229,10 @@ export default function UserInfoCard() {
             </div>
             <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
               <Button size="sm" variant="outline" onClick={closeModal}>
-                Fermer
+                {tx("Fermer")}
               </Button>
               <Button size="sm" onClick={() => void handleSave()}>
-                Enregistrer les modifications
+                {tx("Enregistrer les modifications")}
               </Button>
             </div>
           </form>

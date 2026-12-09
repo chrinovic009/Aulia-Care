@@ -3,6 +3,7 @@ import ComponentCard from "../../common/ComponentCard";
 import Label from "../Label";
 import Input from "../input/InputField";
 import { UserIcon } from "../../../icons";
+import { tr, tx, txn } from "../../../i18n";
 
 
 const treatmentOptions = [
@@ -86,14 +87,14 @@ export default function InputGroup() {
   };
 
   return (
-    <ComponentCard title="Paiement facture sanitaire">
+    <ComponentCard title={tx("Paiement facture sanitaire")}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <Label>ID patient</Label>
+          <Label>{tx("ID patient")}</Label>
           <div className="relative">
             <Input
               type="text"
-              placeholder="ID du patient"
+              placeholder={tx("ID du patient")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-[62px]"
@@ -106,7 +107,7 @@ export default function InputGroup() {
 
         <div className="grid gap-6 xl:grid-cols-2">
           <div>
-            <Label>Réseau de paiement</Label>
+            <Label>{tx("Réseau de paiement")}</Label>
             <select
               value={network}
               onChange={(e) => setNetwork(e.target.value)}
@@ -114,14 +115,14 @@ export default function InputGroup() {
             >
               {paymentNetworks.map((networkOption) => (
                 <option key={networkOption.code} value={networkOption.code}>
-                  {networkOption.label}
+                  {txn(networkOption.label)}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <Label>Numéro mobile</Label>
+            <Label>{tx("Numéro mobile")}</Label>
             <Input
               type="tel"
               placeholder="081 234 5678"
@@ -132,14 +133,14 @@ export default function InputGroup() {
                   setPhoneError("");
                 }
               }}
-              error={Boolean(phoneError)}
-              hint={phoneError || `Le numéro doit commencer par le préfixe du réseau ${network}.`}
+              error={txn(Boolean(phoneError))}
+              hint={txn(phoneError) || tr("Le numéro doit commencer par le préfixe du réseau {0}.", network)}
             />
           </div>
         </div>
 
         <div>
-          <Label>Traitement ou service reçu</Label>
+          <Label>{tx("Traitement ou service reçu")}</Label>
           <select
             value={selectedTreatment}
             onChange={(e) => setSelectedTreatment(e.target.value)}
@@ -147,26 +148,26 @@ export default function InputGroup() {
           >
             {treatmentOptions.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {txn(option.label)}
               </option>
             ))}
           </select>
         </div>
 
         <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
-          <p className="font-medium">Montant calculé</p>
-          <p className="mt-1">{amountLabel}</p>
+          <p className="font-medium">{tx("Montant calculé")}</p>
+          <p className="mt-1">{txn(amountLabel)}</p>
         </div>
 
         {isSpecialTreatment && (
           <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
-              Vous avez choisi un soin spécial. Saisissez le montant dû à l'hôpital avant de valider.
+              {tx("Vous avez choisi un soin spécial. Saisissez le montant dû à l'hôpital avant de valider.")}
             </p>
-            <Label>Montant dû à l'hôpital</Label>
+            <Label>{tx("Montant dû à l'hôpital")}</Label>
             <Input
               type="number"
-              placeholder="Montant en CDF"
+              placeholder={tx("Montant en CDF")}
               value={specialAmount}
               onChange={(e) => setSpecialAmount(e.target.value)}
               className="mt-2"
@@ -178,12 +179,12 @@ export default function InputGroup() {
           type="submit"
           className="inline-flex items-center justify-center rounded-lg bg-brand-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-600"
         >
-          Valider le paiement
+          {tx("Valider le paiement")}
         </button>
 
         {formMessage && (
           <p className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200">
-            {formMessage}
+            {txn(formMessage)}
           </p>
         )}
       </form>

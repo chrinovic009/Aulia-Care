@@ -6,6 +6,7 @@ import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { MoreDotIcon } from "../../icons";
 import { useEffect, useState } from "react";
 import { fetchAppointmentsFromDatabase, fetchPatientsFromDatabase } from "../../api/reception";
+import { appLocale, tx, txn } from "../../i18n";
 
 export default function ReceptionStatisticsChart() {
   const [categories, setCategories] = useState<string[]>([]);
@@ -113,7 +114,7 @@ export default function ReceptionStatisticsChart() {
       for (let index = 6; index >= 0; index -= 1) {
         const date = new Date(today);
         date.setDate(today.getDate() - index);
-        labels.push(date.toLocaleDateString("fr-FR", { weekday: "short" }));
+        labels.push(date.toLocaleDateString(appLocale(), { weekday: "short" }));
         dayKeys.push(date.toISOString().slice(0, 10));
       }
 
@@ -177,11 +178,11 @@ export default function ReceptionStatisticsChart() {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Activité de la réception
+            {tx("Activité de la réception")}
           </h3>
 
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Flux hebdomadaire des patients et rendez-vous
+            {tx("Flux hebdomadaire des patients et rendez-vous")}
           </p>
         </div>
 
@@ -200,14 +201,14 @@ export default function ReceptionStatisticsChart() {
               onItemClick={closeDropdown}
               className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              Voir statistiques
+              {tx("Voir statistiques")}
             </DropdownItem>
 
             <DropdownItem
               onItemClick={closeDropdown}
               className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              Exporter rapport
+              {tx("Exporter rapport")}
             </DropdownItem>
           </Dropdown>
         </div>
@@ -218,11 +219,11 @@ export default function ReceptionStatisticsChart() {
         <div className="-ml-3 min-w-[520px] pl-2 min-h-[280px] sm:-ml-5 sm:min-w-[650px] sm:min-h-[320px] xl:min-w-full">
           {error ? (
             <div className="flex h-[320px] items-center justify-center text-sm text-red-600 dark:text-red-400">
-              {error}
+              {txn(error)}
             </div>
           ) : noChartData || categories.length === 0 ? (
             <div className="flex h-[320px] items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-              Aucune donnée disponible pour cette semaine.
+              {tx("Aucune donnée disponible pour cette semaine.")}
             </div>
           ) : (
             <Chart

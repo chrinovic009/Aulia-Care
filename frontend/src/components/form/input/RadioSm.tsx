@@ -1,3 +1,4 @@
+import { txn } from "../../../i18n";
 interface RadioProps {
   id: string; // Unique ID for the radio button
   name: string; // Group name for the radio button
@@ -49,7 +50,7 @@ const RadioSm: React.FC<RadioProps> = ({
           ></span>
         </span>
       </span>
-      {label}
+      {txn(label)}
     </label>
   );
 };

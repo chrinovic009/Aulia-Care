@@ -18,13 +18,13 @@ export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'CASHIER', 'FINANCE', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'PHARMACIST', 'PATIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'CASHIER', 'FINANCE', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST', 'PATIENT')
   findAll(@Request() request: AuthenticatedRequest) {
     return this.servicesService.findAll(actorIdFrom(request));
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'CASHIER', 'FINANCE', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'PHARMACIST', 'PATIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'NURSE', 'PHYSICIAN', 'CASHIER', 'FINANCE', 'LAB_MANAGER', 'LAB_TECHNICIAN', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST', 'PATIENT')
   findOne(@Param('id') id: string, @Request() request: AuthenticatedRequest) {
     return this.servicesService.findOne(id, actorIdFrom(request));
   }
@@ -36,13 +36,14 @@ export class ServicesController {
   }
 
   @Post('reception-administrative')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   createReceptionAdministrativeUnit(@Body() body: { name?: string; description?: string }, @Request() request: AuthenticatedRequest) {
     return this.servicesService.createReceptionAdministrativeUnit(body, actorIdFrom(request));
   }
 
+  // Consultation prices are set by the administration (Départements › Les trois consultations).
   @Post('reception-admission-fees')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   setReceptionAdmissionFee(@Body() body: { kind?: string; price?: number | string; description?: string }, @Request() request: AuthenticatedRequest) {
     return this.servicesService.setReceptionAdmissionFee(body, actorIdFrom(request));
   }

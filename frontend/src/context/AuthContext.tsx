@@ -1,3 +1,4 @@
+import { purgeDraftRecoveries } from "../pages/Medecin/draft-state";
 import {
   createContext,
   useContext,
@@ -7,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { getAuthHeaders } from "../config/api";
+import { chooseLanguage, currentLanguage, isLanguage } from "../i18n";
 
 export type RoleSlug =
   | "DEV"
@@ -19,11 +21,12 @@ export type RoleSlug =
   | "LAB_TECHNICIAN"
   | "LAB_MANAGER"
   | "RADIOLOGIST"
+  | "RADIOLOGY_TECHNICIAN"
   | "SURGEON"
   | "ANESTHESIOLOGIST"
   | "MIDWIFE"
   | "PARAMEDIC"
-  | "DISPATCHER"
+  | "DIALYSIS_STAFF"
   | "PHARMACIST"
   | "FINANCE"
   | "PATIENT"
@@ -47,6 +50,9 @@ export interface AuthUser {
   /** Account opened or reset by an administrator: the holder must choose their own password first. */
   mustChangePassword?: boolean;
 
+  /** Who read the pending 6-digit code before its holder signed in. */
+  accessCodeReveals?: Array<{ at: string; by: string; role?: string | null }>;
+
   /** Alias conservé pour compatibilité avec le code existant. */
   role?: RoleSlug;
 
@@ -65,9 +71,13 @@ export interface AuthUser {
   linkedinUrl?: string;
   bio?: string;
   profilePhotoUrl?: string;
+  /** Interface language chosen by the user ("fr" or "en"). */
+  preferredLanguage?: string | null;
 
   Employee?: Array<{
     id: string;
+    gender?: string | null;
+    position?: string | null;
     serviceUnitId?: string;
     departmentId?: string;
     shifts?: Array<{
@@ -110,7 +120,10 @@ interface AuthContextType {
   login: (
     identifier: string,
     password: string,
+    otp?: string,
   ) => Promise<AuthUser | null>;
+  /** The password is right but the account asks for its 6-digit authenticator code. */
+  otpRequired: boolean;
 
   logout: () => void;
 
@@ -175,11 +188,12 @@ const knownRoles = new Set<RoleSlug>([
   "LAB_TECHNICIAN",
   "LAB_MANAGER",
   "RADIOLOGIST",
+  "RADIOLOGY_TECHNICIAN",
   "SURGEON",
   "ANESTHESIOLOGIST",
   "MIDWIFE",
   "PARAMEDIC",
-  "DISPATCHER",
+  "DIALYSIS_STAFF",
   "PHARMACIST",
   "FINANCE",
   "PATIENT",
@@ -217,12 +231,13 @@ export function getRedirectPath(role: RoleSlug) {
     LAB_TECHNICIAN: "/laboratoire",
     LAB_MANAGER: "/laboratoire",
     RADIOLOGIST: "/radiologie",
+    RADIOLOGY_TECHNICIAN: "/radiologie",
     // Unit-based professions work from their care units.
-    SURGEON: "/unites",
-    ANESTHESIOLOGIST: "/unites",
-    MIDWIFE: "/unites",
-    PARAMEDIC: "/unites",
-    DISPATCHER: "/unites",
+    SURGEON: "/chirurgie",
+    ANESTHESIOLOGIST: "/anesthesie",
+    MIDWIFE: "/sage-femme",
+    PARAMEDIC: "/ambulance",
+    DIALYSIS_STAFF: "/unites",
     PHARMACIST: "/pharmacie",
     PATIENT: "/patient",
     ADMIN: "/administration",
@@ -244,15 +259,15 @@ const normalizeSpecialty = (value: string) => value.normalize("NFD").replace(/[\
 export function getHomePath(user: Pick<AuthUser, "primaryRole" | "specialty" | "roles">) {
   if(user.roles?.includes("MEDICAL_DIRECTOR")) return "/medical-director";
   const role = user.primaryRole as RoleSlug;
-  if ((role === "PHYSICIAN" || role === "SURGEON") && user.specialty && UNIT_BASED_SPECIALTIES.includes(normalizeSpecialty(user.specialty))) {
+  if (role === "PHYSICIAN" && user.specialty && UNIT_BASED_SPECIALTIES.includes(normalizeSpecialty(user.specialty))) {
     return "/unites";
   }
   return getRedirectPath(role);
 }
 
 const UNIT_ROLES: ReadonlySet<RoleSlug> = new Set<RoleSlug>([
-  "NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DISPATCHER",
-  "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "PHARMACIST",
+  "NURSE", "PHYSICIAN", "SURGEON", "ANESTHESIOLOGIST", "MIDWIFE", "PARAMEDIC", "DIALYSIS_STAFF",
+  "RECEPTIONIST", "LAB_TECHNICIAN", "LAB_MANAGER", "RADIOLOGIST", "RADIOLOGY_TECHNICIAN", "PHARMACIST",
 ]);
 
 /**
@@ -280,11 +295,12 @@ export function getGuidePath(role: RoleSlug) {
     LAB_TECHNICIAN: "/laboratoire/guide",
     LAB_MANAGER: "/laboratoire/guide",
     RADIOLOGIST: "/radiologie/guide",
+    RADIOLOGY_TECHNICIAN: "/radiologie/guide",
     SURGEON: "/unites",
     ANESTHESIOLOGIST: "/unites",
     MIDWIFE: "/unites",
     PARAMEDIC: "/unites",
-    DISPATCHER: "/unites",
+    DIALYSIS_STAFF: "/unites",
     PHARMACIST: "/pharmacie/guide",
     PATIENT: "/guide",
     ADMIN: "/administration/guide",
@@ -305,11 +321,18 @@ export function AuthProvider({
   const [restrictedAccount, setRestrictedAccount] =
     useState<AuthUser | null>(null);
 
+  // The language saved on the account follows the user from one device to another.
+  useEffect(() => {
+    const preferred = currentUser?.preferredLanguage;
+    if (isLanguage(preferred) && preferred !== currentLanguage()) chooseLanguage(preferred);
+  }, [currentUser?.preferredLanguage]);
+
   const [isLoading, setIsLoading] =
     useState(true);
 
   const [error, setError] =
     useState<string | null>(null);
+  const [otpRequired, setOtpRequired] = useState(false);
 
   /**
    * Source de vérité frontend pour l'état de sécurité de la session.
@@ -554,6 +577,7 @@ export function AuthProvider({
   const login = async (
     identifier: string,
     password: string,
+    otp?: string,
   ): Promise<AuthUser | null> => {
     setIsLoading(true);
     setError(null);
@@ -570,6 +594,7 @@ export function AuthProvider({
           body: JSON.stringify({
             identifier,
             password,
+            ...(otp ? { otp } : {}),
           }),
           credentials: "include",
         },
@@ -577,8 +602,11 @@ export function AuthProvider({
 
       if (!loginRes.ok) {
         // An expired 6-digit code has its own message: the person must ask for a new one.
-        const failure = (await loginRes.json().catch(() => null)) as { message?: string } | null;
-        setError(failure?.message && /code a expiré/i.test(failure.message) ? failure.message : "Identifiants invalides");
+        const failure = (await loginRes.json().catch(() => null)) as { message?: string; code?: string } | null;
+        // Right password, second factor expected (or wrong code): the form asks for the 6-digit code.
+        if (failure?.code === "OTP_REQUIRED") { setOtpRequired(true); setError(failure.message ?? "Code de vérification requis."); setSessionSecurityState("UNLOCKED"); return null; }
+        setOtpRequired(false);
+        setError(failure?.message && /code a expiré/i.test(failure.message) ? failure.message : "Matricule ou mot de passe invalide. Vérifiez vos informations et réessayez.");
         setSessionSecurityState("UNLOCKED");
         return null;
       }
@@ -700,6 +728,7 @@ export function AuthProvider({
    * Déconnexion.
    */
   const logout = () => {
+    purgeDraftRecoveries();
     void fetch(
       `${API_BASE_URL}/auth/logout`,
       {
@@ -788,6 +817,7 @@ export function AuthProvider({
     markPasswordChanged: () => setCurrentUser((user) => (user ? { ...user, mustChangePassword: false } : user)),
 
     error,
+    otpRequired,
     restrictedAccount,
 
     clearRestrictedAccount: () =>

@@ -39,8 +39,8 @@ type AuthedRequest = { user?: { userId?: string; id?: string; role?: string | nu
 
 /** Care staff only: access inside a unit is then decided by the person's unit assignment. */
 const CARE_STAFF = [
-  'NURSE', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DISPATCHER',
-  'RECEPTIONIST', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'PHARMACIST',
+  'NURSE', 'PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'PARAMEDIC', 'DIALYSIS_STAFF',
+  'RECEPTIONIST', 'LAB_TECHNICIAN', 'LAB_MANAGER', 'RADIOLOGIST', 'RADIOLOGY_TECHNICIAN', 'PHARMACIST',
 ] as const;
 
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -161,6 +161,13 @@ export class CareWorkflowController {
   @Get('units/:unitId/worklist')
   worklist(@Param('unitId', ParseUUIDPipe) unitId: string, @Request() req: AuthedRequest) {
     return this.workflow.worklist(unitId, req.user);
+  }
+
+  /** Where the patient is now: reception → consultation pathway and open care-unit stays, in one answer. */
+  @AuditRead('Patient', 'patientId')
+  @Get('patients/:patientId/location')
+  location(@Param('patientId', ParseUUIDPipe) patientId: string, @Request() req: AuthedRequest) {
+    return this.workflow.patientLocation(patientId, req.user);
   }
 
   @AuditRead('Patient', 'patientId')

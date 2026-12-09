@@ -1,5 +1,5 @@
 import { HospitalizationStatus } from '@prisma/client';
-import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsDateString, IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
 
 export class UpdateHospitalizationDto {
   @IsString()
@@ -29,6 +29,16 @@ export class UpdateHospitalizationDto {
   @IsString()
   @IsOptional()
   nurseInChargeId?: string;
+
+  /** DOMICILE, TRANSFERT_EXTERNE, CONTRE_AVIS, DECES or EVASION. */
+  @IsIn(['DOMICILE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS', 'DECES', 'EVASION'])
+  @IsOptional()
+  dischargeMode?: string;
+
+  /** The physician attests that no treatment is to be continued after a home discharge. */
+  @IsBoolean()
+  @IsOptional()
+  noDischargeTreatment?: boolean;
 
   @IsEnum(HospitalizationStatus)
   @IsOptional()

@@ -2,6 +2,8 @@ import React from "react";
 import GridShape from "../../components/common/GridShape";
 import { Link } from "react-router-dom";
 import ThemeTogglerTwo from "../../components/common/ThemeTogglerTwo";
+import LanguageSwitcher from "../../components/common/LanguageSwitcher";
+import { tx } from "../../i18n";
 
 export default function AuthLayout({
   children,
@@ -22,16 +24,17 @@ export default function AuthLayout({
                   width={230}
                   height={48}
                   src="/images/logo/logo-dark.png"
-                  alt="Logo"
+                  alt={tx("Logo")}
                 />
               </Link>
               <p className="text-center text-gray-400 dark:text-white/60">
-                Bienvenue sur notre plateforme médicale. Connectez-vous pour accéder à vos rendez-vous, gérer les dossiers patients et bien plus encore.
+                {tx("Bienvenue sur notre plateforme médicale. Connectez-vous pour accéder à vos rendez-vous, gérer les dossiers patients et bien plus encore.")}
               </p>
             </div>
           </div>
         </div>
-        <div className="fixed z-50 bottom-4 right-4 sm:bottom-6 sm:right-6">
+        <div className="fixed z-50 bottom-4 right-4 flex items-center gap-2 sm:bottom-6 sm:right-6">
+          <LanguageSwitcher compact />
           <ThemeTogglerTwo />
         </div>
       </div>

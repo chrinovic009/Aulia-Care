@@ -1,6 +1,7 @@
 import { PropsWithChildren, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { shouldDeferRealtimeRefresh } from "./realtime-refresh";
+import { tx } from "../../i18n";
 
 type RealtimePayload = { model?: string };
 
@@ -63,8 +64,8 @@ export default function RealtimePageBoundary({ children }: PropsWithChildren) {
     <>
       {pending && (
         <div className="sticky top-2 z-40 mx-auto mb-3 flex max-w-2xl items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 shadow-sm">
-          <span>Des données autorisées ont été mises à jour. Votre saisie en cours est conservée.</span>
-          <button type="button" onClick={() => { setPending(false); setRevision((value) => value + 1); }} className="rounded-lg bg-sky-700 px-3 py-1.5 font-semibold text-white">Actualiser</button>
+          <span>{tx("Des données autorisées ont été mises à jour. Votre saisie en cours est conservée.")}</span>
+          <button type="button" onClick={() => { setPending(false); setRevision((value) => value + 1); }} className="rounded-lg bg-sky-700 px-3 py-1.5 font-semibold text-white">{tx("Actualiser")}</button>
         </div>
       )}
       <div key={revision} className="aulia-page-host">{children}</div>

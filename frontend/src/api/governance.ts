@@ -1,7 +1,10 @@
 import { apiFetch } from '../config/api';
 export type Physician={id:string;displayName:string;specialty?:string;roles:{id:string}[]};
 export type Policy={id:string;specialty:string;required:string[];rationale:string;version:number;approvedAt:string;approver:{displayName:string}};
-export type Referral={id:string;patientId:string;sourceConsultationId:string;recipientConsultationId?:string;senderId:string;recipientId:string;question:string;urgency:string;status:string;response?:string;version:number;patient:{firstName:string;lastName:string};sender:{displayName:string};recipient:{displayName:string;specialty?:string}};
+type Person={id?:string;displayName:string;specialty?:string|null;primaryRole?:string|null};
+export type Referral={id:string;patientId:string;kind:'AVIS'|'ORIENTATION';kindLabel:string;sourceKind:'CONSULTATION'|'SEJOUR'|'EPISODE';sourceConsultationId?:string|null;hospitalizationId?:string|null;recipientConsultationId?:string|null;senderId:string;recipientId:string|null;targetSpecialty:string|null;question:string;urgency:string;status:string;response?:string|null;responseSignedAt?:string|null;acceptedAt?:string|null;escalatedAt?:string|null;invoiceId?:string|null;billingNote?:string|null;version:number;createdAt:string;canTake:boolean;signsOnRequest:boolean;patient:{firstName:string;lastName:string};sender:Person;recipient:Person|null};
+export type ReferralTargets={kinds:Record<string,string>;escalationMinutes:number;specialties:Array<{specialty:string;count:number;available:number}>;clinicians:Array<{id:string;displayName:string;primaryRole:string;profession:string;specialty:string;available:boolean;availabilityLabel:string|null}>};
+export const referralTargets=()=>apiFetch<ReferralTargets>('/medical-governance/referrals/targets');
 export const physicians=()=>apiFetch<Physician[]>('/medical-governance/physicians');
 export const policies=()=>apiFetch<Policy[]>('/medical-governance/policies');
 export const referrals=()=>apiFetch<Referral[]>('/medical-governance/referrals');

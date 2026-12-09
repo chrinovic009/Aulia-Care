@@ -194,6 +194,16 @@ export const MEDICAL_SPECIALTY_GROUPS: SpecialtyGroup[] = [
 
 const PRIMARY_GROUP: Record<string, string> = {"Neurologie": "NEURO", "Psychiatrie": "NEURO", "Médecine du sommeil": "NEURO", "Médecine de la douleur": "NEURO", "Néonatologie": "PEDIATRIC", "Chirurgie pédiatrique": "SURGICAL", "Neurochirurgie": "SURGICAL", "Chirurgie maxillo-faciale": "DENTAL", "Réanimation pédiatrique": "CRITICAL", "Médecine tropicale": "MEDICAL", "Médecine environnementale": "MEDICAL"};
 
+/** Specialties that have their own consultation form, more precise than their group's. */
+export const SPECIALTY_TEMPLATE: Record<string, string> = {
+  Cardiologie: 'CARDIO', 'Médecine vasculaire': 'CARDIO', Pneumologie: 'PNEUMO', Infectiologie: 'INFECTIO', 'Médecine tropicale': 'INFECTIO',
+  Endocrinologie: 'ENDOCRINO', 'Diabétologie': 'ENDOCRINO', 'Médecine métabolique': 'ENDOCRINO', 'Néphrologie': 'NEPHRO', Dermatologie: 'DERMATO',
+  'Chirurgie orthopédique': 'ORTHO', 'Traumatologie chirurgicale': 'ORTHO', Rhumatologie: 'ORTHO', 'Chirurgie du rachis': 'ORTHO', 'Chirurgie de la main': 'ORTHO', 'Médecine du sport': 'ORTHO',
+  'Gastro-entérologie': 'GASTRO', 'Hépatologie': 'GASTRO', Urologie: 'URO', Andrologie: 'URO',
+  Psychiatrie: 'PSY', 'Psychiatrie biologique': 'PSY', 'Psychiatrie légale': 'PSY', "Psychiatrie de l'enfant": 'PSY', 'Médecine des addictions': 'PSY',
+  Ophtalmologie: 'OPHTALMO', 'Neuro-ophtalmologie': 'OPHTALMO', 'Chirurgie ophtalmologique': 'OPHTALMO',
+};
+
 const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").trim();
 const index = new Map<string, { label: string; groupCode: string; template: string }>();
 for (const group of MEDICAL_SPECIALTY_GROUPS) {
@@ -202,7 +212,7 @@ for (const group of MEDICAL_SPECIALTY_GROUPS) {
     if (index.has(key)) continue;
     const groupCode = PRIMARY_GROUP[specialty.label] ?? group.code;
     const owner = MEDICAL_SPECIALTY_GROUPS.find((item) => item.code === groupCode)!;
-    index.set(key, { label: specialty.label, groupCode, template: owner.template });
+    index.set(key, { label: specialty.label, groupCode, template: SPECIALTY_TEMPLATE[specialty.label] ?? owner.template });
   }
 }
 

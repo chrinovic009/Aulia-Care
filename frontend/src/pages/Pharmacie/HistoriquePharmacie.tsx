@@ -4,14 +4,15 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { fetchPharmacyHistory, PharmacyHistoryRecord } from "../../api/pharmacy";
 import { getClinicDocumentBranding, type ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tx, txn } from "../../i18n";
 
 function formatDateTime(value?: string | null) {
   if (!value) return "-";
-  return new Date(value).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(value).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 function formatMoney(value: number) {
-  return `${Number(value || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} CDF`;
+  return `${Number(value || 0).toLocaleString(appLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })} CDF`;
 }
 
 export default function HistoriquePharmacie() {
@@ -116,44 +117,44 @@ export default function HistoriquePharmacie() {
       `}</style>
 
       <div id="main-content" className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-        <PageMeta title="Historique pharmacie | Aulia Care" description="Historique complet des délivrances et ventes de la pharmacie." />
-        <PageBreadcrumb pageTitle="Historique pharmacie" />
+        <PageMeta title={tx("Historique pharmacie | Aulia Care")} description={tx("Historique complet des délivrances et ventes de la pharmacie.")} />
+        <PageBreadcrumb pageTitle={tx("Historique pharmacie")} />
 
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Historique pharmacie</h1>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Suivi complet des délivrances et ventes indépendantes, avec traçabilité basée sur la base de données.</p>
+              <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{tx("Historique pharmacie")}</h1>
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{tx("Suivi complet des délivrances et ventes indépendantes, avec traçabilité basée sur la base de données.")}</p>
             </div>
             <button onClick={handlePrintHistory} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800">
-              Imprimer l'historique
+              {tx("Imprimer l'historique")}
             </button>
           </div>
 
           {error ? (
-            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
+            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{txn(error)}</div>
           ) : null}
 
           <div className="mt-6 grid gap-3 md:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total</div>
-              <div className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{totals.totalRecords}</div>
-              <div className="text-sm text-slate-600">{formatMoney(totals.totalAmount)}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{tx("Total")}</div>
+              <div className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{txn(totals.totalRecords)}</div>
+              <div className="text-sm text-slate-600">{txn(formatMoney(totals.totalAmount))}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Délivrances</div>
-              <div className="mt-2 text-xl font-semibold text-emerald-700">{totals.deliveriesCount}</div>
-              <div className="text-sm text-slate-600">{formatMoney(totals.deliveriesAmount)}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{tx("Délivrances")}</div>
+              <div className="mt-2 text-xl font-semibold text-emerald-700">{txn(totals.deliveriesCount)}</div>
+              <div className="text-sm text-slate-600">{txn(formatMoney(totals.deliveriesAmount))}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Ventes</div>
-              <div className="mt-2 text-xl font-semibold text-blue-700">{totals.salesCount}</div>
-              <div className="text-sm text-slate-600">{formatMoney(totals.salesAmount)}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{tx("Ventes")}</div>
+              <div className="mt-2 text-xl font-semibold text-blue-700">{txn(totals.salesCount)}</div>
+              <div className="text-sm text-slate-600">{txn(formatMoney(totals.salesAmount))}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Traçabilité</div>
-              <div className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">Référence + acteur + lot</div>
-              <div className="text-sm text-slate-600">Chaque ligne reste liée à la base.</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{tx("Traçabilité")}</div>
+              <div className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{tx("Référence + acteur + lot")}</div>
+              <div className="text-sm text-slate-600">{tx("Chaque ligne reste liée à la base.")}</div>
             </div>
           </div>
 
@@ -161,64 +162,64 @@ export default function HistoriquePharmacie() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher patient, médicament, référence, acteur..."
+              placeholder={tx("Rechercher patient, médicament, référence, acteur...")}
               className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
 
             <div className="flex flex-wrap gap-2">
               <button onClick={() => setFilterType("ALL")} className={`rounded-lg px-3 py-2 text-sm ${filterType === "ALL" ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>
-                Tous
+                {tx("Tous")}
               </button>
               <button onClick={() => setFilterType("DISPENSE")} className={`rounded-lg px-3 py-2 text-sm ${filterType === "DISPENSE" ? "bg-emerald-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>
-                Délivrances
+                {tx("Délivrances")}
               </button>
               <button onClick={() => setFilterType("SALE")} className={`rounded-lg px-3 py-2 text-sm ${filterType === "SALE" ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>
-                Ventes
+                {tx("Ventes")}
               </button>
-              <button onClick={() => setDateRange("TODAY")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "TODAY" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>Aujourd'hui</button>
-              <button onClick={() => setDateRange("WEEK")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "WEEK" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>Cette semaine</button>
-              <button onClick={() => setDateRange("MONTH")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "MONTH" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>Ce mois</button>
-              <button onClick={() => setDateRange("ALL")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "ALL" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>Tous les temps</button>
+              <button onClick={() => setDateRange("TODAY")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "TODAY" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>{tx("Aujourd'hui")}</button>
+              <button onClick={() => setDateRange("WEEK")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "WEEK" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>{tx("Cette semaine")}</button>
+              <button onClick={() => setDateRange("MONTH")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "MONTH" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>{tx("Ce mois")}</button>
+              <button onClick={() => setDateRange("ALL")} className={`rounded-lg px-3 py-2 text-sm ${dateRange === "ALL" ? "bg-sky-600 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`}>{tx("Tous les temps")}</button>
             </div>
           </div>
 
           {loading ? (
-            <div className="mt-6 text-sm text-slate-500">Chargement de l'historique...</div>
+            <div className="mt-6 text-sm text-slate-500">{tx("Chargement de l'historique...")}</div>
           ) : (
             <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-950 dark:text-slate-400">
                   <tr>
-                    <th className="px-3 py-3">Date</th>
-                    <th className="px-3 py-3">Type</th>
-                    <th className="px-3 py-3">Patient / Vente</th>
-                    <th className="px-3 py-3">Médicament</th>
-                    <th className="px-3 py-3">Qté</th>
-                    <th className="px-3 py-3">Montant</th>
-                    <th className="px-3 py-3">Référence</th>
-                    <th className="px-3 py-3">Acteur</th>
+                    <th className="px-3 py-3">{tx("Date")}</th>
+                    <th className="px-3 py-3">{tx("Type")}</th>
+                    <th className="px-3 py-3">{tx("Patient / Vente")}</th>
+                    <th className="px-3 py-3">{tx("Médicament")}</th>
+                    <th className="px-3 py-3">{tx("Qté")}</th>
+                    <th className="px-3 py-3">{tx("Montant")}</th>
+                    <th className="px-3 py-3">{tx("Référence")}</th>
+                    <th className="px-3 py-3">{tx("Acteur")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-3 py-6 text-center text-slate-500">Aucun élément trouvé pour cette recherche.</td>
+                      <td colSpan={8} className="px-3 py-6 text-center text-slate-500">{tx("Aucun élément trouvé pour cette recherche.")}</td>
                     </tr>
                   ) : (
                     filtered.map((item) => (
                       <tr key={item.id} className="border-t border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-300">
-                        <td className="px-3 py-3">{formatDateTime(item.createdAt)}</td>
+                        <td className="px-3 py-3">{txn(formatDateTime(item.createdAt))}</td>
                         <td className="px-3 py-3">
                           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.type === "DISPENSE" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>
-                            {item.typeLabel}
+                            {txn(item.typeLabel)}
                           </span>
                         </td>
-                        <td className="px-3 py-3">{item.patientName}</td>
-                        <td className="px-3 py-3">{item.medicationName}</td>
-                        <td className="px-3 py-3">{item.quantity}</td>
-                        <td className="px-3 py-3">{formatMoney(item.amount)}</td>
-                        <td className="px-3 py-3">{item.reference}</td>
-                        <td className="px-3 py-3">{item.actorName}</td>
+                        <td className="px-3 py-3">{txn(item.patientName)}</td>
+                        <td className="px-3 py-3">{txn(item.medicationName)}</td>
+                        <td className="px-3 py-3">{txn(item.quantity)}</td>
+                        <td className="px-3 py-3">{txn(formatMoney(item.amount))}</td>
+                        <td className="px-3 py-3">{txn(item.reference)}</td>
+                        <td className="px-3 py-3">{txn(item.actorName)}</td>
                       </tr>
                     ))
                   )}
@@ -254,60 +255,60 @@ function HistoryPrintTemplate({ records, clinic }: { records: PharmacyHistoryRec
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "2px solid #0f172a", paddingBottom: "12px" }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <img src={clinic?.documentLogoUrl || "/images/logo/icone.png"} alt="Logo" style={{ width: 44, height: 44, objectFit: "contain" }} />
-            <div><div style={{ fontSize: "20px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#0D9488" }}>{clinic?.brandDisplayName || clinic?.name || "AULIA CARE"}</div><div style={{ fontSize: "13px", color: "#475569", marginTop: "4px" }}>Pharmacie • Historique des activités</div><div style={{ fontSize: "10px", color: "#64748b" }}>{[clinic?.address, clinic?.city, clinic?.phone].filter(Boolean).join(" · ")}</div></div>
+            <img src={clinic?.documentLogoUrl || "/images/logo/icone.png"} alt={tx("Logo")} style={{ width: 44, height: 44, objectFit: "contain" }} />
+            <div><div style={{ fontSize: "20px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#0D9488" }}>{txn(clinic?.brandDisplayName) || txn(clinic?.name) || tx("AULIA CARE")}</div><div style={{ fontSize: "13px", color: "#475569", marginTop: "4px" }}>{tx("Pharmacie • Historique des activités")}</div><div style={{ fontSize: "10px", color: "#64748b" }}>{txn([clinic?.address, clinic?.city, clinic?.phone].filter(Boolean).join(" · "))}</div></div>
           </div>
         </div>
         <div style={{ textAlign: "right", fontSize: "12px", color: "#475569" }}>
-          <div><strong>Document administratif</strong></div>
-          <div>Émis le {new Date().toLocaleString("fr-FR")}</div>
-          <div>Référence: PHAR-INV-{new Date().toISOString().slice(0, 10).replace(/-/g, "")}</div>
+          <div><strong>{tx("Document administratif")}</strong></div>
+          <div>{tx("Émis le")} {txn(new Date().toLocaleString(appLocale()))}</div>
+          <div>{tx("Référence: PHAR-INV-")}{txn(new Date().toISOString().slice(0, 10).replace(/-/g, ""))}</div>
         </div>
       </div>
 
       <div style={{ marginTop: "16px", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "10px" }}>
         <div style={{ border: "1px solid #e2e8f0", padding: "10px", background: "#f8fafc" }}>
-          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>Total d’entrées</div>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>{tx("Total d’entrées")}</div>
           <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>{printableRecords.length}</div>
         </div>
         <div style={{ border: "1px solid #e2e8f0", padding: "10px", background: "#f8fafc" }}>
-          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>Délivrances</div>
-          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>{totals.deliveriesCount}</div>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>{tx("Délivrances")}</div>
+          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>{txn(totals.deliveriesCount)}</div>
         </div>
         <div style={{ border: "1px solid #e2e8f0", padding: "10px", background: "#f8fafc" }}>
-          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>Ventes directes</div>
-          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>{totals.salesCount}</div>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", color: "#64748b" }}>{tx("Ventes directes")}</div>
+          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>{txn(totals.salesCount)}</div>
         </div>
       </div>
 
       <div style={{ marginTop: "16px", fontSize: "13px", color: "#334155" }}>
-        Ce document récapitule l’ensemble des opérations de délivrance et de vente directe enregistrées dans la pharmacie, avec leur traçabilité associée.
+        {tx("Ce document récapitule l’ensemble des opérations de délivrance et de vente directe enregistrées dans la pharmacie, avec leur traçabilité associée.")}
       </div>
 
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "16px", fontSize: "11px" }}>
         <thead>
           <tr style={{ backgroundColor: "#0f172a", color: "#ffffff" }}>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Date</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Type</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Patient / Vente</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Médicament</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Qté</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Montant</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Référence</th>
-            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>Acteur</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Date")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Type")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Patient / Vente")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Médicament")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Qté")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Montant")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Référence")}</th>
+            <th style={{ border: "1px solid #cbd5e1", padding: "8px", textAlign: "left" }}>{tx("Acteur")}</th>
           </tr>
         </thead>
         <tbody>
           {printableRecords.map((record) => (
             <tr key={record.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{formatDateTime(record.createdAt)}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.typeLabel}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.patientName}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.medicationName}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.quantity}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{formatMoney(record.amount)}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.reference}</td>
-              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{record.actorName}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(formatDateTime(record.createdAt))}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.typeLabel)}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.patientName)}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.medicationName)}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.quantity)}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(formatMoney(record.amount))}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.reference)}</td>
+              <td style={{ border: "1px solid #e2e8f0", padding: "8px" }}>{txn(record.actorName)}</td>
             </tr>
           ))}
         </tbody>
@@ -315,12 +316,12 @@ function HistoryPrintTemplate({ records, clinic }: { records: PharmacyHistoryRec
 
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between", fontSize: "12px", color: "#334155" }}>
         <div>
-          <div style={{ fontWeight: 700 }}>Montant total</div>
-          <div>{formatMoney(totals.totalAmount)}</div>
+          <div style={{ fontWeight: 700 }}>{tx("Montant total")}</div>
+          <div>{txn(formatMoney(totals.totalAmount))}</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontWeight: 700 }}>Validation</div>
-          <div style={{ marginTop: "24px", borderTop: "1px solid #94a3b8", width: "180px", paddingTop: "6px" }}>Signature / cachet</div>
+          <div style={{ fontWeight: 700 }}>{tx("Validation")}</div>
+          <div style={{ marginTop: "24px", borderTop: "1px solid #94a3b8", width: "180px", paddingTop: "6px" }}>{tx("Signature / cachet")}</div>
         </div>
       </div>
     </div>

@@ -1,6 +1,9 @@
+import { formatDuration } from "../../api/hr";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PageMeta from "../../components/common/PageMeta";
+import DashboardWelcome from "../../components/common/DashboardWelcome";
 import { apiFetch } from "../../config/api";
+import { tx, txn } from "../../i18n";
 
 type DashboardOverview = {
   period: string;
@@ -130,13 +133,13 @@ export default function DashboardRadio() {
       },
       {
         label: "Temps d’attente moyen",
-        value: `${data.metrics.averageWaitMinutes} min`,
+        value: formatDuration(data.metrics.averageWaitMinutes),
         tone: "amber",
         description: "Depuis l’arrivée et la préparation",
       },
       {
         label: "Durée moyenne",
-        value: `${data.metrics.averageDurationMinutes} min`,
+        value: formatDuration(data.metrics.averageDurationMinutes),
         tone: "emerald",
         description: "Examen réalisé",
       },
@@ -157,22 +160,25 @@ export default function DashboardRadio() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Radiologie | Dashboard"
-        description="Tableau de bord RIS-PACS basé sur les données backend"
+        title={tx("Radiologie | Dashboard")}
+        description={tx("Tableau de bord RIS-PACS basé sur les données backend")}
       />
+
+      <div className="mb-5">
+        <DashboardWelcome eyebrow={tx("Aulia Care · Imagerie médicale")} description={tx("Suivez la file d’imagerie, les examens planifiés et les alertes du plateau technique.")} actionLabel={tx("Ouvrir la file d’attente")} to="/radiologie/file-attente" />
+      </div>
 
       <section className="rounded-2xl bg-slate-900 p-6 text-white shadow-lg">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.25em] text-slate-400">
-              Aulia Care · Imagerie médicale
+              {tx("Aulia Care · Imagerie médicale")}
             </p>
-            <h1 className="mt-2 text-2xl font-semibold">
-              Dashboard Radiologie
-            </h1>
+            <h2 className="mt-2 text-2xl font-semibold">
+              {tx("Dashboard Radiologie")}
+            </h2>
             <p className="mt-2 text-sm text-slate-300">
-              Vue en temps réel du flux des patients, des KPI et de l’état du
-              parc d’équipements.
+              {tx("Vue en temps réel du flux des patients, des KPI et de l’état du parc d’équipements.")}
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm">
@@ -180,8 +186,8 @@ export default function DashboardRadio() {
               className={`h-2.5 w-2.5 rounded-full ${isRealtime ? "bg-emerald-500" : "bg-slate-500"}`}
             />
             {isRealtime
-              ? "Synchronisation temps réel active"
-              : "Synchronisation manuel"}
+              ? tx("Synchronisation temps réel active")
+              : tx("Synchronisation manuel")}
           </div>
         </div>
       </section>
@@ -189,7 +195,7 @@ export default function DashboardRadio() {
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Période
+            {tx("Période")}
             <select
               value={filters.period}
               onChange={(event) =>
@@ -202,13 +208,13 @@ export default function DashboardRadio() {
             >
               {periodOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {txn(option.label)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Modalité
+            {tx("Modalité")}
             <select
               value={filters.modality}
               onChange={(event) =>
@@ -221,13 +227,13 @@ export default function DashboardRadio() {
             >
               {modalityOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {txn(option.label)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Service demandeur
+            {tx("Service demandeur")}
             <select
               value={filters.service}
               onChange={(event) =>
@@ -240,7 +246,7 @@ export default function DashboardRadio() {
             >
               {serviceOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {txn(option.label)}
                 </option>
               ))}
             </select>
@@ -250,7 +256,7 @@ export default function DashboardRadio() {
               onClick={() => setIsRealtime((current) => !current)}
               className={`w-full rounded-lg px-3 py-2 text-sm font-semibold ${isRealtime ? "bg-emerald-600 text-white" : "border border-slate-300 text-slate-700 dark:border-slate-700 dark:text-slate-200"}`}
             >
-              {isRealtime ? "Temps réel activé" : "Activer temps réel"}
+              {isRealtime ? tx("Temps réel activé") : tx("Activer temps réel")}
             </button>
           </div>
         </div>
@@ -258,7 +264,7 @@ export default function DashboardRadio() {
 
       {error ? (
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200">
-          {error}
+          {txn(error)}
         </div>
       ) : null}
 
@@ -270,7 +276,7 @@ export default function DashboardRadio() {
         </div>
       ) : !data ? (
         <div className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900">
-          Aucune donnée disponible pour cette période.
+          {tx("Aucune donnée disponible pour cette période.")}
         </div>
       ) : (
         <>
@@ -281,13 +287,13 @@ export default function DashboardRadio() {
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {card.label}
+                  {txn(card.label)}
                 </p>
                 <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-white">
-                  {card.value}
+                  {txn(card.value)}
                 </p>
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                  {card.description}
+                  {txn(card.description)}
                 </p>
               </div>
             ))}
@@ -297,15 +303,15 @@ export default function DashboardRadio() {
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  Activité horaire
+                  {tx("Activité horaire")}
                 </h2>
                 <p className="text-sm text-slate-500">
-                  Volume réel d’examens par heure
+                  {tx("Volume réel d’examens par heure")}
                 </p>
               </div>
               <div className="mt-4 space-y-3">
                 {data.hourlyActivity.length === 0 ? (
-                  <EmptyState label="Aucune activité horaire trouvée pour cette sélection." />
+                  <EmptyState label={tx("Aucune activité horaire trouvée pour cette sélection.")} />
                 ) : (
                   data.hourlyActivity.map((item) => (
                     <div
@@ -313,8 +319,8 @@ export default function DashboardRadio() {
                       className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"
                     >
                       <div className="flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
-                        <span>{item.hour}</span>
-                        <span>{item.total} examens</span>
+                        <span>{txn(item.hour)}</span>
+                        <span>{txn(item.total)} {tx("examens")}</span>
                       </div>
                       <div className="mt-2 flex gap-2">
                         <div className="h-2 flex-1 rounded-full bg-red-100">
@@ -351,13 +357,13 @@ export default function DashboardRadio() {
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  Répartition par modalité
+                  {tx("Répartition par modalité")}
                 </h2>
-                <p className="text-sm text-slate-500">Volumes réels</p>
+                <p className="text-sm text-slate-500">{tx("Volumes réels")}</p>
               </div>
               <div className="mt-4 space-y-3">
                 {data.modalityBreakdown.length === 0 ? (
-                  <EmptyState label="Aucune répartition disponible." />
+                  <EmptyState label={tx("Aucune répartition disponible.")} />
                 ) : (
                   data.modalityBreakdown.map((entry) => (
                     <div
@@ -366,10 +372,10 @@ export default function DashboardRadio() {
                     >
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-medium text-slate-700 dark:text-slate-200">
-                          {entry.modality}
+                          {txn(entry.modality)}
                         </span>
                         <span className="text-slate-500">
-                          {entry.count} · {entry.percentage}%
+                          {txn(entry.count)} · {txn(entry.percentage)}%
                         </span>
                       </div>
                       <div className="mt-2 h-2 rounded-full bg-slate-100 dark:bg-slate-800">
@@ -389,13 +395,13 @@ export default function DashboardRadio() {
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  Alertes de compte-rendu
+                  {tx("Alertes de compte-rendu")}
                 </h2>
-                <p className="text-sm text-slate-500">Retards de validation</p>
+                <p className="text-sm text-slate-500">{tx("Retards de validation")}</p>
               </div>
               <div className="mt-4 space-y-3">
                 {data.workflowAlerts.length === 0 ? (
-                  <EmptyState label="Aucune alerte récente." />
+                  <EmptyState label={tx("Aucune alerte récente.")} />
                 ) : (
                   data.workflowAlerts.map((alert) => (
                     <div
@@ -404,16 +410,16 @@ export default function DashboardRadio() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-medium text-slate-800 dark:text-slate-100">
-                          {alert.patientName}
+                          {txn(alert.patientName)}
                         </p>
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${alert.severity === "CRITIQUE" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
                         >
-                          {alert.severity}
+                          {txn(alert.severity)}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                        {alert.modality} · retard {alert.waitingMinutes} min
+                        {txn(alert.modality)} {tx("· retard")} {txn(formatDuration(alert.waitingMinutes))}
                       </p>
                     </div>
                   ))
@@ -424,15 +430,15 @@ export default function DashboardRadio() {
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  File d’attente active
+                  {tx("File d’attente active")}
                 </h2>
                 <p className="text-sm text-slate-500">
-                  Préparation / acquisition / validation
+                  {tx("Préparation / acquisition / validation")}
                 </p>
               </div>
               <div className="mt-4 space-y-3">
                 {data.activeQueue.length === 0 ? (
-                  <EmptyState label="Aucune demande en cours." />
+                  <EmptyState label={tx("Aucune demande en cours.")} />
                 ) : (
                   data.activeQueue.map((item) => (
                     <div
@@ -441,14 +447,14 @@ export default function DashboardRadio() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-medium text-slate-800 dark:text-slate-100">
-                          {item.patientName}
+                          {txn(item.patientName)}
                         </p>
                         <span className="text-xs font-semibold uppercase text-blue-600">
-                          {item.status}
+                          {txn(item.status)}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                        {item.modality} · {item.room}
+                        {txn(item.modality)} · {txn(item.room)}
                       </p>
                     </div>
                   ))
@@ -460,15 +466,15 @@ export default function DashboardRadio() {
           <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                État du parc machines
+                {tx("État du parc machines")}
               </h2>
               <p className="text-sm text-slate-500">
-                Statuts réels de maintenance et d’utilisation
+                {tx("Statuts réels de maintenance et d’utilisation")}
               </p>
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {data.equipmentStatus.length === 0 ? (
-                <EmptyState label="Aucun équipement répertorié." />
+                <EmptyState label={tx("Aucun équipement répertorié.")} />
               ) : (
                 data.equipmentStatus.map((machine) => (
                   <div
@@ -477,19 +483,19 @@ export default function DashboardRadio() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-semibold text-slate-900 dark:text-white">
-                        {machine.name}
+                        {txn(machine.name)}
                       </p>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${machine.isOperational ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
                       >
-                        {machine.status}
+                        {txn(machine.status)}
                       </span>
                     </div>
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                      Salle : {machine.roomNumber || "—"}
+                      {tx("Salle :")} {txn(machine.roomNumber) || "—"}
                     </p>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                      Alertes : {machine.alertCount}
+                      {tx("Alertes :")} {txn(machine.alertCount)}
                     </p>
                   </div>
                 ))
@@ -515,7 +521,7 @@ function SkeletonCard() {
 function EmptyState({ label }: { label: string }) {
   return (
     <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-      {label}
+      {txn(label)}
     </div>
   );
 }

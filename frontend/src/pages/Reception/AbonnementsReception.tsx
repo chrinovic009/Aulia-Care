@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, FileText, Plus, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
+import RosterImportPanel from "./RosterImportPanel";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatDate, formatMoney } from "../Administration/adminUi";
 import { ClientPagination, useClientPagination } from "../../components/common/ClientPagination";
 import {
@@ -16,6 +17,7 @@ import {
   generateMonthlySubscriptionInvoice,
   updateSubscriptionCompany,
 } from "../../api/subscriptions";
+import { tx, txn } from "../../i18n";
 
 const statusTone = (status?: string) => {
   if (status === "ACTIVE" || status === "ISSUED") return "green" as const;
@@ -168,53 +170,53 @@ export default function AbonnementsReception() {
 
   return (
     <div>
-      <PageMeta title="Abonnements entreprises | Aulia Care" description="Gestion des entreprises abonnées, employés et factures mensuelles." />
-      <PageBreadcrumb pageTitle="Abonnements entreprises" />
+      <PageMeta title={tx("Abonnements entreprises | Aulia Care")} description={tx("Gestion des entreprises abonnées, employés et factures mensuelles.")} />
+      <PageBreadcrumb pageTitle={tx("Abonnements entreprises")} />
       <AdminPageShell
-        title="Abonnements entreprises"
-        subtitle="Enregistrez les sociétés abonnées, leurs employés couverts, les admissions sans paiement immédiat et les factures mensuelles consolidées."
-        actions={<button onClick={() => load()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"><RefreshCw size={16} /> Actualiser</button>}
+        title={tx("Abonnements entreprises")}
+        subtitle={tx("Enregistrez les sociétés abonnées, leurs employés couverts, les admissions sans paiement immédiat et les factures mensuelles consolidées.")}
+        actions={<button onClick={() => load()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"><RefreshCw size={16} /> {tx("Actualiser")}</button>}
       >
-        {message && <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">{message}</div>}
+        {message && <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">{txn(message)}</div>}
 
         <div className="grid gap-4 md:grid-cols-4">
-          <StatCard icon={<Building2 size={18} />} label="Entreprises" value={metrics.companies} tone="blue" />
-          <StatCard icon={<ShieldCheck size={18} />} label="Actives" value={metrics.active} tone="green" />
-          <StatCard icon={<Users size={18} />} label="Employés" value={metrics.employees} tone="slate" />
-          <StatCard icon={<FileText size={18} />} label="À facturer" value={formatMoney(metrics.pendingAmount)} tone="amber" />
+          <StatCard icon={<Building2 size={18} />} label={tx("Entreprises")} value={metrics.companies} tone="blue" />
+          <StatCard icon={<ShieldCheck size={18} />} label={tx("Actives")} value={metrics.active} tone="green" />
+          <StatCard icon={<Users size={18} />} label={tx("Employés")} value={metrics.employees} tone="slate" />
+          <StatCard icon={<FileText size={18} />} label={tx("À facturer")} value={formatMoney(metrics.pendingAmount)} tone="amber" />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
           <div className="space-y-6">
-            <Panel title="Nouvelle entreprise" subtitle="Contrat, contact et paramètres de facturation mensuelle.">
+            <Panel title={tx("Nouvelle entreprise")} subtitle={tx("Contrat, contact et paramètres de facturation mensuelle.")}>
               <div className="grid gap-3">
-                <Input label="Nom commercial" value={companyForm.name} onChange={(value) => setCompanyForm((current) => ({ ...current, name: value }))} />
-                <Input label="Raison sociale" value={companyForm.legalName} onChange={(value) => setCompanyForm((current) => ({ ...current, legalName: value }))} />
-                <Input label="N° contrat" value={companyForm.contractNumber} onChange={(value) => setCompanyForm((current) => ({ ...current, contractNumber: value }))} />
+                <Input label={tx("Nom commercial")} value={companyForm.name} onChange={(value) => setCompanyForm((current) => ({ ...current, name: value }))} />
+                <Input label={tx("Raison sociale")} value={companyForm.legalName} onChange={(value) => setCompanyForm((current) => ({ ...current, legalName: value }))} />
+                <Input label={tx("N° contrat")} value={companyForm.contractNumber} onChange={(value) => setCompanyForm((current) => ({ ...current, contractNumber: value }))} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Téléphone" value={companyForm.phone} onChange={(value) => setCompanyForm((current) => ({ ...current, phone: value }))} />
-                  <Input label="Email" value={companyForm.email} onChange={(value) => setCompanyForm((current) => ({ ...current, email: value }))} />
+                  <Input label={tx("Téléphone")} value={companyForm.phone} onChange={(value) => setCompanyForm((current) => ({ ...current, phone: value }))} />
+                  <Input label={tx("Email")} value={companyForm.email} onChange={(value) => setCompanyForm((current) => ({ ...current, email: value }))} />
                 </div>
-                <Input label="Contact responsable" value={companyForm.contactName} onChange={(value) => setCompanyForm((current) => ({ ...current, contactName: value }))} />
-                <Input label="Délai de paiement (jours)" type="number" value={companyForm.billingDay} onChange={(value) => setCompanyForm((current) => ({ ...current, billingDay: value }))} />
-                <Input label="Plafond de crédit CDF (vide = sans plafond)" type="number" value={companyForm.creditLimit} onChange={(value) => setCompanyForm((current) => ({ ...current, creditLimit: value }))} />
+                <Input label={tx("Contact responsable")} value={companyForm.contactName} onChange={(value) => setCompanyForm((current) => ({ ...current, contactName: value }))} />
+                <Input label={tx("Délai de paiement (jours)")} type="number" value={companyForm.billingDay} onChange={(value) => setCompanyForm((current) => ({ ...current, billingDay: value }))} />
+                <Input label={tx("Plafond de crédit CDF (vide = sans plafond)")} type="number" value={companyForm.creditLimit} onChange={(value) => setCompanyForm((current) => ({ ...current, creditLimit: value }))} />
                 <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
                   <input type="checkbox" checked={companyForm.coversAllServices} onChange={(event) => setCompanyForm((current) => ({ ...current, coversAllServices: event.target.checked }))} />
-                  Le contrat couvre toutes les prestations Core. Sinon, chaque prestation suit le circuit de paiement particulier.
+                  {tx("Le contrat couvre toutes les prestations Core. Sinon, chaque prestation suit le circuit de paiement particulier.")}
                 </label>
-                <button onClick={saveCompany} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Enregistrer l'entreprise</button>
+                <button onClick={saveCompany} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> {tx("Enregistrer l'entreprise")}</button>
               </div>
             </Panel>
 
-            <Panel title="Entreprises enregistrées">
+            <Panel title={tx("Entreprises enregistrées")}>
               <div className="space-y-2">
                 {companyPagination.pageItems.map((company) => (
                   <button key={company.id} onClick={() => load(company.id)} className={`w-full rounded-lg border p-3 text-left transition ${selectedCompanyId === company.id ? "border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30" : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950"}`}>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="font-semibold text-slate-900 dark:text-white">{company.name}</p>
-                      <StatusBadge label={company.status} tone={statusTone(company.status)} />
+                      <p className="font-semibold text-slate-900 dark:text-white">{txn(company.name)}</p>
+                      <StatusBadge label={txn(company.status)} tone={statusTone(company.status)} />
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">{company.contractNumber || "Contrat non renseigné"} - {company.employees?.length || 0} employé(s)</p>
+                    <p className="mt-1 text-xs text-slate-500">{txn(company.contractNumber) || tx("Contrat non renseigné")} - {company.employees?.length || 0} {tx("employé(s)")}</p>
                   </button>
                 ))}
               </div>
@@ -223,36 +225,37 @@ export default function AbonnementsReception() {
                 totalItems={companies.length}
                 totalPages={companyPagination.totalPages}
                 onPageChange={companyPagination.setPage}
-                label="entreprises"
+                label={tx("entreprises")}
               />
             </Panel>
           </div>
 
           <div className="space-y-6">
-            {selectedCompany && <Panel title="Couverture du contrat" subtitle="La prise en charge directe nécessite une autorisation explicite ; les anciens contrats restent non couverts jusqu'à validation.">
+            {selectedCompany && <Panel title={tx("Couverture du contrat")} subtitle={tx("La prise en charge directe nécessite une autorisation explicite ; les anciens contrats restent non couverts jusqu'à validation.")}>
               <div className="grid gap-3">
                 <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
                   <input type="checkbox" checked={coverageChoice} onChange={(event) => setCoverageChoice(event.target.checked)} />
-                  Couverture globale des prestations Core de cette entreprise
+                  {tx("Couverture globale des prestations Core de cette entreprise")}
                 </label>
-                <Input label="Plafond de crédit CDF (vide = sans plafond)" type="number" value={creditLimitChoice} onChange={setCreditLimitChoice} />
-                <button onClick={saveCoverage} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Enregistrer la politique de couverture</button>
+                <Input label={tx("Plafond de crédit CDF (vide = sans plafond)")} type="number" value={creditLimitChoice} onChange={setCreditLimitChoice} />
+                <button onClick={saveCoverage} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">{tx("Enregistrer la politique de couverture")}</button>
               </div>
             </Panel>}
-            <Panel title="Employés de l'entreprise" subtitle="Pré-enregistrez les agents couverts avant leur première admission.">
+            {selectedCompany && <RosterImportPanel key={selectedCompany.id} companyId={selectedCompany.id} companyName={selectedCompany.name} lastPeriod={selectedCompany.rosterPeriod} onApplied={() => void load(selectedCompany.id)} />}
+            <Panel title={tx("Employés de l'entreprise")} subtitle={tx("Pré-enregistrez les agents couverts avant leur première admission.")}>
               <div className="mb-5 grid gap-3 lg:grid-cols-4">
-                <Input label="Prénom" value={employeeForm.firstName} onChange={(value) => setEmployeeForm((current) => ({ ...current, firstName: value }))} />
-                <Input label="Nom" value={employeeForm.lastName} onChange={(value) => setEmployeeForm((current) => ({ ...current, lastName: value }))} />
-                <Input label="Postnom" value={employeeForm.middleName} onChange={(value) => setEmployeeForm((current) => ({ ...current, middleName: value }))} />
-                <Select label="Sexe" value={employeeForm.gender} onChange={(value) => setEmployeeForm((current) => ({ ...current, gender: value }))} options={[["", "À compléter"], ["M", "Masculin"], ["F", "Féminin"]]} />
-                <Input label="Date de naissance" type="date" value={employeeForm.dateOfBirth} onChange={handleEmployeeDobChange} />
-                <Input label="Âge" type="text" value={employeeForm.age ? `${employeeForm.age} ans` : ""} onChange={handleEmployeeAgeChange} />
-                <Input label="Profession" value={employeeForm.profession} onChange={(value) => setEmployeeForm((current) => ({ ...current, profession: value }))} />
-                <Input label="N° police" value={employeeForm.policyNumber} onChange={(value) => setEmployeeForm((current) => ({ ...current, policyNumber: value }))} />
-                <Input label="Matricule" value={employeeForm.employeeNumber} onChange={(value) => setEmployeeForm((current) => ({ ...current, employeeNumber: value }))} />
-                <Input label="Téléphone" value={employeeForm.phone} onChange={(value) => setEmployeeForm((current) => ({ ...current, phone: value }))} />
-                <Input label="Email" value={employeeForm.email} onChange={(value) => setEmployeeForm((current) => ({ ...current, email: value }))} />
-                <button onClick={saveEmployee} className="self-end rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Ajouter l'employé</button>
+                <Input label={tx("Prénom")} value={employeeForm.firstName} onChange={(value) => setEmployeeForm((current) => ({ ...current, firstName: value }))} />
+                <Input label={tx("Nom")} value={employeeForm.lastName} onChange={(value) => setEmployeeForm((current) => ({ ...current, lastName: value }))} />
+                <Input label={tx("Postnom")} value={employeeForm.middleName} onChange={(value) => setEmployeeForm((current) => ({ ...current, middleName: value }))} />
+                <Select label={tx("Sexe")} value={employeeForm.gender} onChange={(value) => setEmployeeForm((current) => ({ ...current, gender: value }))} options={[["", "À compléter"], ["M", "Masculin"], ["F", "Féminin"]]} />
+                <Input label={tx("Date de naissance")} type="date" value={employeeForm.dateOfBirth} onChange={handleEmployeeDobChange} />
+                <Input label={tx("Âge")} type="text" value={employeeForm.age ? `${employeeForm.age} ans` : ""} onChange={handleEmployeeAgeChange} />
+                <Input label={tx("Profession")} value={employeeForm.profession} onChange={(value) => setEmployeeForm((current) => ({ ...current, profession: value }))} />
+                <Input label={tx("N° police")} value={employeeForm.policyNumber} onChange={(value) => setEmployeeForm((current) => ({ ...current, policyNumber: value }))} />
+                <Input label={tx("Matricule")} value={employeeForm.employeeNumber} onChange={(value) => setEmployeeForm((current) => ({ ...current, employeeNumber: value }))} />
+                <Input label={tx("Téléphone")} value={employeeForm.phone} onChange={(value) => setEmployeeForm((current) => ({ ...current, phone: value }))} />
+                <Input label={tx("Email")} value={employeeForm.email} onChange={(value) => setEmployeeForm((current) => ({ ...current, email: value }))} />
+                <button onClick={saveEmployee} className="self-end rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">{tx("Ajouter l'employé")}</button>
               </div>
 
               <DataTable
@@ -261,34 +264,34 @@ export default function AbonnementsReception() {
                   `${employee.firstName} ${employee.lastName}`,
                   employee.policyNumber,
                   employee.profession || "-",
-                  <StatusBadge label={employee.patientId ? "Fiche créée" : employee.status} tone={employee.patientId ? "blue" : statusTone(employee.status)} />,
-                  employee.patientId ? "Déjà admis" : <button onClick={() => prepareEmployeeAdmission(employee)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700">Préparer admission</button>,
+                  <StatusBadge label={employee.patientId ? tx("Fiche créée") : txn(employee.status)} tone={employee.patientId ? "blue" : statusTone(employee.status)} />,
+                  employee.patientId ? "Déjà admis" : <button onClick={() => prepareEmployeeAdmission(employee)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700">{tx("Préparer admission")}</button>,
                 ])}
               />
             </Panel>
 
-            <Panel title="Admission d'un abonné" subtitle="Seuls les employés sans fiche patient sont admissibles. Les données déjà connues sont reprises automatiquement.">
+            <Panel title={tx("Admission d'un abonné")} subtitle={tx("Seuls les employés sans fiche patient sont admissibles. Les données déjà connues sont reprises automatiquement.")}>
               <div className="grid gap-3 lg:grid-cols-3">
-                <Select label="Employé admissible" value={selectedEmployeeId} onChange={setSelectedEmployeeId} options={admissibleEmployees.map((employee) => [employee.id, `${employee.firstName} ${employee.lastName} - ${employee.policyNumber}`])} />
-                <Select label="Type de consultation" value={admissionForm.consultationKind} onChange={(value) => setAdmissionForm((current) => ({ ...current, consultationKind: value }))} options={[["CONSULTATION_GENERALE", "Consultation générale"], ["CONSULTATION_SPECIALISTE", "Consultation spécialiste"]]} />
-                <Select label="Priorité" value={admissionForm.priority} onChange={(value) => setAdmissionForm((current) => ({ ...current, priority: value }))} options={[["normal", "Normale"], ["prioritaire", "Prioritaire"], ["urgent", "Urgente"]]} />
-                <Input label="Sexe" value={admissionForm.gender || selectedEmployee?.gender || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, gender: value }))} />
-                <Input label="Date de naissance" type="date" value={admissionForm.dateOfBirth || selectedEmployee?.dateOfBirth?.slice(0, 10) || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, dateOfBirth: value }))} />
-                <Input label="Téléphone" value={admissionForm.phone || selectedEmployee?.phone || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, phone: value }))} />
-                <Input label="Email" value={admissionForm.email || selectedEmployee?.email || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, email: value }))} />
-                <Input label="Adresse" value={admissionForm.address} onChange={(value) => setAdmissionForm((current) => ({ ...current, address: value }))} />
-                <Input label="Nationalité" value={admissionForm.nationality} onChange={(value) => setAdmissionForm((current) => ({ ...current, nationality: value }))} />
+                <Select label={tx("Employé admissible")} value={selectedEmployeeId} onChange={setSelectedEmployeeId} options={admissibleEmployees.map((employee) => [employee.id, `${employee.firstName} ${employee.lastName} - ${employee.policyNumber}`])} />
+                <Select label={tx("Type de consultation")} value={admissionForm.consultationKind} onChange={(value) => setAdmissionForm((current) => ({ ...current, consultationKind: value }))} options={[["CONSULTATION_GENERALE", "Consultation générale"], ["CONSULTATION_SPECIALISTE", "Consultation spécialiste"]]} />
+                <Select label={tx("Priorité")} value={admissionForm.priority} onChange={(value) => setAdmissionForm((current) => ({ ...current, priority: value }))} options={[["normal", "Normale"], ["prioritaire", "Prioritaire"], ["urgent", "Urgente"]]} />
+                <Input label={tx("Sexe")} value={admissionForm.gender || selectedEmployee?.gender || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, gender: value }))} />
+                <Input label={tx("Date de naissance")} type="date" value={admissionForm.dateOfBirth || selectedEmployee?.dateOfBirth?.slice(0, 10) || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, dateOfBirth: value }))} />
+                <Input label={tx("Téléphone")} value={admissionForm.phone || selectedEmployee?.phone || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, phone: value }))} />
+                <Input label={tx("Email")} value={admissionForm.email || selectedEmployee?.email || ""} onChange={(value) => setAdmissionForm((current) => ({ ...current, email: value }))} />
+                <Input label={tx("Adresse")} value={admissionForm.address} onChange={(value) => setAdmissionForm((current) => ({ ...current, address: value }))} />
+                <Input label={tx("Nationalité")} value={admissionForm.nationality} onChange={(value) => setAdmissionForm((current) => ({ ...current, nationality: value }))} />
               </div>
               <button onClick={admitEmployee} disabled={!selectedEmployeeId} className="mt-4 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-slate-300">
-                Créer l'admission abonnée
+                {tx("Créer l'admission abonnée")}
               </button>
             </Panel>
 
-            <Panel title="Dépenses et facture mensuelle" subtitle="Toutes les dépenses du mois sont consolidées dans une facture entreprise.">
+            <Panel title={tx("Dépenses et facture mensuelle")} subtitle={tx("Toutes les dépenses du mois sont consolidées dans une facture entreprise.")}>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Input label="Mois" type="number" value={invoicePeriod.month} onChange={(value) => setInvoicePeriod((current) => ({ ...current, month: value }))} />
-                <Input label="Année" type="number" value={invoicePeriod.year} onChange={(value) => setInvoicePeriod((current) => ({ ...current, year: value }))} />
-                <button onClick={generateInvoice} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Générer la facture</button>
+                <Input label={tx("Mois")} type="number" value={invoicePeriod.month} onChange={(value) => setInvoicePeriod((current) => ({ ...current, month: value }))} />
+                <Input label={tx("Année")} type="number" value={invoicePeriod.year} onChange={(value) => setInvoicePeriod((current) => ({ ...current, year: value }))} />
+                <button onClick={generateInvoice} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">{tx("Générer la facture")}</button>
               </div>
               <DataTable
                 headers={["Date", "Employé", "Service", "Montant", "Statut"]}
@@ -297,7 +300,7 @@ export default function AbonnementsReception() {
                   charge.employee ? `${charge.employee.firstName} ${charge.employee.lastName}` : charge.patient ? `${charge.patient.firstName || ""} ${charge.patient.lastName || ""}` : "-",
                   charge.label,
                   formatMoney(charge.amount),
-                  <StatusBadge label={charge.status} tone={charge.status === "INVOICED" ? "green" : "amber"} />,
+                  <StatusBadge label={txn(charge.status)} tone={charge.status === "INVOICED" ? "green" : "amber"} />,
                 ])}
               />
             </Panel>
@@ -311,7 +314,7 @@ export default function AbonnementsReception() {
 function Input({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{label}</span>
+      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{txn(label)}</span>
       <input value={value} type={type} onChange={(event) => onChange(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
     </label>
   );
@@ -320,10 +323,10 @@ function Input({ label, value, onChange, type = "text" }: { label: string; value
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: Array<[string, string]> }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{label}</span>
+      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{txn(label)}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-        <option value="">Sélectionner</option>
-        {options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <option value="">{tx("Sélectionner")}</option>
+        {options.map(([key, label]) => <option key={key} value={key}>{txn(label)}</option>)}
       </select>
     </label>
   );

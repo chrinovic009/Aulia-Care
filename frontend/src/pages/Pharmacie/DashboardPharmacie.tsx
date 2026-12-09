@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import DashboardWelcome from "../../components/common/DashboardWelcome";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { apiFetch } from "../../config/api";
 import { dispensePrescription, fetchPrescriptions, fetchReadyPrescriptions, PharmacyPrescription, PharmacyPrescriptionLine } from "../../api/pharmacy";
+import { appLocale, tx, txn } from "../../i18n";
 
 type MedicationCatalogItem = {
   id?: string;
@@ -58,57 +60,61 @@ export default function DashboardPharmacie() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <PageMeta title="Pharmacie | Aulia Care" description="Gestion pharmacie basee sur PostgreSQL." />
-      <PageBreadcrumb pageTitle="Pharmacie" />
+      <PageMeta title={tx("Pharmacie | Aulia Care")} description={tx("Gestion pharmacie basee sur PostgreSQL.")} />
+      <PageBreadcrumb pageTitle={tx("Pharmacie")} />
+
+      <div className="mb-5">
+        <DashboardWelcome eyebrow={tx("Aulia Care · Pharmacie")} description={tx("Suivez les ordonnances prêtes à délivrer et les niveaux de stock de la pharmacie.")} actionLabel={tx("Voir les délivrances")} to="/pharmacie/delivrance" />
+      </div>
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase text-slate-500">Interface pharmacien</p>
-            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">Ordonnances et stock</h1>
+            <p className="text-xs font-semibold uppercase text-slate-500">{tx("Interface pharmacien")}</p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{tx("Ordonnances et stock")}</h2>
           </div>
           <button onClick={load} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
-            {isLoading ? "Chargement" : "Actualiser"}
+            {isLoading ? tx("Chargement") : tx("Actualiser")}
           </button>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-5">
-          <Metric label="Ordonnances en attente" value={pending.length} tone="amber" />
-          <Metric label="Ordonnances servies" value={prescriptions.length - pending.length} tone="green" />
-          <Metric label="Ordonnances payées" value={readyCount} tone="blue" />
-          <Metric label="Medicaments" value={medications.length} />
-          <Metric label="Stock faible" value={lowStock.length} tone="red" />
+          <Metric label={tx("Ordonnances en attente")} value={pending.length} tone="amber" />
+          <Metric label={tx("Ordonnances servies")} value={prescriptions.length - pending.length} tone="green" />
+          <Metric label={tx("Ordonnances payées")} value={readyCount} tone="blue" />
+          <Metric label={tx("Medicaments")} value={medications.length} />
+          <Metric label={tx("Stock faible")} value={lowStock.length} tone="red" />
         </div>
       </section>
 
-      {actionMessage && <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">{actionMessage}</div>}
+      {actionMessage && <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">{txn(actionMessage)}</div>}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Panel title="Ordonnances">
+        <Panel title={tx("Ordonnances")}>
           <div className="mb-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 dark:bg-slate-950 dark:text-slate-200">
-            <p className="font-semibold">Ordonnances payées prêtes à délivrer</p>
-            <p className="mt-1 text-xs text-slate-500">La délivrance met à jour le stock et ne peut plus être annulée.</p>
+            <p className="font-semibold">{tx("Ordonnances payées prêtes à délivrer")}</p>
+            <p className="mt-1 text-xs text-slate-500">{tx("La délivrance met à jour le stock et ne peut plus être annulée.")}</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-950">
                 <tr>
-                  <th className="px-3 py-2">Patient</th>
-                  <th className="px-3 py-2">Détail</th>
-                  <th className="px-3 py-2">Date</th>
-                  <th className="px-3 py-2">Action</th>
+                  <th className="px-3 py-2">{tx("Patient")}</th>
+                  <th className="px-3 py-2">{tx("Détail")}</th>
+                  <th className="px-3 py-2">{tx("Date")}</th>
+                  <th className="px-3 py-2">{tx("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {readyPrescriptions.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-3 py-4 text-center text-slate-500 dark:text-slate-400">Aucune ordonnance prête.</td>
+                    <td colSpan={4} className="px-3 py-4 text-center text-slate-500 dark:text-slate-400">{tx("Aucune ordonnance prête.")}</td>
                   </tr>
                 ) : (
                   readyPrescriptions.map((item) => (
                     <tr key={item.id}>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{[item.patient?.firstName, item.patient?.lastName].filter(Boolean).join(" ") || "-"}</td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{item.instruction || item.lineItems?.map((line) => `${line.medication?.name || "Médicament"} x${line.quantity}`).join(", ") || "-"}</td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{item.prescribingDate ? new Date(item.prescribingDate).toLocaleString("fr-FR") : "-"}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{txn([item.patient?.firstName, item.patient?.lastName].filter(Boolean).join(" ")) || "-"}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{txn(item.instruction) || txn(item.lineItems?.map((line) => `${line.medication?.name || "Médicament"} x${line.quantity}`).join(", ")) || "-"}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{item.prescribingDate ? txn(new Date(item.prescribingDate).toLocaleString(appLocale())) : "-"}</td>
                       <td className="px-3 py-2">
                         <button
                           onClick={async () => {
@@ -127,7 +133,7 @@ export default function DashboardPharmacie() {
                           }}
                           className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
-                          Délivrer
+                          {tx("Délivrer")}
                         </button>
                       </td>
                     </tr>
@@ -138,11 +144,11 @@ export default function DashboardPharmacie() {
           </div>
           <Table headers={["Statut", "Date", "Instruction"]} rows={prescriptions.slice(0, 15).map((item) => [
             item.status || "-",
-            item.prescribingDate ? new Date(item.prescribingDate).toLocaleString("fr-FR") : "-",
+            item.prescribingDate ? new Date(item.prescribingDate).toLocaleString(appLocale()) : "-",
             item.instruction || item.lineItems?.map((line: PharmacyPrescriptionLine) => [line.dosage, line.frequency, line.notes].filter(Boolean).join(" - ")).join(", ") || "-",
           ])} />
         </Panel>
-        <Panel title="Catalogue medicaments">
+        <Panel title={tx("Catalogue medicaments")}>
           <Table headers={["Code", "Nom", "Dosage", "Unite"]} rows={medications.slice(0, 15).map((item) => [
             item.code || "-",
             item.name || "-",
@@ -164,20 +170,20 @@ function Metric({ label, value, tone = "default" }: { label: string; value: numb
     red: "text-red-700 dark:text-red-300",
     blue: "text-blue-700 dark:text-blue-300",
   };
-  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-xs text-slate-500">{label}</p><p className={`mt-2 text-2xl font-semibold ${colors[tone]}`}>{value}</p></div>;
+  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-xs text-slate-500">{txn(label)}</p><p className={`mt-2 text-2xl font-semibold ${colors[tone]}`}>{txn(value)}</p></div>;
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h2 className="font-semibold text-slate-900 dark:text-white">{title}</h2><div className="mt-4">{children}</div></section>;
+  return <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h2 className="font-semibold text-slate-900 dark:text-white">{txn(title)}</h2><div className="mt-4">{children}</div></section>;
 }
 
 function Table({ headers, rows }: { headers: string[]; rows: Array<Array<React.ReactNode>> }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-950"><tr>{headers.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-950"><tr>{headers.map((h) => <th key={h} className="px-3 py-2">{txn(h)}</th>)}</tr></thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-          {rows.length === 0 ? <tr><td colSpan={headers.length} className="px-3 py-4 text-center text-slate-500">Aucune donnee.</td></tr> : rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex} className="px-3 py-2 text-slate-700 dark:text-slate-200">{cell}</td>)}</tr>)}
+          {rows.length === 0 ? <tr><td colSpan={headers.length} className="px-3 py-4 text-center text-slate-500">{tx("Aucune donnee.")}</td></tr> : rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex} className="px-3 py-2 text-slate-700 dark:text-slate-200">{txn(cell)}</td>)}</tr>)}
         </tbody>
       </table>
     </div>

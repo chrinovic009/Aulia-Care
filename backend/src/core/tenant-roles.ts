@@ -20,9 +20,9 @@ export const OPERATIONAL_ROLES = Object.values(RoleSlug).filter(
 export const ROLE_KIND = {
   DEV: 'platform', PATIENT: 'portal', SUPER_ADMIN: 'administrator', ADMIN: 'administrator',
   MEDICAL_DIRECTOR: 'additional', RECEPTIONIST: 'staff', NURSE: 'staff', PHYSICIAN: 'staff',
-  LAB_TECHNICIAN: 'staff', LAB_MANAGER: 'staff', RADIOLOGIST: 'staff', SURGEON: 'staff',
+  LAB_TECHNICIAN: 'staff', LAB_MANAGER: 'staff', RADIOLOGIST: 'staff', RADIOLOGY_TECHNICIAN: 'staff', SURGEON: 'staff',
   ANESTHESIOLOGIST: 'staff', PHARMACIST: 'staff', CASHIER: 'staff', FINANCE: 'staff',
-  PARAMEDIC: 'staff', DISPATCHER: 'staff', MIDWIFE: 'staff',
+  PARAMEDIC: 'staff', DIALYSIS_STAFF: 'staff', MIDWIFE: 'staff',
 } as const satisfies Record<RoleSlug, 'platform' | 'portal' | 'administrator' | 'additional' | 'staff'>;
 export const STAFF_ROLES = Object.values(RoleSlug).filter(role => ROLE_KIND[role] === 'staff');
 

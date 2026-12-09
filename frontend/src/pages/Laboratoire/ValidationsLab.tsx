@@ -8,6 +8,7 @@ import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
 import { useRealtime } from "../../context/RealtimeContext";
 import { documentIdentityLine, documentLegalLine, documentLogoUrl, getClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { tx, txn } from "../../i18n";
 
 type ValidationItem = {
   id: string;
@@ -292,44 +293,44 @@ export default function ValidationsLab() {
 
   return (
     <AdminPageShell
-      title={isManager ? "Validations laboratoire" : "Suivi de mes analyses"}
-      subtitle={isManager ? "Validation biologique, refus et correction des résultats laboratoire." : "Consultation des statuts de vos analyses et des décisions du responsable."}
+      title={isManager ? tx("Validations laboratoire") : tx("Suivi de mes analyses")}
+      subtitle={isManager ? tx("Validation biologique, refus et correction des résultats laboratoire.") : tx("Consultation des statuts de vos analyses et des décisions du responsable.")}
       actions={
         <div className="flex flex-wrap gap-2">
           <button onClick={printLabResult} disabled={!selectedItem} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 dark:border-slate-800 dark:bg-white/[0.03] dark:text-slate-200">
-            <Printer size={16} /> Imprimer resultat
+            <Printer size={16} /> {tx("Imprimer resultat")}
           </button>
           <button onClick={loadItems} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
-            <RefreshCw size={16} /> Actualiser
+            <RefreshCw size={16} /> {tx("Actualiser")}
           </button>
         </div>
       }
     >
-      <PageMeta title="Validations laboratoire | Aulia Care" description="Workflow complet de validation biologique et suivi des analyses." />
-      <PageBreadcrumb pageTitle={isManager ? "Validations laboratoire" : "Suivi de mes analyses"} />
+      <PageMeta title={tx("Validations laboratoire | Aulia Care")} description={tx("Workflow complet de validation biologique et suivi des analyses.")} />
+      <PageBreadcrumb pageTitle={isManager ? tx("Validations laboratoire") : tx("Suivi de mes analyses")} />
 
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard icon={<ClipboardList size={18} />} label="En attente" value={pendingItems.length} tone="amber" />
-        <StatCard icon={<CheckCircle2 size={18} />} label="Validés" value={validatedItems.length} tone="green" />
-        <StatCard icon={<AlertTriangle size={18} />} label="Refus / correction" value={rejectedItems.length} tone="red" />
-        <StatCard icon={<ShieldCheck size={18} />} label="Mon rôle" value={isManager ? "Responsable" : "Technicien"} tone="blue" />
+        <StatCard icon={<ClipboardList size={18} />} label={tx("En attente")} value={pendingItems.length} tone="amber" />
+        <StatCard icon={<CheckCircle2 size={18} />} label={tx("Validés")} value={validatedItems.length} tone="green" />
+        <StatCard icon={<AlertTriangle size={18} />} label={tx("Refus / correction")} value={rejectedItems.length} tone="red" />
+        <StatCard icon={<ShieldCheck size={18} />} label={tx("Mon rôle")} value={isManager ? "Responsable" : "Technicien"} tone="blue" />
       </div>
 
       {message ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
-          {message}
+          {txn(message)}
         </div>
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
-          <Panel title={isManager ? "En attente de validation biologique" : "Mes analyses"} subtitle="Données chargées depuis le workflow laboratoire existant.">
+          <Panel title={isManager ? tx("En attente de validation biologique") : tx("Mes analyses")} subtitle={tx("Données chargées depuis le workflow laboratoire existant.")}>
             <label className="mb-3 block text-sm">
-              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">Rechercher</span>
+              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">{tx("Rechercher")}</span>
               <input
                 value={pendingSearch}
                 onChange={(event) => setPendingSearch(event.target.value)}
-                placeholder="Demande, Patient, Examen, Technicien, Statut, Date, Priorité"
+                placeholder={tx("Demande, Patient, Examen, Technicien, Statut, Date, Priorité")}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
             </label>
@@ -349,13 +350,13 @@ export default function ValidationsLab() {
             </div>
           </Panel>
 
-          <Panel title="Historique des validations" subtitle="Toutes les décisions successives conservées dans la traçabilité laboratoire.">
+          <Panel title={tx("Historique des validations")} subtitle={tx("Toutes les décisions successives conservées dans la traçabilité laboratoire.")}>
             <label className="mb-3 block text-sm">
-              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">Rechercher</span>
+              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">{tx("Rechercher")}</span>
               <input
                 value={historySearch}
                 onChange={(event) => setHistorySearch(event.target.value)}
-                placeholder="Patient, Examen, Décision, Responsable, Date, Version"
+                placeholder={tx("Patient, Examen, Décision, Responsable, Date, Version")}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
             </label>
@@ -376,34 +377,34 @@ export default function ValidationsLab() {
         </div>
 
         <aside className="space-y-6">
-          <Panel title="Détail de l'analyse" subtitle="Informations patient, demande et résultats extraites de la base.">
+          <Panel title={tx("Détail de l'analyse")} subtitle={tx("Informations patient, demande et résultats extraites de la base.")}>
             {loading ? (
-              <p className="text-sm text-slate-500">Chargement...</p>
+              <p className="text-sm text-slate-500">{tx("Chargement...")}</p>
             ) : !selectedItem ? (
-              <p className="text-sm text-slate-500">Aucune analyse sélectionnée.</p>
+              <p className="text-sm text-slate-500">{tx("Aucune analyse sélectionnée.")}</p>
             ) : (
               <div className="space-y-4">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{selectedItem.patientName}</p>
-                  <p className="mt-1 text-xs text-slate-500">{selectedItem.patientAge ?? "-"} ans • {selectedItem.patientGender || "-"}</p>
-                  <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">Examen: {selectedItem.testName}</p>
-                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">Prescripteur: {selectedItem.prescriberName || "-"}</p>
-                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">Service: {selectedItem.serviceName || "-"}</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{txn(selectedItem.patientName)}</p>
+                  <p className="mt-1 text-xs text-slate-500">{txn(selectedItem.patientAge) ?? "-"} {tx("ans •")} {txn(selectedItem.patientGender) || "-"}</p>
+                  <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{tx("Examen:")} {txn(selectedItem.testName)}</p>
+                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{tx("Prescripteur:")} {txn(selectedItem.prescriberName) || "-"}</p>
+                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{tx("Service:")} {txn(selectedItem.serviceName) || "-"}</p>
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Paramètres</h3>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tx("Paramètres")}</h3>
                   {(selectedItem.parameters || []).length === 0 ? (
-                    <p className="text-sm text-slate-500">Aucun paramètre enregistré.</p>
+                    <p className="text-sm text-slate-500">{tx("Aucun paramètre enregistré.")}</p>
                   ) : (
                     selectedItem.parameters?.map((parameter) => (
                       <div key={parameter.id} className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-slate-900 dark:text-white">{parameter.name}</span>
-                          {parameter.outOfRange ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Hors limites</span> : null}
+                          <span className="font-medium text-slate-900 dark:text-white">{txn(parameter.name)}</span>
+                          {parameter.outOfRange ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">{tx("Hors limites")}</span> : null}
                         </div>
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">Valeur: {parameter.value ?? "-"} {parameter.unit || ""}</p>
-                        <p className="text-xs text-slate-500">Référence: {parameter.referenceRange || "-"}</p>
+                        <p className="mt-1 text-slate-600 dark:text-slate-300">{tx("Valeur:")} {txn(parameter.value) ?? "-"} {txn(parameter.unit) || ""}</p>
+                        <p className="text-xs text-slate-500">{tx("Référence:")} {txn(parameter.referenceRange) || "-"}</p>
                       </div>
                     ))
                   )}
@@ -413,10 +414,10 @@ export default function ValidationsLab() {
           </Panel>
 
           {isManager ? (
-            <Panel title="Décision du responsable" subtitle="Validation biologique, refus ou correction.">
+            <Panel title={tx("Décision du responsable")} subtitle={tx("Validation biologique, refus ou correction.")}>
               <div className="space-y-3">
                 <label className="block text-sm">
-                  <span className="mb-2 block text-slate-700 dark:text-slate-300">Examen à traiter</span>
+                  <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Examen à traiter")}</span>
                   <select
                     value={selectedValidationId}
                     onChange={(event) => {
@@ -426,76 +427,76 @@ export default function ValidationsLab() {
                     }}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
                   >
-                    <option value="">Sélectionner un examen</option>
+                    <option value="">{tx("Sélectionner un examen")}</option>
                     {pendingItems.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.patientName} — {item.testName}
+                        {txn(item.patientName)} — {txn(item.testName)}
                       </option>
                     ))}
                   </select>
                 </label>
 
                 <label className="block text-sm">
-                  <span className="mb-2 block text-slate-700 dark:text-slate-300">Action</span>
+                  <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Action")}</span>
                   <select value={decision} onChange={(event) => setDecision(event.target.value as ValidationDecision)} disabled={!selectedValidationId} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950">
-                    <option value="VALIDATE">Valider</option>
-                    <option value="REJECT">Refuser</option>
-                    <option value="CORRECTION">Demander une correction</option>
+                    <option value="VALIDATE">{tx("Valider")}</option>
+                    <option value="REJECT">{tx("Refuser")}</option>
+                    <option value="CORRECTION">{tx("Demander une correction")}</option>
                   </select>
                 </label>
 
                 {decision === "REJECT" ? (
                   <label className="block text-sm">
-                    <span className="mb-2 block text-slate-700 dark:text-slate-300">Motif du refus</span>
+                    <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Motif du refus")}</span>
                     <input value={reason} onChange={(event) => setReason(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
                   </label>
                 ) : null}
 
                 <label className="block text-sm">
-                  <span className="mb-2 block text-slate-700 dark:text-slate-300">Observations</span>
+                  <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Observations")}</span>
                   <textarea value={observations} onChange={(event) => setObservations(event.target.value)} rows={3} disabled={!selectedValidationId} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950" />
                 </label>
 
                 {decision === "CORRECTION" ? (
                   <>
                     <label className="block text-sm">
-                      <span className="mb-2 block text-slate-700 dark:text-slate-300">Instructions de correction</span>
+                      <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Instructions de correction")}</span>
                       <textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} rows={3} disabled={!selectedValidationId} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950" />
                     </label>
                     <label className="block text-sm">
-                      <span className="mb-2 block text-slate-700 dark:text-slate-300">Priorité</span>
+                      <span className="mb-2 block text-slate-700 dark:text-slate-300">{tx("Priorité")}</span>
                       <select value={priority} onChange={(event) => setPriority(event.target.value)} disabled={!selectedValidationId} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950">
-                        <option value="HIGH">Haute</option>
-                        <option value="MEDIUM">Moyenne</option>
-                        <option value="LOW">Faible</option>
+                        <option value="HIGH">{tx("Haute")}</option>
+                        <option value="MEDIUM">{tx("Moyenne")}</option>
+                        <option value="LOW">{tx("Faible")}</option>
                       </select>
                     </label>
                   </>
                 ) : null}
 
                 <button onClick={submitDecision} disabled={submitting || !selectedValidationId || !selectedItem} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                  {submitting ? "Enregistrement..." : "Enregistrer la décision"}
+                  {submitting ? tx("Enregistrement...") : tx("Enregistrer la décision")}
                 </button>
               </div>
             </Panel>
           ) : (
-            <Panel title="Retour technicien" subtitle="Statut des analyses assignées et dernières décisions du responsable.">
+            <Panel title={tx("Retour technicien")} subtitle={tx("Statut des analyses assignées et dernières décisions du responsable.")}>
               <div className="space-y-3">
                 {items.filter((item) => item.technicianName).length === 0 ? (
-                  <p className="text-sm text-slate-500">Aucune analyse assignée.</p>
+                  <p className="text-sm text-slate-500">{tx("Aucune analyse assignée.")}</p>
                 ) : items.map((item) => (
                   <div key={item.id} className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-slate-900 dark:text-white">{item.testName}</p>
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold uppercase text-slate-700 dark:bg-slate-900 dark:text-slate-200">{item.status}</span>
+                      <p className="font-semibold text-slate-900 dark:text-white">{txn(item.testName)}</p>
+                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold uppercase text-slate-700 dark:bg-slate-900 dark:text-slate-200">{txn(item.status)}</span>
                     </div>
-                    <p className="mt-1 text-slate-600 dark:text-slate-300">Patient: {item.patientName}</p>
-                    <p className="mt-1 text-xs text-slate-500">Responsable: {item.validations?.[0]?.validatorName || "-"}</p>
+                    <p className="mt-1 text-slate-600 dark:text-slate-300">{tx("Patient:")} {txn(item.patientName)}</p>
+                    <p className="mt-1 text-xs text-slate-500">{tx("Responsable:")} {txn(item.validations?.[0]?.validatorName) || "-"}</p>
                     {item.decision ? (
                       <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950">
-                        <p><strong>Décision:</strong> {item.decision.decision}</p>
-                        <p><strong>Observations:</strong> {item.decision.observations || "-"}</p>
-                        <p><strong>Instructions:</strong> {item.decision.instructions || "-"}</p>
+                        <p><strong>{tx("Décision:")}</strong> {txn(item.decision.decision)}</p>
+                        <p><strong>{tx("Observations:")}</strong> {txn(item.decision.observations) || "-"}</p>
+                        <p><strong>{tx("Instructions:")}</strong> {txn(item.decision.instructions) || "-"}</p>
                       </div>
                     ) : null}
                   </div>

@@ -149,6 +149,9 @@ export const createPayment = async (data: {
   amount: number;
   method: string;
   reference?: string;
+  /** Currency handed over; in USD the server converts `paidAmount` at the rate of the day. */
+  currency?: "CDF" | "USD";
+  paidAmount?: number;
 }): Promise<PaymentRecord> => {
   try {
     const url = buildUrl('/payments');

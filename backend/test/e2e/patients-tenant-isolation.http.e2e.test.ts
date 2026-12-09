@@ -13,6 +13,7 @@ import {
   RoleSlug,
   ServiceCategory,
 } from '@prisma/client';
+import { putOnDuty, releaseDuty } from './on-duty';
 import { AppModule } from '../../src/app.module';
 import { AuthService } from '../../src/auth/auth.service';
 
@@ -201,6 +202,8 @@ test(
           'legacy-reception',
         ),
       ]);
+
+      await putOnDuty(prisma, clinicA.id, [nurseA.id, doctorA.id]);
 
       const [serviceA, serviceB] = await Promise.all([
         prisma.service.create({
@@ -782,6 +785,7 @@ test(
         (id): id is string =>
           Boolean(id),
       );
+      for (const id of clinicIds) await releaseDuty(prisma, id);
 
       await prisma.session
         .deleteMany({

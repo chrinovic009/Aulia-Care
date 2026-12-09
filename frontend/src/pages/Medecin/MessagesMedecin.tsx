@@ -1,10 +1,11 @@
 import RoleMessages from "../../components/messages/RoleMessages";
+import { tx } from "../../i18n";
 
 export default function MessagesMedecin() {
   return (
     <RoleMessages
-      title="Messages medecin | Aulia Care"
-      description="Messagerie medecin avec medecins, infirmiers et services para-medicaux autorises."
+      title={tx("Messages medecin | Aulia Care")}
+      description={tx("Messagerie medecin avec medecins, infirmiers et services para-medicaux autorises.")}
     />
   );
 }

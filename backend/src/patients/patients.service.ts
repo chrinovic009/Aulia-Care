@@ -1,5 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { arrivalFilterFor } from '../nursing/arrival-routing';
 import { Prisma, AuditAction, PatientWorkflowStatus, RoleSlug, VitalType } from '@prisma/client';
+import { decideAdmissionFiche } from './admission-fiche';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../core/public-user-select';
 import { CreatePatientDto } from './dto/create-patient.dto';
@@ -13,6 +15,7 @@ import { UpsertPatientContactDto } from './dto/upsert-patient-contact.dto';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
 import { PatientWorkflowService } from '../core/patient-workflow.service';
+import { StaffAvailabilityService } from '../staffing/staff-availability.service';
 import * as bcrypt from 'bcrypt';
 
 interface PatientSearchParams {
@@ -76,7 +79,16 @@ export class PatientsService {
     private readonly notificationsGateway: NotificationsGateway,
     private readonly clinicContext: ClinicContextService,
     private readonly patientWorkflow: PatientWorkflowService,
+    @Optional() private readonly staffAvailability?: StaffAvailabilityService,
   ) {}
+
+  /** A patient is never sent to a service without staff on duty, nor to a triage that no nurse holds. */
+  private async assertOrientable(clinicId: string, paramedicalServiceId?: string | null) {
+    if (!this.staffAvailability) return;
+    if (paramedicalServiceId) { await this.staffAvailability.assertServiceStaffed(paramedicalServiceId, clinicId); return; }
+    const nurses = await this.staffAvailability.availableWithRole([RoleSlug.NURSE], clinicId);
+    if (!nurses.length) throw new BadRequestException('Aucun infirmier n’est en poste en ce moment : le patient ne peut pas être orienté vers le tri infirmier.');
+  }
 
   private requireOperationalActor(
     actor?: AuthenticatedActor,
@@ -368,7 +380,7 @@ export class PatientsService {
             },
           },
           subscriptionEmployees: {
-            where: { deletedAt: null },
+            where: { deletedAt: null, status: 'ACTIVE' },
             select: {
               policyNumber: true,
               company: { select: { name: true, status: true } },
@@ -580,7 +592,7 @@ export class PatientsService {
               nationality: true, profession: true, priority: true,
               admissionType: true, workflowStatus: true,
               service: { select: { id: true, name: true } },
-              subscriptionEmployees: { where: { deletedAt: null }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
+              subscriptionEmployees: { where: { deletedAt: null, status: 'ACTIVE' }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
               medicalHistories: { where: { kind: 'NURSE_ORIENTATION' }, select: { details: true }, orderBy: { eventDate: 'desc' }, take: 1 },
             },
           });
@@ -661,7 +673,7 @@ export class PatientsService {
               profession: true,
               nationality: true,
               service: { select: { id: true, name: true } },
-              subscriptionEmployees: { where: { deletedAt: null }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
+              subscriptionEmployees: { where: { deletedAt: null, status: 'ACTIVE' }, select: { policyNumber: true, company: { select: { name: true, status: true } } }, take: 1 },
               medicalHistories: { where: { kind: 'NURSE_ORIENTATION' }, select: { details: true }, orderBy: { eventDate: 'desc' }, take: 1 },
             },
       take: 20,
@@ -1170,7 +1182,7 @@ export class PatientsService {
               certifiedAt: new Date(),
               occurredAt,
               causeOfDeath: dto.causeOfDeath.trim(),
-              clinicalSummary: dto.clinicalSummary?.trim() || null,
+              clinicalSummary: dto.clinicalSummary?.trim() || null, underlyingCause: dto.underlyingCause?.trim() || null, contributingConditions: dto.contributingConditions?.trim() || null, mannerOfDeath: dto.mannerOfDeath ?? null, placeOfDeath: dto.placeOfDeath?.trim() || null, autopsyRequested: Boolean(dto.autopsyRequested),
               status: 'CERTIFIED',
             },
           })
@@ -1182,7 +1194,7 @@ export class PatientsService {
               certifiedAt: new Date(),
               occurredAt,
               causeOfDeath: dto.causeOfDeath.trim(),
-              clinicalSummary: dto.clinicalSummary?.trim() || null,
+              clinicalSummary: dto.clinicalSummary?.trim() || null, underlyingCause: dto.underlyingCause?.trim() || null, contributingConditions: dto.contributingConditions?.trim() || null, mannerOfDeath: dto.mannerOfDeath ?? null, placeOfDeath: dto.placeOfDeath?.trim() || null, autopsyRequested: Boolean(dto.autopsyRequested),
               status: 'CERTIFIED',
             },
           });
@@ -1595,44 +1607,11 @@ export class PatientsService {
 
     let resolvedService: AdmissionService | null = null;
 
+    const serviceInclude = { tarifs: { where: { actif: true }, orderBy: { dateDebut: 'desc' as const }, take: 1 } };
     if (createAdmissionDto.serviceId) {
-      resolvedService =
-        await this.prisma.service.findFirst({
-          where: {
-            id: createAdmissionDto.serviceId,
-            clinicId,
-          },
-          include: {
-            tarifs: {
-              where: {
-                actif: true,
-              },
-              orderBy: {
-                dateDebut: 'desc',
-              },
-              take: 1,
-            },
-          },
-        });
+      resolvedService = await this.prisma.service.findFirst({ where: { id: createAdmissionDto.serviceId, clinicId }, include: serviceInclude });
     } else if (createAdmissionDto.service) {
-      resolvedService =
-        await this.prisma.service.findFirst({
-          where: {
-            name: createAdmissionDto.service,
-            clinicId,
-          },
-          include: {
-            tarifs: {
-              where: {
-                actif: true,
-              },
-              orderBy: {
-                dateDebut: 'desc',
-              },
-              take: 1,
-            },
-          },
-        });
+      resolvedService = await this.prisma.service.findFirst({ where: { name: createAdmissionDto.service, clinicId }, include: serviceInclude });
     }
 
     const isParamedicalVoucher =
@@ -1660,6 +1639,8 @@ export class PatientsService {
       }
     }
 
+    await this.assertOrientable(clinicId, isParamedicalVoucher ? resolvedService?.id : null);
+
     const billableService =
       await this.resolveBillableServiceForAdmission(
         createAdmissionDto,
@@ -1668,8 +1649,10 @@ export class PatientsService {
         clinicId,
       );
 
-    const admissionFee =
-      this.getActiveServicePrice(billableService);
+    const basePrice = this.getActiveServicePrice(billableService);
+    // A returning patient: the establishment's fiche rule (still valid, lower price, or none).
+    const fiche = isParamedicalVoucher ? null : await decideAdmissionFiche(this.prisma as never, clinicId, selectedExistingPatient?.id ?? null, basePrice);
+    const admissionFee = fiche?.amount ?? basePrice;
 
     const invoiceType =
       isParamedicalVoucher
@@ -1677,7 +1660,7 @@ export class PatientsService {
         : 'ADMISSION_FEE';
 
     const isSpecialist =
-      admissionFee > 30000 ||
+      basePrice > 30000 ||
       this.normalizeText(
         createAdmissionDto.consultationKind,
       ).includes('special');
@@ -1731,7 +1714,7 @@ export class PatientsService {
       insuranceNumber:
         createAdmissionDto.insuranceNumber,
 
-      workflowStatus: isCorporateSubscriber
+      workflowStatus: isCorporateSubscriber || admissionFee === 0
         ? PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE
         : PatientWorkflowStatus.EN_ATTENTE_DE_PAIEMENT,
 
@@ -1861,7 +1844,7 @@ if (isParamedicalVoucher) {
               */
               clinicId,
 
-              status: 'PENDING',
+              status: admissionFee === 0 ? 'PAID' : 'PENDING',
               issuedAt: new Date(),
               totalAmount: admissionFee,
               balanceDue: admissionFee,
@@ -1885,7 +1868,7 @@ if (isParamedicalVoucher) {
           data: {
             invoiceId: invoice.id,
             serviceId: billableService.id,
-            label: invoiceLabel,
+            label: fiche?.note ? `${invoiceLabel} — ${fiche.note}` : invoiceLabel,
             quantity: 1,
             unitPrice: admissionFee,
             totalAmount: admissionFee,
@@ -1917,7 +1900,7 @@ if (isParamedicalVoucher) {
                 createAdmissionDto.admissionType ||
                 'Admission réception',
 
-              status: isCorporateSubscriber
+              status: isCorporateSubscriber || admissionFee === 0
                 ? 'ORIENTED'
                 : 'AWAITING_PAYMENT',
 
@@ -1927,6 +1910,7 @@ if (isParamedicalVoucher) {
               metadata: {
                 isReturningPatient:
                   Boolean(selectedExistingPatient),
+                ficheRule: fiche?.rule ?? null,
 
                 consultationKind:
                   isSpecialist
@@ -2175,6 +2159,7 @@ if (isParamedicalVoucher) {
 
       message: isCorporateSubscriber
         ? 'Admission enregistrée pour abonné entreprise. Paiement géré par la société et non requis immédiatement.'
+        : admissionFee === 0 ? `${fiche?.note ?? 'Fiche encore valable'} : rien à payer, le patient est orienté vers l’infirmerie.`
         : 'Admission enregistrée et facture créée. Le caissier a été notifié.',
     };
   }
@@ -2905,7 +2890,7 @@ if (isParamedicalVoucher) {
       where: {
         clinicId: actor.clinicId,
         deletedAt: null,
-        workflowStatus: PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE,
+        workflowStatus: PatientWorkflowStatus.EN_ATTENTE_INFIRMERIE, ...(await arrivalFilterFor(this.prisma as never, actor)),
       },
       include: {
         service: { select: { id: true, name: true } },
@@ -3256,6 +3241,7 @@ if (isParamedicalVoucher) {
             'Le médecin sélectionné est introuvable ou appartient à un autre établissement.',
           );
         }
+        await this.staffAvailability?.assertAvailable(physician.id, recorder.clinicId, 'Le médecin choisi');
 
         const physicianName =
           physician.displayName ||

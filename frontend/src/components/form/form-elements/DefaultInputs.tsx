@@ -5,6 +5,7 @@ import Input from "../input/InputField";
 import Select from "../Select";
 import { EyeCloseIcon, EyeIcon, TimeIcon } from "../../../icons";
 import DatePicker from "../date-picker.tsx";
+import { tx } from "../../../i18n";
 
 export default function DefaultInputs() {
   const [showPassword, setShowPassword] = useState(false);
@@ -18,31 +19,31 @@ export default function DefaultInputs() {
   };
 
   return (
-    <ComponentCard title="Default Inputs">
+    <ComponentCard title={tx("Default Inputs")}>
       <div className="space-y-6">
         <div>
-          <Label htmlFor="input">Input</Label>
+          <Label htmlFor="input">{tx("Input")}</Label>
           <Input type="text" id="input" />
         </div>
         <div>
-          <Label htmlFor="inputTwo">Input with Placeholder</Label>
-          <Input type="text" id="inputTwo" placeholder="info@gmail.com" />
+          <Label htmlFor="inputTwo">{tx("Input with Placeholder")}</Label>
+          <Input type="text" id="inputTwo" placeholder={tx("info@gmail.com")} />
         </div>
         <div>
-          <Label>Select Input</Label>
+          <Label>{tx("Select Input")}</Label>
           <Select
             options={options}
-            placeholder="Select an option"
+            placeholder={tx("Select an option")}
             onChange={handleSelectChange}
             className="dark:bg-dark-900"
           />
         </div>
         <div>
-          <Label>Password Input</Label>
+          <Label>{tx("Password Input")}</Label>
           <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
+              placeholder={tx("Enter your password")}
             />
             <button
               onClick={() => setShowPassword(!showPassword)}
@@ -60,8 +61,8 @@ export default function DefaultInputs() {
         <div>
           <DatePicker
             id="date-picker"
-            label="Date Picker Input"
-            placeholder="Select a date"
+            label={tx("Date Picker Input")}
+            placeholder={tx("Select a date")}
             onChange={(dates, currentDateString) => {
               // Handle your logic
               console.log({ dates, currentDateString });
@@ -70,7 +71,7 @@ export default function DefaultInputs() {
         </div>
 
         <div>
-          <Label htmlFor="tm">Time Picker Input</Label>
+          <Label htmlFor="tm">{tx("Time Picker Input")}</Label>
           <div className="relative">
             <Input
               type="time"
@@ -84,11 +85,11 @@ export default function DefaultInputs() {
           </div>
         </div>
         <div>
-          <Label htmlFor="tm">Input with Payment</Label>
+          <Label htmlFor="tm">{tx("Input with Payment")}</Label>
           <div className="relative">
             <Input
               type="text"
-              placeholder="Card number"
+              placeholder={tx("Card number")}
               className="pl-[62px]"
             />
             <span className="absolute left-0 top-1/2 flex h-11 w-[46px] -translate-y-1/2 items-center justify-center border-r border-gray-200 dark:border-gray-800">

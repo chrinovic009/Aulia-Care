@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, ShieldCheck, ClipboardList, ListChecks, Users } from "lucide-react";
 import { AdminPageShell, Panel, StatCard, DataTable, formatDate } from "../Administration/adminUi";
 import { fetchLaboratoryRequests } from "../../api/laboratory";
+import { tx, txn } from "../../i18n";
 
 type LabRequestListItem = {
   id: string;
@@ -58,81 +59,81 @@ export default function GestionLaboratoire() {
 
   return (
     <AdminPageShell
-      title="Gestion laboratoire"
-      subtitle="Superviser les flux de demandes, la configuration d'examens et la traçabilité des prélèvements."
+      title={tx("Gestion laboratoire")}
+      subtitle={tx("Superviser les flux de demandes, la configuration d'examens et la traçabilité des prélèvements.")}
       actions={
         <button onClick={loadRequests} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
-          <RefreshIcon /> Actualiser
+          <RefreshIcon /> {tx("Actualiser")}
         </button>
       }
     >
       <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
         <aside className="space-y-4">
-          <Panel title="Indicateurs clés">
+          <Panel title={tx("Indicateurs clés")}>
             <div className="grid gap-3">
-              <StatCard icon={<ClipboardList />} label="Demandes totales" value={labMetrics.total} tone="blue" />
-              <StatCard icon={<ListChecks />} label="Demandes en cours" value={labMetrics.pending} tone="amber" />
-              <StatCard icon={<ShieldCheck />} label="Demandes traitées" value={labMetrics.completed} tone="green" />
-              <StatCard icon={<Users />} label="Demandes rejetées" value={labMetrics.rejected} tone="red" />
+              <StatCard icon={<ClipboardList />} label={tx("Demandes totales")} value={labMetrics.total} tone="blue" />
+              <StatCard icon={<ListChecks />} label={tx("Demandes en cours")} value={labMetrics.pending} tone="amber" />
+              <StatCard icon={<ShieldCheck />} label={tx("Demandes traitées")} value={labMetrics.completed} tone="green" />
+              <StatCard icon={<Users />} label={tx("Demandes rejetées")} value={labMetrics.rejected} tone="red" />
             </div>
           </Panel>
 
-          <Panel title="Recherche">
+          <Panel title={tx("Recherche")}>
             <label className="block text-sm">
-              <span className="mb-2 block text-slate-600 dark:text-slate-300">Patient ou demande</span>
+              <span className="mb-2 block text-slate-600 dark:text-slate-300">{tx("Patient ou demande")}</span>
               <div className="relative">
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Rechercher par patient, priorite, medecin..."
+                  placeholder={tx("Rechercher par patient, priorite, medecin...")}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 pr-10 text-sm outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
                 />
                 <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
             </label>
             <label className="block text-sm">
-              <span className="mb-2 block text-slate-600 dark:text-slate-300">Filtrer par etat</span>
+              <span className="mb-2 block text-slate-600 dark:text-slate-300">{tx("Filtrer par etat")}</span>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-                <option value="ALL">Tous</option>
-                <option value="REQUESTED">Demandes</option>
-                <option value="COLLECTED">Collectés</option>
-                <option value="RECEIVED">Reçus</option>
-                <option value="IN_ANALYSIS">Analyse</option>
-                <option value="TECHNICAL_VALIDATION">Validation technique</option>
-                <option value="BIOLOGICAL_VALIDATION">Validation biologique</option>
-                <option value="AVAILABLE">Disponible</option>
-                <option value="SENT">Envoyé</option>
-                <option value="REJECTED">Rejeté</option>
+                <option value="ALL">{tx("Tous")}</option>
+                <option value="REQUESTED">{tx("Demandes")}</option>
+                <option value="COLLECTED">{tx("Collectés")}</option>
+                <option value="RECEIVED">{tx("Reçus")}</option>
+                <option value="IN_ANALYSIS">{tx("Analyse")}</option>
+                <option value="TECHNICAL_VALIDATION">{tx("Validation technique")}</option>
+                <option value="BIOLOGICAL_VALIDATION">{tx("Validation biologique")}</option>
+                <option value="AVAILABLE">{tx("Disponible")}</option>
+                <option value="SENT">{tx("Envoyé")}</option>
+                <option value="REJECTED">{tx("Rejeté")}</option>
               </select>
             </label>
           </Panel>
         </aside>
 
         <section className="space-y-4">
-          <Panel title="Demandes de laboratoire">
+          <Panel title={tx("Demandes de laboratoire")}>
             <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
               <DataTable
                 headers={["Demande", "Patient", "Statut", "Priorité", "Demandé le", "Actions"]}
                 rows={filteredRequests.map((request) => [
                   request.id,
                   `${request.patient?.firstName || "-"} ${request.patient?.lastName || ""}`.trim(),
-                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{request.status}</span>,
+                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{txn(request.status)}</span>,
                   request.priority || "NORMAL",
                   formatDate(request.requestedAt),
-                  <button className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Voir</button>,
+                  <button className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white">{tx("Voir")}</button>,
                 ])}
               />
             </div>
           </Panel>
 
-          <Panel title="Taches prioritaires" subtitle="Surveillez les demandes critiques et les statuts bloquants.">
+          <Panel title={tx("Taches prioritaires")} subtitle={tx("Surveillez les demandes critiques et les statuts bloquants.")}>
             <div className="grid gap-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Examens en attente de validation technique</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Examens en attente de validation technique")}</p>
                 <p className="mt-3 text-xl font-semibold text-slate-900 dark:text-white">{requests.filter((item) => item.status === "TECHNICAL_VALIDATION").length}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Examens en attente de validation biologique</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{tx("Examens en attente de validation biologique")}</p>
                 <p className="mt-3 text-xl font-semibold text-slate-900 dark:text-white">{requests.filter((item) => item.status === "BIOLOGICAL_VALIDATION").length}</p>
               </div>
             </div>

@@ -12,6 +12,15 @@ import { validateEnvironment } from './config/environment.validation';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { CareWorkflowModule } from './care-workflow/care-workflow.module';
+import { TerminologyModule } from './terminology/terminology.module';
+import { HrModule } from './hr/hr.module';
+import { NavigationModule } from './navigation/navigation.module';
+import { ReportsModule } from './reports/reports.module';
+import { NursingModule } from './nursing/nursing.module';
+import { StaffingModule } from './staffing/staffing.module';
+import { CareRoundsModule } from './care-rounds/care-rounds.module';
+import { CareOfferingsModule } from './care-offerings/care-offerings.module';
+import { AntenatalModule } from './antenatal/antenatal.module';
 import { ClinicalSafetyModule } from './clinical-safety/clinical-safety.module';
 import { ReferenceModule } from './reference/reference.module';
 import { AuthModule } from './auth/auth.module';
@@ -32,6 +41,28 @@ import { ServicesModule } from './services/services.module';
 import { MessagesModule } from './messages/messages.module';
 import { AdministrationModule } from './administration/administration.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { WorkflowMetricsModule } from './workflow-metrics/workflow-metrics.module';
+import { PatientSummaryModule } from './patient-summary/patient-summary.module';
+import { CashModule } from './cash/cash.module';
+import { MorgueModule } from './morgue/morgue.module';
+import { RegistersModule } from './registers/registers.module';
+import { IndicatorsModule } from './indicators/indicators.module';
+import { AccountingModule } from './accounting/accounting.module';
+import { SnisModule } from './snis/snis.module';
+import { ClinicalDocumentsModule } from './clinical-documents/clinical-documents.module';
+import { ReceptionDeskModule } from './reception-desk/reception-desk.module';
+import { QualityModule } from './quality/quality.module';
+import { OperationsModule } from './operations/operations.module';
+import { InteropModule } from './interop/interop.module';
+import { InsuranceModule } from './insurance/insurance.module';
+import { PatientSafetyModule } from './patient-safety/patient-safety.module';
+import { OnCallModule } from './on-call/on-call.module';
+import { EarlyWarningModule } from './early-warning/early-warning.module';
+import { InpatientCareModule } from './inpatient-care/inpatient-care.module';
+import { PharmacyFlowsModule } from './pharmacy-flows/pharmacy-flows.module';
+import { FiscalModule } from './fiscal/fiscal.module';
+import { MicrobiologyModule } from './microbiology/microbiology.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { WearablesModule } from './wearables/wearables.module';
 import { ClinicalIntelligenceModule } from './clinical-intelligence/clinical-intelligence.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
@@ -52,6 +83,15 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
 @Module({
   imports: [
     CareWorkflowModule,
+    TerminologyModule,
+    HrModule,
+    NavigationModule,
+    ReportsModule,
+    NursingModule,
+    StaffingModule,
+    AntenatalModule,
+    CareOfferingsModule,
+    CareRoundsModule,
     ClinicalSafetyModule,
     ReferenceModule,
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment('core') }),
@@ -79,6 +119,28 @@ const connectedCareModules = process.env.AULIA_ENABLE_CONNECTED_CARE === 'false'
     ServicesModule,
     AdministrationModule,
     SubscriptionsModule,
+    WorkflowMetricsModule,
+    PatientSummaryModule,
+    CashModule,
+    MorgueModule,
+    RegistersModule,
+    IndicatorsModule,
+    AccountingModule,
+    SnisModule,
+    ClinicalDocumentsModule,
+    ReceptionDeskModule,
+    QualityModule,
+    OperationsModule,
+    InteropModule,
+    InsuranceModule,
+    PatientSafetyModule,
+    OnCallModule,
+    EarlyWarningModule,
+    InpatientCareModule,
+    PharmacyFlowsModule,
+    FiscalModule,
+    MicrobiologyModule,
+    MessagingModule,
     MessagesModule,
     NotificationsModule,
     AuditModule,

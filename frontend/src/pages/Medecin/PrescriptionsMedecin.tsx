@@ -19,6 +19,7 @@ import {
   patientSearchText,
   serviceLabel,
 } from "./medecinShared";
+import { tr, tx, txn } from "../../i18n";
 
 export default function PrescriptionsMedecin() {
   const [patients, setPatients] = useState<DoctorPatient[]>([]);
@@ -404,13 +405,13 @@ export default function PrescriptionsMedecin() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Prescriptions medecin | Aulia Care"
-        description="Prescriptions depuis le stock pharmaceutique."
+        title={tx("Prescriptions medecin | Aulia Care")}
+        description={tx("Prescriptions depuis le stock pharmaceutique.")}
       />
-      <PageBreadcrumb pageTitle="Prescriptions" />
+      <PageBreadcrumb pageTitle={tx("Prescriptions")} />
       <Header
-        title="Prescriptions"
-        subtitle="Prescrire depuis les medicaments disponibles au stock, apres resultats d'examens si necessaire."
+        title={tx("Prescriptions")}
+        subtitle={tx("Prescrire depuis les medicaments disponibles au stock, apres resultats d'examens si necessaire.")}
       />
       {patients.length === 0 ? (
         <EmptyState />
@@ -429,7 +430,7 @@ export default function PrescriptionsMedecin() {
           <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             {message && (
               <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-                {message}
+                {txn(message)}
               </div>
             )}
             {selectedPatient && selectedConsultation ? (
@@ -440,11 +441,11 @@ export default function PrescriptionsMedecin() {
                 />
                 <div className="mt-5 grid gap-4 xl:grid-cols-2">
                   <div className="rounded-2xl border border-aulia-teal/20 bg-aulia-mist/50 p-4 text-sm text-aulia-navy dark:bg-aulia-teal/10 dark:text-aulia-mist">
-                    Les nouvelles ordonnances sont créées depuis la consultation médicale, dans l’étape <strong>Ordonnance</strong>. Cette page présente uniquement les prescriptions du patient.
+                    {tx("Les nouvelles ordonnances sont créées depuis la consultation médicale, dans l’étape")} <strong>{tx("Ordonnance")}</strong>{tx(". Cette page présente uniquement les prescriptions du patient.")}
                   </div>
-                  {selectedConsultation?.id === "__legacy_prescription_panel_disabled__" && <Panel title="Nouvelle prescription">
+                  {selectedConsultation?.id === "__legacy_prescription_panel_disabled__" && <Panel title={tx("Nouvelle prescription")}>
                     <Select
-                      label="Consultation"
+                      label={tx("Consultation")}
                       value={selectedConsultation.id}
                       onChange={setSelectedConsultationId}
                       options={(selectedPatient.consultations || []).map(
@@ -456,7 +457,7 @@ export default function PrescriptionsMedecin() {
                       )}
                     />
                     <Select
-                      label="Section"
+                      label={tx("Section")}
                       value={sectionId}
                       onChange={(value) => {
                         setSectionId(value);
@@ -475,7 +476,7 @@ export default function PrescriptionsMedecin() {
                       ]}
                     />
                     <Select
-                      label="Catégorie"
+                      label={tx("Catégorie")}
                       value={categoryId}
                       onChange={(value) => {
                         setCategoryId(value);
@@ -500,10 +501,10 @@ export default function PrescriptionsMedecin() {
                       }
                     />
                     <Input
-                      label="Rechercher un médicament"
+                      label={tx("Rechercher un médicament")}
                       value={searchTerm}
                       onChange={setSearchTerm}
-                      placeholder="Tapez un nom, une dose ou un code…"
+                      placeholder={tx("Tapez un nom, une dose ou un code…")}
                     />
                     {searchTerm.trim() ? (
                       <div className="max-h-52 overflow-y-auto rounded-xl border border-aulia-teal/25 bg-white p-1 shadow-sm dark:bg-slate-950">
@@ -521,34 +522,34 @@ export default function PrescriptionsMedecin() {
                               >
                                 <span>
                                   <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                    {medication.name}
+                                    {txn(medication.name)}
                                     {medication.strength
                                       ? ` ${medication.strength}`
                                       : ""}
                                   </span>
                                   <span className="block text-xs text-slate-500">
-                                    {medication.category?.section?.name ||
-                                      "Sans section"}{" "}
+                                    {txn(medication.category?.section?.name) ||
+                                      tx("Sans section")}{" "}
                                     ·{" "}
-                                    {medication.category?.name ||
-                                      "Sans catégorie"}
+                                    {txn(medication.category?.name) ||
+                                      tx("Sans catégorie")}
                                   </span>
                                 </span>
                                 <span className="shrink-0 text-xs font-medium text-aulia-teal">
-                                  Stock {medication.availableQuantity}
+                                  {tx("Stock")} {txn(medication.availableQuantity)}
                                 </span>
                               </button>
                             ))
                         ) : (
                           <p className="px-3 py-3 text-sm text-slate-500">
-                            Aucun médicament correspondant.
+                            {tx("Aucun médicament correspondant.")}
                           </p>
                         )}
                       </div>
                     ) : null}
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-slate-600 dark:text-slate-300">
-                        Médicaments disponibles
+                        {tx("Médicaments disponibles")}
                       </label>
                       <select
                         value=""
@@ -560,12 +561,12 @@ export default function PrescriptionsMedecin() {
                         }}
                         className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                       >
-                        <option value="">Choisir un médicament</option>
+                        <option value="">{tx("Choisir un médicament")}</option>
                         {selectableMedications.map((medication) => (
                           <option
                             key={medication.id}
                             value={medication.id}
-                          >{`${medication.name}${medication.strength ? ` ${medication.strength}` : ""} - stock ${medication.availableQuantity}`}</option>
+                          >{tr("{0}{1} - stock {2}", medication.name, medication.strength ? ` ${medication.strength}` : "", medication.availableQuantity)}</option>
                         ))}
                       </select>
                       {selectedMedicationIds.length > 0 ? (
@@ -587,13 +588,13 @@ export default function PrescriptionsMedecin() {
                                 <div className="flex items-center justify-between gap-3">
                                   <div>
                                     <p className="font-medium text-slate-800 dark:text-slate-100">
-                                      {medication.name}
+                                      {txn(medication.name)}
                                       {medication.strength
                                         ? ` ${medication.strength}`
                                         : ""}
                                     </p>
                                     <p className="text-xs text-slate-500">
-                                      Stock : {medication.availableQuantity}
+                                      {tx("Stock :")} {txn(medication.availableQuantity)}
                                     </p>
                                   </div>
                                   <button
@@ -614,13 +615,13 @@ export default function PrescriptionsMedecin() {
                                     }}
                                     className="text-xs font-semibold text-rose-600"
                                   >
-                                    Retirer
+                                    {tx("Retirer")}
                                   </button>
                                 </div>
                                 <div className="mt-2 grid gap-2 md:grid-cols-2">
                                   <label className="block text-xs">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Quantité
+                                      {tx("Quantité")}
                                     </span>
                                     <input
                                       type="number"
@@ -639,7 +640,7 @@ export default function PrescriptionsMedecin() {
                                   </label>
                                   <label className="block text-xs">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Posologie
+                                      {tx("Posologie")}
                                     </span>
                                     <input
                                       type="text"
@@ -657,7 +658,7 @@ export default function PrescriptionsMedecin() {
                                   </label>
                                   <label className="block text-xs">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Voie
+                                      {tx("Voie")}
                                     </span>
                                     <select
                                       value={
@@ -671,20 +672,20 @@ export default function PrescriptionsMedecin() {
                                       }
                                       className="w-full rounded-lg border border-slate-200 px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                     >
-                                      <option value="ORAL">Orale</option>
-                                      <option value="INTRAVENOUS">IV</option>
-                                      <option value="INTRAMUSCULAR">IM</option>
-                                      <option value="SUBCUTANEOUS">SC</option>
-                                      <option value="TOPICAL">Topique</option>
+                                      <option value="ORAL">{tx("Orale")}</option>
+                                      <option value="INTRAVENOUS">{tx("IV")}</option>
+                                      <option value="INTRAMUSCULAR">{tx("IM")}</option>
+                                      <option value="SUBCUTANEOUS">{tx("SC")}</option>
+                                      <option value="TOPICAL">{tx("Topique")}</option>
                                       <option value="INHALATION">
-                                        Inhalation
+                                        {tx("Inhalation")}
                                       </option>
-                                      <option value="OTHER">Autre</option>
+                                      <option value="OTHER">{tx("Autre")}</option>
                                     </select>
                                   </label>
                                   <label className="block text-xs">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Fréquence
+                                      {tx("Fréquence")}
                                     </span>
                                     <select
                                       value={
@@ -698,20 +699,20 @@ export default function PrescriptionsMedecin() {
                                       }
                                       className="w-full rounded-lg border border-slate-200 px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                     >
-                                      <option value="ONCE">Une fois</option>
-                                      <option value="DAILY">Quotidien</option>
-                                      <option value="BID">2x/jour</option>
-                                      <option value="TID">3x/jour</option>
-                                      <option value="QID">4x/jour</option>
-                                      <option value="PRN">Si besoin</option>
+                                      <option value="ONCE">{tx("Une fois")}</option>
+                                      <option value="DAILY">{tx("Quotidien")}</option>
+                                      <option value="BID">{tx("2x/jour")}</option>
+                                      <option value="TID">{tx("3x/jour")}</option>
+                                      <option value="QID">{tx("4x/jour")}</option>
+                                      <option value="PRN">{tx("Si besoin")}</option>
                                       <option value="CONTINUOUS">
-                                        Continu
+                                        {tx("Continu")}
                                       </option>
                                     </select>
                                   </label>
                                   <label className="block text-xs">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Durée (jours)
+                                      {tx("Durée (jours)")}
                                     </span>
                                     <input
                                       type="number"
@@ -730,7 +731,7 @@ export default function PrescriptionsMedecin() {
                                   </label>
                                   <label className="block text-xs md:col-span-2">
                                     <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                                      Note
+                                      {tx("Note")}
                                     </span>
                                     <input
                                       type="text"
@@ -755,7 +756,7 @@ export default function PrescriptionsMedecin() {
                     </div>
                     <div className="grid gap-3 md:grid-cols-2">
                       <Input
-                        label="Quantite"
+                        label={tx("Quantite")}
                         value={form.quantity}
                         onChange={(value) =>
                           setForm((current) => ({
@@ -766,14 +767,14 @@ export default function PrescriptionsMedecin() {
                         type="number"
                       />
                       <Input
-                        label="Posologie"
+                        label={tx("Posologie")}
                         value={form.dosage}
                         onChange={(value) =>
                           setForm((current) => ({ ...current, dosage: value }))
                         }
                       />
                       <Select
-                        label="Voie"
+                        label={tx("Voie")}
                         value={form.route}
                         onChange={(value) =>
                           setForm((current) => ({ ...current, route: value }))
@@ -789,7 +790,7 @@ export default function PrescriptionsMedecin() {
                         ]}
                       />
                       <Select
-                        label="Frequence"
+                        label={tx("Frequence")}
                         value={form.frequency}
                         onChange={(value) =>
                           setForm((current) => ({
@@ -808,7 +809,7 @@ export default function PrescriptionsMedecin() {
                         ]}
                       />
                       <Input
-                        label="Duree jours"
+                        label={tx("Duree jours")}
                         value={form.durationDays}
                         onChange={(value) =>
                           setForm((current) => ({
@@ -819,7 +820,7 @@ export default function PrescriptionsMedecin() {
                         type="number"
                       />
                       <Input
-                        label="Note"
+                        label={tx("Note")}
                         value={form.notes}
                         onChange={(value) =>
                           setForm((current) => ({ ...current, notes: value }))
@@ -827,7 +828,7 @@ export default function PrescriptionsMedecin() {
                       />
                     </div>
                     <Textarea
-                      label="Conseils / recommandations"
+                      label={tx("Conseils / recommandations")}
                       value={form.instruction}
                       onChange={(value) =>
                         setForm((current) => ({
@@ -847,10 +848,10 @@ export default function PrescriptionsMedecin() {
                       onClick={submit}
                       className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600"
                     >
-                      Prescrire
+                      {tx("Prescrire")}
                     </button>
                   </Panel>}
-                  <Panel title="Prescriptions du patient">
+                  <Panel title={tx("Prescriptions du patient")}>
                     {(selectedPatient.prescriptions || []).length === 0 ? (
                       <SmallEmpty />
                     ) : (
@@ -864,22 +865,22 @@ export default function PrescriptionsMedecin() {
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <p className="font-semibold text-slate-900 dark:text-white">
-                                  {prescriptionStatusLabel(prescription.status)}{" "}
+                                  {txn(prescriptionStatusLabel(prescription.status))}{" "}
                                   -{" "}
-                                  {prescription.prescriber?.displayName ||
-                                    "Medecin"}
+                                  {txn(prescription.prescriber?.displayName) ||
+                                    tx("Medecin")}
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
-                                  {formatDateTime(prescription.prescribingDate)}
+                                  {txn(formatDateTime(prescription.prescribingDate))}
                                 </p>
                                 <p className="mt-2 text-slate-600 dark:text-slate-300">
-                                  {prescription.lineItems
+                                  {txn(prescription.lineItems
                                     ?.map(
                                       (line) =>
                                         `${line.medication?.name || "Medicament"} - ${line.dosage || ""} - ${line.frequency || ""}`,
                                     )
-                                    .join(", ") ||
-                                    prescription.instruction ||
+                                    .join(", ")) ||
+                                    txn(prescription.instruction) ||
                                     "-"}
                                 </p>
                               </div>
@@ -890,14 +891,14 @@ export default function PrescriptionsMedecin() {
                                   }
                                   className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
                                 >
-                                  Modifier
+                                  {tx("Modifier")}
                                 </button>
                               ) : canRequestPrescriptionReplacement(prescription) ? (
                                 <button
                                   onClick={() => openPrescriptionReplacement(prescription)}
                                   className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white"
                                 >
-                                  Demander un remplacement
+                                  {tx("Demander un remplacement")}
                                 </button>
                               ) : null}
                             </div>
@@ -906,14 +907,14 @@ export default function PrescriptionsMedecin() {
                               <div className="mt-3 rounded-lg border border-blue-200 bg-white p-3 dark:border-blue-800 dark:bg-slate-900">
                                 {replacingPrescriptionId === prescription.id ? (
                                   <Textarea
-                                    label="Motif clinique du remplacement"
+                                    label={tx("Motif clinique du remplacement")}
                                     value={replacementReason}
                                     onChange={setReplacementReason}
                                   />
                                 ) : null}
                                 <div className="grid gap-3 md:grid-cols-2">
                                   <Select
-                                    label="Médicament"
+                                    label={tx("Médicament")}
                                     value={editForm.medicationId}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -933,7 +934,7 @@ export default function PrescriptionsMedecin() {
                                     ]}
                                   />
                                   <Input
-                                    label="Quantité"
+                                    label={tx("Quantité")}
                                     value={editForm.quantity}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -944,7 +945,7 @@ export default function PrescriptionsMedecin() {
                                     type="number"
                                   />
                                   <Input
-                                    label="Posologie"
+                                    label={tx("Posologie")}
                                     value={editForm.dosage}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -954,7 +955,7 @@ export default function PrescriptionsMedecin() {
                                     }
                                   />
                                   <Select
-                                    label="Fréquence"
+                                    label={tx("Fréquence")}
                                     value={editForm.frequency}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -973,7 +974,7 @@ export default function PrescriptionsMedecin() {
                                     ]}
                                   />
                                   <Input
-                                    label="Durée (jours)"
+                                    label={tx("Durée (jours)")}
                                     value={editForm.durationDays}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -984,7 +985,7 @@ export default function PrescriptionsMedecin() {
                                     type="number"
                                   />
                                   <Input
-                                    label="Note"
+                                    label={tx("Note")}
                                     value={editForm.notes}
                                     onChange={(value) =>
                                       setEditForm((current) => ({
@@ -995,7 +996,7 @@ export default function PrescriptionsMedecin() {
                                   />
                                 </div>
                                 <Textarea
-                                  label="Conseils / recommandations"
+                                  label={tx("Conseils / recommandations")}
                                   value={editForm.instruction}
                                   onChange={(value) =>
                                     setEditForm((current) => ({
@@ -1009,7 +1010,7 @@ export default function PrescriptionsMedecin() {
                                     onClick={() => void savePrescriptionEdit()}
                                     className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white"
                                   >
-                                    {replacingPrescriptionId === prescription.id ? "Soumettre à la finance" : "Enregistrer"}
+                                    {replacingPrescriptionId === prescription.id ? tx("Soumettre à la finance") : tx("Enregistrer")}
                                   </button>
                                   <button
                                     onClick={() =>
@@ -1017,7 +1018,7 @@ export default function PrescriptionsMedecin() {
                                     }
                                     className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700"
                                   >
-                                    Annuler
+                                    {tx("Annuler")}
                                   </button>
                                 </div>
                               </div>
@@ -1042,9 +1043,9 @@ function Header({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
-        {title}
+        {txn(title)}
       </h1>
-      <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
+      <p className="mt-2 text-sm text-slate-500">{txn(subtitle)}</p>
     </section>
   );
 }
@@ -1066,7 +1067,7 @@ function PatientList({
       <input
         value={query}
         onChange={(event) => onQuery(event.target.value)}
-        placeholder="Rechercher patient..."
+        placeholder={tx("Rechercher patient...")}
         className="mb-4 w-full rounded-lg border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
       />
       <div className="space-y-3">
@@ -1077,10 +1078,10 @@ function PatientList({
             className={`w-full rounded-lg border p-3 text-left ${selectedId === patient.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}
           >
             <p className="font-semibold text-slate-900 dark:text-white">
-              {formatDoctorPatientName(patient)}
+              {txn(formatDoctorPatientName(patient))}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {serviceLabel(patient)}
+              {txn(serviceLabel(patient))}
             </p>
           </button>
         ))}
@@ -1098,14 +1099,14 @@ function PatientHeader({
   return (
     <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
       <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-        {formatDoctorPatientName(patient)}
+        {txn(formatDoctorPatientName(patient))}
       </h2>
       <p className="text-sm text-slate-500">
-        {serviceLabel(patient)} - {workflowStatusLabel(patient.workflowStatus)}
+        {txn(serviceLabel(patient))} - {txn(workflowStatusLabel(patient.workflowStatus))}
       </p>
       {pendingExam && (
         <span className="w-fit rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-          Examen en attente: prescription bloquee
+          {tx("Examen en attente: prescription bloquee")}
         </span>
       )}
     </div>
@@ -1114,7 +1115,7 @@ function PatientHeader({
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-      <h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3>
+      <h3 className="font-semibold text-slate-900 dark:text-white">{txn(title)}</h3>
       <div className="mt-3 space-y-3">{children}</div>
     </div>
   );
@@ -1135,12 +1136,12 @@ function Input({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <input
         type={type}
         value={value}
-        placeholder={placeholder}
+        placeholder={txn(placeholder)}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
       />
@@ -1159,7 +1160,7 @@ function Textarea({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <textarea
         value={value}
@@ -1184,7 +1185,7 @@ function Select({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <select
         value={value}
@@ -1193,7 +1194,7 @@ function Select({
       >
         {options.map(([key, label]) => (
           <option key={key} value={key}>
-            {label}
+            {txn(label)}
           </option>
         ))}
       </select>
@@ -1203,14 +1204,14 @@ function Select({
 function EmptyState() {
   return (
     <div className="mt-6 rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-      Aucune consultation disponible.
+      {tx("Aucune consultation disponible.")}
     </div>
   );
 }
 function SmallEmpty() {
   return (
     <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-950">
-      Aucune donnee disponible.
+      {tx("Aucune donnee disponible.")}
     </p>
   );
 }

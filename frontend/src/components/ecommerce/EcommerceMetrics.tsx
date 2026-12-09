@@ -5,6 +5,7 @@ import {
   GroupIcon,
 } from "../../icons";
 import Badge from "../ui/badge/Badge";
+import { tx } from "../../i18n";
 
 export default function EcommerceMetrics() {
   return (
@@ -18,15 +19,15 @@ export default function EcommerceMetrics() {
         <div className="flex items-end justify-between mt-5">
           <div>
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              Etat médical actuel
+              {tx("Etat médical actuel")}
             </span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              En suivi
+              {tx("En suivi")}
             </h4>
           </div>
           <Badge color="success">
             <ArrowUpIcon />
-            Stable
+            {tx("Stable")}
           </Badge>
         </div>
       </div>
@@ -40,16 +41,16 @@ export default function EcommerceMetrics() {
         <div className="flex items-end justify-between mt-5">
           <div>
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              Traitement du jour
+              {tx("Traitement du jour")}
             </span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              Médicament
+              {tx("Médicament")}
             </h4>
           </div>
 
           <Badge color="error">
             <ArrowDownIcon />
-            2/8 confirmés
+            {tx("2/8 confirmés")}
           </Badge>
         </div>
       </div>

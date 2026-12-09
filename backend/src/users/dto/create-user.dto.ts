@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEmail,
   IsDateString,
   IsEnum,
@@ -82,4 +84,6 @@ export class CreateUserDto {
   @IsOptional() @IsDateString() rotationAnchorAt?: string;
   @IsOptional() @IsInt() @Min(1) @Max(31) rotationDays?: number;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) permanentShiftEndTime?: string;
+  /** Own working days (1 = Monday … 7 = Sunday) of a permanent rota; null follows the establishment. */
+  @IsOptional() @IsArray() @ArrayMaxSize(7) @IsInt({ each: true }) @Min(1, { each: true }) @Max(7, { each: true }) permanentWorkDays?: number[] | null;
 }

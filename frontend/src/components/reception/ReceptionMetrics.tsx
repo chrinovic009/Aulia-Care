@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BoxIconLine, GroupIcon } from "../../icons";
 import Badge from "../ui/badge/Badge";
 import { fetchAppointmentsFromDatabase, fetchPatientsFromDatabase } from "../../api/reception";
+import { tr, tx } from "../../i18n";
 
 export default function ReceptionMetrics() {
   const [waitingCount, setWaitingCount] = useState<number | null>(null);
@@ -55,13 +56,13 @@ export default function ReceptionMetrics() {
         <div className="flex items-end justify-between mt-5">
           <div>
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              Admissions aujourd’hui
+              {tx("Admissions aujourd’hui")}
             </span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              {waitingCount === null ? "Indisponible" : `${waitingCount} patient${waitingCount > 1 ? "s" : ""}`}
+              {waitingCount === null ? tx("Indisponible") : tr("{0} patient{1}", waitingCount, waitingCount > 1 ? "s" : "")}
             </h4>
           </div>
-          <Badge color="warning">Temps réel</Badge>
+          <Badge color="warning">{tx("Temps réel")}</Badge>
         </div>
       </div>
       {/* <!-- Metric Item End --> */}
@@ -74,14 +75,14 @@ export default function ReceptionMetrics() {
         <div className="flex items-end justify-between mt-5">
           <div>
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              Rendez-vous aujourd’hui
+              {tx("Rendez-vous aujourd’hui")}
             </span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              {todayAppointments === null ? "Indisponible" : `${todayAppointments} rendez-vous`}
+              {todayAppointments === null ? tx("Indisponible") : tr("{0} rendez-vous", todayAppointments)}
             </h4>
           </div>
 
-          <Badge color="success">Base de données</Badge>
+          <Badge color="success">{tx("Base de données")}</Badge>
         </div>
       </div>
       {/* <!-- Metric Item End --> */}

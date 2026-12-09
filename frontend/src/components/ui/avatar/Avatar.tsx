@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { txn } from "../../../i18n";
 
 interface AvatarProps {
   src?: string | null; // URL of the avatar image
@@ -67,13 +68,13 @@ const Avatar: React.FC<AvatarProps> = ({
       {hasImage ? (
         <img
           src={src!}
-          alt={alt}
+          alt={txn(alt)}
           className="h-full w-full object-cover"
           onError={() => setImageError(true)}
         />
       ) : (
         <span className="flex h-full w-full items-center justify-center text-base font-semibold">
-          {fallbackInitials}
+          {txn(fallbackInitials)}
         </span>
       )}
 

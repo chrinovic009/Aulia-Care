@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "../ui/table";
 import { fetchPatientsFromDatabase, PatientRecord } from "../../api/reception";
+import { appLocale, tx, txn } from "../../i18n";
 
 interface ReceptionRecord {
   id: number;
@@ -74,7 +75,7 @@ const mapPatientToReceptionRecord = (patient: PatientRecord, index: number): Rec
     patient: patientName,
     department: serviceName || patient.admissionType || "Accueil",
     receptionist: receptionistName,
-    arrivalTime: createdAt ? createdAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "--:--",
+    arrivalTime: createdAt ? createdAt.toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" }) : "--:--",
     contacts: normalizeContacts(patient, metadata),
     statusSummary,
     status: workflowStatus,
@@ -124,8 +125,8 @@ export default function ReceptionRecentAdmissions() {
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
       <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Admissions recentes</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Patients enregistres aujourd'hui a la reception.</p>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{tx("Admissions recentes")}</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{tx("Patients enregistres aujourd'hui a la reception.")}</p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -133,7 +134,7 @@ export default function ReceptionRecentAdmissions() {
             type="text"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            placeholder="Rechercher un patient..."
+            placeholder={tx("Rechercher un patient...")}
             className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 sm:w-auto"
           />
           <select
@@ -141,11 +142,11 @@ export default function ReceptionRecentAdmissions() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
-            <option value="All">Tous les statuts</option>
-            <option value="EN_ATTENTE_DE_PAIEMENT">Paiement</option>
-            <option value="EN_ATTENTE_INFIRMERIE">Infirmerie</option>
-            <option value="EN_ATTENTE_VALIDATION_CAISSE">Autorisation caisse</option>
-            <option value="TERMINE">Termine</option>
+            <option value="All">{tx("Tous les statuts")}</option>
+            <option value="EN_ATTENTE_DE_PAIEMENT">{tx("Paiement")}</option>
+            <option value="EN_ATTENTE_INFIRMERIE">{tx("Infirmerie")}</option>
+            <option value="EN_ATTENTE_VALIDATION_CAISSE">{tx("Autorisation caisse")}</option>
+            <option value="TERMINE">{tx("Termine")}</option>
           </select>
         </div>
       </div>
@@ -154,41 +155,41 @@ export default function ReceptionRecentAdmissions() {
         <Table>
           <TableHeader className="border-y border-gray-100 dark:border-gray-800">
             <TableRow>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Patient</TableCell>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Service</TableCell>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Receptionniste</TableCell>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Heure</TableCell>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Contacts</TableCell>
-              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">Statut</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Patient")}</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Service")}</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Receptionniste")}</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Heure")}</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Contacts")}</TableCell>
+              <TableCell isHeader className="py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400">{tx("Statut")}</TableCell>
             </TableRow>
           </TableHeader>
 
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
             {filteredResults.map((record) => (
               <TableRow key={record.patientId}>
-                <TableCell className="py-3 text-theme-sm text-gray-700 dark:text-gray-300">{record.patient}</TableCell>
-                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{record.department}</TableCell>
-                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{record.receptionist}</TableCell>
-                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{record.arrivalTime}</TableCell>
+                <TableCell className="py-3 text-theme-sm text-gray-700 dark:text-gray-300">{txn(record.patient)}</TableCell>
+                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{txn(record.department)}</TableCell>
+                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{txn(record.receptionist)}</TableCell>
+                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{txn(record.arrivalTime)}</TableCell>
                 <TableCell className="max-w-[280px] py-3 text-theme-sm text-gray-500 dark:text-gray-400">
                   {record.contacts.length === 0 ? (
-                    "Aucun contact"
+                    tx("Aucun contact")
                   ) : (
                     <button onClick={() => setSelectedContacts(record)} className="text-left text-blue-600 hover:underline dark:text-blue-300">
-                      {record.contacts
+                      {txn(record.contacts
                         .map((contact) => `${contact.name || "Contact"}${contact.phone ? ` (${contact.phone})` : ""}`)
-                        .join(", ")}
+                        .join(", "))}
                     </button>
                   )}
                 </TableCell>
-                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{record.statusSummary}</TableCell>
+                <TableCell className="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{txn(record.statusSummary)}</TableCell>
               </TableRow>
             ))}
 
             {filteredResults.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-theme-sm text-gray-500 dark:text-gray-400">
-                  Aucun patient trouve.
+                  {tx("Aucun patient trouve.")}
                 </TableCell>
               </TableRow>
             )}
@@ -201,19 +202,19 @@ export default function ReceptionRecentAdmissions() {
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Contacts de {selectedContacts.patient}</h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Relations enregistrees pour cette fiche.</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Contacts de")} {txn(selectedContacts.patient)}</h3>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tx("Relations enregistrees pour cette fiche.")}</p>
               </div>
-              <button onClick={() => setSelectedContacts(null)} className="text-gray-500 hover:text-gray-800 dark:text-gray-300">Fermer</button>
+              <button onClick={() => setSelectedContacts(null)} className="text-gray-500 hover:text-gray-800 dark:text-gray-300">{tx("Fermer")}</button>
             </div>
 
             <div className="mt-5 space-y-4">
               {selectedContacts.contacts.map((contact, index) => (
                 <div key={`${contact.phone}-${index}`} className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-900">
-                  <p className="text-base font-semibold text-gray-900 dark:text-white">{contact.name || "Contact"}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Relation: {contact.relation || "-"}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Telephone: {contact.phone || "-"}</p>
-                  {contact.address && <p className="text-sm text-gray-500 dark:text-gray-400">Adresse: {contact.address}</p>}
+                  <p className="text-base font-semibold text-gray-900 dark:text-white">{txn(contact.name) || tx("Contact")}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{tx("Relation:")} {txn(contact.relation) || "-"}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{tx("Telephone:")} {txn(contact.phone) || "-"}</p>
+                  {contact.address && <p className="text-sm text-gray-500 dark:text-gray-400">{tx("Adresse:")} {txn(contact.address)}</p>}
                 </div>
               ))}
             </div>

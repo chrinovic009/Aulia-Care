@@ -16,6 +16,15 @@ const PRIMARY_GROUP: Record<string, string> = {
   "Néonatologie": "PEDIATRIC", "Chirurgie pédiatrique": "SURGICAL", Neurochirurgie: "SURGICAL", "Chirurgie maxillo-faciale": "DENTAL",
   "Réanimation pédiatrique": "CRITICAL", "Médecine tropicale": "MEDICAL", "Médecine environnementale": "MEDICAL",
 };
+/** Specialties that have their own consultation form, more precise than their group's. */
+export const SPECIALTY_TEMPLATE: Record<string, string> = {
+  Cardiologie: "CARDIO", "Médecine vasculaire": "CARDIO", Pneumologie: "PNEUMO", Infectiologie: "INFECTIO", "Médecine tropicale": "INFECTIO",
+  Endocrinologie: "ENDOCRINO", "Diabétologie": "ENDOCRINO", "Médecine métabolique": "ENDOCRINO", "Néphrologie": "NEPHRO", Dermatologie: "DERMATO",
+  "Chirurgie orthopédique": "ORTHO", "Traumatologie chirurgicale": "ORTHO", Rhumatologie: "ORTHO", "Chirurgie du rachis": "ORTHO", "Chirurgie de la main": "ORTHO", "Médecine du sport": "ORTHO",
+  "Gastro-entérologie": "GASTRO", "Hépatologie": "GASTRO", Urologie: "URO", Andrologie: "URO",
+  Psychiatrie: "PSY", "Psychiatrie biologique": "PSY", "Psychiatrie légale": "PSY", "Psychiatrie de l'enfant": "PSY", "Médecine des addictions": "PSY",
+  Ophtalmologie: "OPHTALMO", "Neuro-ophtalmologie": "OPHTALMO", "Chirurgie ophtalmologique": "OPHTALMO",
+};
 export function specialtyInfo(groups: SpecialtyGroup[], value?: string | null) {
   if (!value) return null;
   const key = normalize(value);
@@ -23,7 +32,7 @@ export function specialtyInfo(groups: SpecialtyGroup[], value?: string | null) {
     const found = group.specialties.find((item) => normalize(item.label) === key);
     if (found) {
       const owner = groups.find((item) => item.code === (PRIMARY_GROUP[found.label] ?? group.code)) ?? group;
-      return { label: found.label, domain: found.domain, groupCode: owner.code, groupLabel: owner.label, template: owner.template };
+      return { label: found.label, domain: found.domain, groupCode: owner.code, groupLabel: owner.label, template: SPECIALTY_TEMPLATE[found.label] ?? owner.template };
     }
   }
   return null;

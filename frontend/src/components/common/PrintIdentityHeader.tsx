@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { documentIdentityLine, documentLegalLine, documentLogoUrl, getClinicDocumentBranding, type ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { tx, txn } from "../../i18n";
 
 /** Print-only official header for documents rendered directly from a page. */
 export function PrintIdentityHeader({ title }: { title: string }) {
@@ -8,5 +9,5 @@ export function PrintIdentityHeader({ title }: { title: string }) {
   if (!clinic) return null;
   const identity = documentIdentityLine(clinic);
   const legal = documentLegalLine(clinic);
-  return <header className="aulia-print-identity"><div><img src={documentLogoUrl(clinic)} alt="Logo de l’établissement"/><div><h1>{clinic.name}</h1>{identity && <p>{identity}</p>}{legal && <p>{legal}</p>}</div></div><strong>{title}</strong></header>;
+  return <header className="aulia-print-identity"><div><img src={documentLogoUrl(clinic)} alt={tx("Logo de l’établissement")}/><div><h1>{txn(clinic.name)}</h1>{identity && <p>{txn(identity)}</p>}{legal && <p>{txn(legal)}</p>}</div></div><strong>{txn(title)}</strong></header>;
 }

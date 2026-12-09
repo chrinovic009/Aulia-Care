@@ -4,6 +4,7 @@ import Chart from "react-apexcharts";
 import { ApexOptions } from "apexcharts";
 import flatpickr from "flatpickr";
 import { CalenderIcon } from "../../icons";
+import { tx, txn } from "../../i18n";
 
 const rangeOptions = [
   { key: "today", label: "Aujourd'hui" },
@@ -171,10 +172,10 @@ export default function StatisticsChart() {
       <div className="flex flex-col gap-5 mb-6 sm:flex-row sm:justify-between sm:items-start">
         <div className="w-full">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Statistiques sanitaires
+            {tx("Statistiques sanitaires")}
           </h3>
           <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">
-            Suivi de votre convalescence et de vos constantes médicales
+            {tx("Suivi de votre convalescence et de vos constantes médicales")}
           </p>
         </div>
 
@@ -191,7 +192,7 @@ export default function StatisticsChart() {
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                {option.label}
+                {txn(option.label)}
               </button>
             ))}
           </div>
@@ -200,7 +201,7 @@ export default function StatisticsChart() {
             <input
               ref={datePickerRef}
               className="h-10 w-10 lg:w-40 lg:h-auto lg:pl-10 lg:pr-3 lg:py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-transparent lg:text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:lg:text-gray-300 cursor-pointer"
-              placeholder="Choisir une plage"
+              placeholder={tx("Choisir une plage")}
             />
           </div>
         </div>

@@ -2,15 +2,19 @@ import 'reflect-metadata';
 
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import type { Express } from 'express';
 
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
+import { ApiExceptionFilter } from './common/api-exception.filter';
+import { slowRequestLogger } from './common/slow-request-logger';
+import { assertAccessCodeKeyConfigured } from './auth/access-code-vault';
 import { RedisIoAdapter } from './notifications/redis-io.adapter';
 
 async function bootstrap() {
+  assertAccessCodeKeyConfigured();
   const app = await NestFactory.create(AppModule);
 
   // In production the backend is reachable only through the Docker reverse
@@ -21,6 +25,14 @@ async function bootstrap() {
   expressApp.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 
   app.setGlobalPrefix('api');
+
+  // Requests slower than 3 s are logged (route and duration only).
+  app.use(slowRequestLogger());
+
+  // A database or programme error reaches the screens as an explanation
+  // (code, French message, reference also written in the log), never as a
+  // bare "Internal server error".
+  app.useGlobalFilters(new ApiExceptionFilter(app.get(HttpAdapterHost).httpAdapter));
 
   app.use(
     helmet({

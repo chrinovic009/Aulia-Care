@@ -15,6 +15,7 @@ import { useRealtime } from "../../context/RealtimeContext";
 import type { LabRequestDetail, LabRequestDetailItem, LabRequestResult } from "./activityLab.types";
 import { buildLabRequestDisplayId, formatNfsParameterReference, getLabStatusLabel } from "./activityLab.utils";
 import { documentIdentityLine, documentLegalLine, documentLogoUrl, getClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tx, txn } from "../../i18n";
 
 export default function ActivityLab() {
   const { currentUser } = useAuth();
@@ -475,7 +476,7 @@ export default function ActivityLab() {
               </div>
               <div class="meta-block">
                 <div><strong>Document administratif</strong></div>
-                <div>Imprimé le ${new Date().toLocaleDateString("fr-FR")}</div>
+                <div>Imprimé le ${new Date().toLocaleDateString(appLocale())}</div>
               </div>
             </div>
 
@@ -520,7 +521,7 @@ export default function ActivityLab() {
                     <td>${requestDetail.consultation?.provider?.displayName || requestDetail.consultation?.provider?.firstName || "—"}</td>
                   </tr>
                   <tr>
-                    <td colspan="4" style="border:none;padding:6px 8px 0 8px;font-size:12px;color:#6b7280">Résultat envoyé: ${resultSentAt ? new Date(resultSentAt).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+                    <td colspan="4" style="border:none;padding:6px 8px 0 8px;font-size:12px;color:#6b7280">Résultat envoyé: ${resultSentAt ? new Date(resultSentAt).toLocaleString(appLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -569,40 +570,40 @@ export default function ActivityLab() {
 
   return (
     <AdminPageShell
-      title="Activité Laboratoire"
-      subtitle="Vue opérationnelle en temps réel basée sur les demandes, les échantillons et le personnel de laboratoire."
+      title={tx("Activité Laboratoire")}
+      subtitle={tx("Vue opérationnelle en temps réel basée sur les demandes, les échantillons et le personnel de laboratoire.")}
       actions={<div className="flex items-center gap-2">
         {isLabManager ? <button onClick={handleAuthorizationToggle} disabled={isSavingAuthorization} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
-          {isSavingAuthorization ? "Enregistrement..." : technicianDirectRelease ? "Désactiver l'envoi direct" : "Autoriser l'envoi direct"}
+          {isSavingAuthorization ? tx("Enregistrement...") : technicianDirectRelease ? tx("Désactiver l'envoi direct") : tx("Autoriser l'envoi direct")}
         </button> : null}
         <button
           onClick={loadActivity}
           disabled={isLoading}
           className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isLoading ? 'Chargement...' : 'Actualiser'}
+          {isLoading ? tx('Chargement...') : tx('Actualiser')}
         </button>
       </div>}
     >
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <StatCard icon={<ClipboardList size={20} />} label="Demandes totales" value={activity?.totalRequests ?? "–"} tone="blue" />
-        <StatCard icon={<Beaker size={20} />} label="Demandes en attente" value={activity?.pendingRequests ?? "–"} tone="amber" />
-        <StatCard icon={<Users size={20} />} label="Analyse en validation" value={activity?.validationQueueCount ?? "–"} tone="red" />
-        <StatCard icon={<Activity size={20} />} label="Technique validées" value={activity?.technicalValidationCount ?? "–"} tone="green" />
-        <StatCard icon={<Layers size={20} />} label="Biologique validées" value={activity?.biologicalValidationCount ?? "–"} tone="green" />
-        <StatCard icon={<AlertTriangle size={20} />} label="Échantillons reçus" value={activity?.sampleReceivedCount ?? "–"} tone="slate" />
+        <StatCard icon={<ClipboardList size={20} />} label={tx("Demandes totales")} value={activity?.totalRequests ?? "–"} tone="blue" />
+        <StatCard icon={<Beaker size={20} />} label={tx("Demandes en attente")} value={activity?.pendingRequests ?? "–"} tone="amber" />
+        <StatCard icon={<Users size={20} />} label={tx("Analyse en validation")} value={activity?.validationQueueCount ?? "–"} tone="red" />
+        <StatCard icon={<Activity size={20} />} label={tx("Technique validées")} value={activity?.technicalValidationCount ?? "–"} tone="green" />
+        <StatCard icon={<Layers size={20} />} label={tx("Biologique validées")} value={activity?.biologicalValidationCount ?? "–"} tone="green" />
+        <StatCard icon={<AlertTriangle size={20} />} label={tx("Échantillons reçus")} value={activity?.sampleReceivedCount ?? "–"} tone="slate" />
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">
-          <Panel title="Demandes récentes" subtitle="20 dernières demandes de laboratoire les plus récentes.">
+          <Panel title={tx("Demandes récentes")} subtitle={tx("20 dernières demandes de laboratoire les plus récentes.")}>
             <label className="mb-3 block text-sm">
-              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">Rechercher</span>
+              <span className="mb-2 block font-medium text-slate-700 dark:text-slate-300">{tx("Rechercher")}</span>
               <input
                 value={recentRequestsSearch}
                 onChange={(event) => setRecentRequestsSearch(event.target.value)}
-                placeholder="ID, Patient, Statut, Priorité, Examen, Assigné à, Date"
+                placeholder={tx("ID, Patient, Statut, Priorité, Examen, Assigné à, Date")}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
             </label>
@@ -610,7 +611,7 @@ export default function ActivityLab() {
               headers={["ID", "Patient", "Statut", "Priorité", "Examen", "Assigné à", "Demandé le", "Résultat envoyé le"]}
               rows={filteredRecentRequests.map((request) => [
                 <button key={request.id} onClick={() => openRequestDetail(request.id)} className="text-left font-semibold text-emerald-700 hover:underline">
-                  {request.displayId}
+                  {txn(request.displayId)}
                 </button>,
                 request.patientName,
                 request.status,
@@ -623,19 +624,19 @@ export default function ActivityLab() {
             />
           </Panel>
 
-          <Panel title="Travail technicien" subtitle="Charge de travail par technicien sur demandes ouvertes.">
+          <Panel title={tx("Travail technicien")} subtitle={tx("Charge de travail par technicien sur demandes ouvertes.")}>
             <div className="space-y-3">
               {(activity?.technicianWorkloads.length ?? 0) === 0 ? (
-                <p className="text-sm text-slate-500">Aucune charge de travail disponible.</p>
+                <p className="text-sm text-slate-500">{tx("Aucune charge de travail disponible.")}</p>
               ) : (
                 activity?.technicianWorkloads.slice(0, 6).map((workload, index) => (
                   <div key={index} className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">{workload.technician}</p>
-                        <p className="text-xs text-slate-500">Demandes assignées: {workload.assignedItems}</p>
+                        <p className="font-semibold text-slate-900 dark:text-white">{txn(workload.technician)}</p>
+                        <p className="text-xs text-slate-500">{tx("Demandes assignées:")} {txn(workload.assignedItems)}</p>
                       </div>
-                      <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Ouvertes: {workload.openItems}</span>
+                      <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">{tx("Ouvertes:")} {txn(workload.openItems)}</span>
                     </div>
                   </div>
                 ))
@@ -645,38 +646,38 @@ export default function ActivityLab() {
         </div>
 
         <aside className="space-y-6">
-          <Panel title="Alertes lab" subtitle="Points d'attention immédiats pour le laboratoire.">
+          <Panel title={tx("Alertes lab")} subtitle={tx("Points d'attention immédiats pour le laboratoire.")}>
             {activity?.lowStockAlerts.length === 0 && activity?.criticalAlerts.length === 0 ? (
-              <p className="text-sm text-slate-500">Aucune alerte détectée.</p>
+              <p className="text-sm text-slate-500">{tx("Aucune alerte détectée.")}</p>
             ) : (
               <div className="space-y-4">
                 {activity?.criticalAlerts.slice(0, 4).map((alert, index) => (
                   <div key={`critical-${index}`} className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/40 dark:bg-red-950/20">
-                    <p className="font-semibold">{alert.displayId || alert.title}</p>
-                    <p className="mt-1">{alert.message}</p>
-                    <p className="mt-1 text-xs text-slate-600">{formatDate(alert.createdAt)}</p>
+                    <p className="font-semibold">{txn(alert.displayId) || txn(alert.title)}</p>
+                    <p className="mt-1">{txn(alert.message)}</p>
+                    <p className="mt-1 text-xs text-slate-600">{txn(formatDate(alert.createdAt))}</p>
                   </div>
                 ))}
                 {activity?.lowStockAlerts.slice(0, 4).map((alert, index) => (
                   <div key={`stock-${index}`} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20">
-                    <p className="font-semibold">Stock critique: {alert.consumableName}</p>
-                    <p className="mt-1">Quantité: {alert.quantity} — Seuil min: {alert.minimumLevel ?? 'N/A'}</p>
-                    <p className="mt-1 text-xs text-slate-600">Localisation: {alert.location}</p>
+                    <p className="font-semibold">{tx("Stock critique:")} {txn(alert.consumableName)}</p>
+                    <p className="mt-1">{tx("Quantité:")} {txn(alert.quantity)} {tx("— Seuil min:")} {txn(alert.minimumLevel) ?? tx('N/A')}</p>
+                    <p className="mt-1 text-xs text-slate-600">{tx("Localisation:")} {txn(alert.location)}</p>
                   </div>
                 ))}
               </div>
             )}
           </Panel>
 
-          <Panel title="Flux d'échantillons" subtitle="Surveillance simple des prélèvements et réceptions.">
+          <Panel title={tx("Flux d'échantillons")} subtitle={tx("Surveillance simple des prélèvements et réceptions.")}>
             <div className="grid gap-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <p className="text-sm text-slate-500">Échantillons collectés</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{activity?.sampleCollectedCount ?? "–"}</p>
+                <p className="text-sm text-slate-500">{tx("Échantillons collectés")}</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{txn(activity?.sampleCollectedCount) ?? "–"}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <p className="text-sm text-slate-500">Échantillons reçus</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{activity?.sampleReceivedCount ?? "–"}</p>
+                <p className="text-sm text-slate-500">{tx("Échantillons reçus")}</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{txn(activity?.sampleReceivedCount) ?? "–"}</p>
               </div>
             </div>
           </Panel>
@@ -688,13 +689,13 @@ export default function ActivityLab() {
           <div className="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Examen demandé</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{tx("Examen demandé")}</p>
                 <h3 className="mt-1 text-xl font-semibold text-slate-900 dark:text-white">{requestDetail?.id}</h3>
               </div>
               <div className="flex items-center gap-2">
                 {canPrintResult ? (
                   <button onClick={printLaboratoryResultDocument} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                    Imprimer
+                    {tx("Imprimer")}
                   </button>
                 ) : null}
                 <button onClick={() => { setRequestDetail(null); setSelectedRequest(null); }} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -704,32 +705,32 @@ export default function ActivityLab() {
             </div>
 
             {isDetailLoading ? (
-              <p className="mt-6 text-sm text-slate-500">Chargement du détail...</p>
+              <p className="mt-6 text-sm text-slate-500">{tx("Chargement du détail...")}</p>
             ) : (
               <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
                 <div className="space-y-6">
-                  <Panel title="Dossier patient" subtitle="Informations complètes du patient concerné.">
+                  <Panel title={tx("Dossier patient")} subtitle={tx("Informations complètes du patient concerné.")}>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <p className="text-xs uppercase tracking-wide text-slate-500">Patient</p>
-                        <p className="mt-1 font-semibold text-slate-900 dark:text-white">{[requestDetail?.patient?.firstName, requestDetail?.patient?.lastName].filter(Boolean).join(" ") || "Patient inconnu"}</p>
+                        <p className="text-xs uppercase tracking-wide text-slate-500">{tx("Patient")}</p>
+                        <p className="mt-1 font-semibold text-slate-900 dark:text-white">{txn([requestDetail?.patient?.firstName, requestDetail?.patient?.lastName].filter(Boolean).join(" ")) || tx("Patient inconnu")}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wide text-slate-500">Téléphone</p>
-                        <p className="mt-1 text-slate-700 dark:text-slate-300">{requestDetail?.patient?.phone || "—"}</p>
+                        <p className="text-xs uppercase tracking-wide text-slate-500">{tx("Téléphone")}</p>
+                        <p className="mt-1 text-slate-700 dark:text-slate-300">{txn(requestDetail?.patient?.phone) || "—"}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wide text-slate-500">Email</p>
-                        <p className="mt-1 text-slate-700 dark:text-slate-300">{requestDetail?.patient?.email || "—"}</p>
+                        <p className="text-xs uppercase tracking-wide text-slate-500">{tx("Email")}</p>
+                        <p className="mt-1 text-slate-700 dark:text-slate-300">{txn(requestDetail?.patient?.email) || "—"}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wide text-slate-500">Adresse</p>
-                        <p className="mt-1 text-slate-700 dark:text-slate-300">{requestDetail?.patient?.address || "—"}</p>
+                        <p className="text-xs uppercase tracking-wide text-slate-500">{tx("Adresse")}</p>
+                        <p className="mt-1 text-slate-700 dark:text-slate-300">{txn(requestDetail?.patient?.address) || "—"}</p>
                       </div>
                     </div>
                   </Panel>
 
-                  <Panel title="Détails de l’examen" subtitle="Les examens sont regroupés par section et catégorie pour une lecture plus claire.">
+                  <Panel title={tx("Détails de l’examen")} subtitle={tx("Les examens sont regroupés par section et catégorie pour une lecture plus claire.")}>
                     <div className="space-y-4">
                       {groupedItemsBySection.map(({ sectionName, items }) => {
                         const groupedByCategory = new Map<string, LabRequestDetailItem[]>();
@@ -743,14 +744,14 @@ export default function ActivityLab() {
                           <div key={sectionName} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <p className="text-xs uppercase tracking-wide text-slate-500">Section</p>
-                                <p className="mt-1 font-semibold text-slate-900 dark:text-white">{sectionName}</p>
+                                <p className="text-xs uppercase tracking-wide text-slate-500">{tx("Section")}</p>
+                                <p className="mt-1 font-semibold text-slate-900 dark:text-white">{txn(sectionName)}</p>
                               </div>
                             </div>
                             <div className="mt-4 space-y-4">
                               {Array.from(groupedByCategory.entries()).map(([categoryName, categoryItems]) => (
                                 <div key={`${sectionName}-${categoryName}`} className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/60">
-                                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Catégorie : {categoryName}</p>
+                                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{tx("Catégorie :")} {txn(categoryName)}</p>
                                   <div className="mt-3 space-y-3">
                                     {categoryItems.map((item, index) => {
                                       const isActive = currentItem?.id === item.id;
@@ -798,11 +799,11 @@ export default function ActivityLab() {
                                         >
                                           <div className="flex items-start justify-between gap-3">
                                             <div>
-                                              <p className="font-semibold text-slate-900 dark:text-white">{item.labTest?.name || "—"}</p>
-                                              <p className="mt-1 text-xs text-slate-500">{getLabStatusLabel(item?.status, item?.results?.[0]?.resultStatus)}</p>
+                                              <p className="font-semibold text-slate-900 dark:text-white">{txn(item.labTest?.name) || "—"}</p>
+                                              <p className="mt-1 text-xs text-slate-500">{txn(getLabStatusLabel(item?.status, item?.results?.[0]?.resultStatus))}</p>
                                             </div>
                                             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                              {isActive ? "Sélectionné" : "Ouvrir"}
+                                              {isActive ? tx("Sélectionné") : tx("Ouvrir")}
                                             </span>
                                           </div>
                                         </button>
@@ -820,30 +821,30 @@ export default function ActivityLab() {
                 </div>
 
                 <div>
-                  <Panel title="Saisie du résultat" subtitle="Trois champs principaux pour enregistrer le résultat.">
+                  <Panel title={tx("Saisie du résultat")} subtitle={tx("Trois champs principaux pour enregistrer le résultat.")}>
                     <form onSubmit={handleSubmitResult} className="space-y-4">
                       {isNfsRequest && resultParameters.length > 0 ? (
                         <div className="space-y-4">
                           <div>
-                            <p className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Examen demandé</p>
+                            <p className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Examen demandé")}</p>
                             <div className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                              {currentItem?.labTest?.name || "NFS"}
+                              {txn(currentItem?.labTest?.name) || tx("NFS")}
                             </div>
                           </div>
                           <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
                             <table className="min-w-full table-fixed divide-y divide-slate-200 text-sm">
                               <thead className="bg-slate-50 dark:bg-slate-950">
                                 <tr>
-                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">Nom de l'examen</th>
-                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">Résultat</th>
-                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">Valeur de référence</th>
-                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">Interprétation</th>
+                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">{tx("Nom de l'examen")}</th>
+                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">{tx("Résultat")}</th>
+                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">{tx("Valeur de référence")}</th>
+                                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300">{tx("Interprétation")}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                                 {resultParameters.map((parameter, index) => (
                                   <tr key={parameter.labTestParameterId || index} className="bg-white dark:bg-slate-900">
-                                    <td className="px-3 py-2 align-top text-slate-900 dark:text-slate-100">{parameter.name}</td>
+                                    <td className="px-3 py-2 align-top text-slate-900 dark:text-slate-100">{txn(parameter.name)}</td>
                                     <td className="px-3 py-2 align-top">
                                       <input
                                         value={parameter.resultValue}
@@ -856,7 +857,7 @@ export default function ActivityLab() {
                                       />
                                     </td>
                                     <td className="px-3 py-2 align-top text-slate-600 dark:text-slate-400">
-                                      {parameter.referenceRange || formatNfsParameterReference(parameter, requestDetail?.patient?.gender) || "—"}
+                                      {txn(parameter.referenceRange) || txn(formatNfsParameterReference(parameter, requestDetail?.patient?.gender)) || "—"}
                                     </td>
                                     <td className="px-3 py-2 align-top">
                                       <input
@@ -876,14 +877,14 @@ export default function ActivityLab() {
                           </div>
                           {isBacteriologyRequest && (
                             <div>
-                              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Notes</label>
+                              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Notes")}</label>
                               <textarea
                                 value={resultForm.notes}
                                 onChange={(event) => setResultForm((current) => ({ ...current, notes: event.target.value }))}
                                 rows={6}
                                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm leading-6 text-slate-900 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:border-slate-700"
                                 style={{ resize: 'none' }}
-                                placeholder="Notes détaillées pour l'examen Bactériologie..."
+                                placeholder={tx("Notes détaillées pour l'examen Bactériologie...")}
                               />
                             </div>
                           )}
@@ -891,7 +892,7 @@ export default function ActivityLab() {
                       ) : (
                         <>
                           <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Nom de l'examen</label>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Nom de l'examen")}</label>
                             <input
                               value={resultForm.resultName}
                               readOnly
@@ -899,7 +900,7 @@ export default function ActivityLab() {
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Résultat</label>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Résultat")}</label>
                             <input
                               value={resultForm.resultValue}
                               onChange={(event) => setResultForm((current) => ({ ...current, resultValue: event.target.value }))}
@@ -907,7 +908,7 @@ export default function ActivityLab() {
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Valeur de référence</label>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Valeur de référence")}</label>
                             <input
                               value={resultForm.referenceRange}
                               readOnly
@@ -915,7 +916,7 @@ export default function ActivityLab() {
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Interprétation</label>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Interprétation")}</label>
                             <textarea
                               value={resultForm.interpretation}
                               onChange={(event) => setResultForm((current) => ({ ...current, interpretation: event.target.value }))}
@@ -925,14 +926,14 @@ export default function ActivityLab() {
                           </div>
                           {isBacteriologyRequest && (
                             <div>
-                              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Notes</label>
+                              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Notes")}</label>
                               <textarea
                                 value={resultForm.notes}
                                 onChange={(event) => setResultForm((current) => ({ ...current, notes: event.target.value }))}
                                 rows={6}
                                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm leading-6 text-slate-900 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:border-slate-700"
                                 style={{ resize: 'none' }}
-                                placeholder="Notes détaillées pour l'examen Bactériologie..."
+                                placeholder={tx("Notes détaillées pour l'examen Bactériologie...")}
                               />
                             </div>
                           )}
@@ -940,11 +941,11 @@ export default function ActivityLab() {
                       )}
                       {isResultLocked ? (
                         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
-                          Cet examen a déjà été validé et transmis au médecin. Il ne peut plus être modifié par le laboratoire.
+                          {tx("Cet examen a déjà été validé et transmis au médecin. Il ne peut plus être modifié par le laboratoire.")}
                         </p>
                       ) : !canSubmitResult ? (
                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
-                          Cet examen est attribué à un autre technicien. Seul le technicien assigné ou le responsable peut transmettre le résultat.
+                          {tx("Cet examen est attribué à un autre technicien. Seul le technicien assigné ou le responsable peut transmettre le résultat.")}
                         </p>
                       ) : null}
                       <button
@@ -952,7 +953,7 @@ export default function ActivityLab() {
                         disabled={isSubmittingResult || !canSubmitResult || isResultLocked || (isNfsRequest && resultParameters.every((parameter) => !parameter.resultValue.trim()))}
                         className="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {isSubmittingResult ? "Enregistrement..." : resultButtonLabel}
+                        {isSubmittingResult ? tx("Enregistrement...") : txn(resultButtonLabel)}
                       </button>
                     </form>
                   </Panel>
@@ -966,10 +967,10 @@ export default function ActivityLab() {
       {showSendChoice ? (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Choix d’envoi du résultat</p>
-            <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">Comment transmettre le résultat ?</h3>
+            <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{tx("Choix d’envoi du résultat")}</p>
+            <h3 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{tx("Comment transmettre le résultat ?")}</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              {requesterSummary}{requesterPhone ? ` • ${requesterPhone}` : ""}
+              {txn(requesterSummary)}{requesterPhone ? ` • ${requesterPhone}` : ""}
             </p>
             <div className="mt-4 space-y-3">
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -982,8 +983,8 @@ export default function ActivityLab() {
                   className="mt-1 h-4 w-4"
                 />
                 <span>
-                  <span className="block font-semibold text-slate-900 dark:text-white">Envoyer au responsable de laboratoire pour validation</span>
-                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">Le responsable pourra valider le résultat avant l’envoi.</span>
+                  <span className="block font-semibold text-slate-900 dark:text-white">{tx("Envoyer au responsable de laboratoire pour validation")}</span>
+                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">{tx("Le responsable pourra valider le résultat avant l’envoi.")}</span>
                 </span>
               </label>
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -996,17 +997,17 @@ export default function ActivityLab() {
                   className="mt-1 h-4 w-4"
                 />
                 <span>
-                  <span className="block font-semibold text-slate-900 dark:text-white">Envoyer directement au demandeur</span>
-                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">Le résultat sera transmis directement au médecin ou au patient selon le demandeur.</span>
+                  <span className="block font-semibold text-slate-900 dark:text-white">{tx("Envoyer directement au demandeur")}</span>
+                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">{tx("Le résultat sera transmis directement au médecin ou au patient selon le demandeur.")}</span>
                 </span>
               </label>
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setShowSendChoice(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
-                Annuler
+                {tx("Annuler")}
               </button>
               <button type="button" onClick={submitResult} disabled={isSubmittingResult} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
-                {isSubmittingResult ? "Envoi..." : "Confirmer"}
+                {isSubmittingResult ? tx("Envoi...") : tx("Confirmer")}
               </button>
             </div>
           </div>

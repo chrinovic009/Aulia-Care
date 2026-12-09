@@ -14,6 +14,7 @@ import { formatConsultationId, formatDossierId, formatExamRequestId, formatPresc
 import { medicalHistoryKindLabel } from "../../utils/medicalHistoryLabels";
 import { calculateBmi } from "../../utils/vitals";
 import { getClinicDocumentBranding, documentLogoUrl } from "../../utils/clinicDocumentBranding";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type LabTestMetadata = {
   id: string;
@@ -31,10 +32,9 @@ type Department = {
   isParamedical?: boolean;
 };
 
-
 const formatDate = (value?: string | null) => {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 };
 
 const isNfsExam = (name?: string | null) =>
@@ -234,31 +234,31 @@ export default function PatientsMedecin() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <PageMeta title="Patients medecin | Aulia Care" description="Dossiers patients visibles par les medecins." />
+      <PageMeta title={tx("Patients medecin | Aulia Care")} description={tx("Dossiers patients visibles par les medecins.")} />
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase text-slate-500">Dossiers partages</p>
-            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">Visibilité patient</h1>
+            <p className="text-xs font-semibold uppercase text-slate-500">{tx("Dossiers partages")}</p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{tx("Visibilité patient")}</h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              Tous les medecins voient les dossiers. L'ecriture est reservee au medecin assigne ou au remplacant autorise par le shift.
+              {tx("Tous les medecins voient les dossiers. L'ecriture est reservee au medecin assigne ou au remplacant autorise par le shift.")}
             </p>
           </div>
           <button onClick={loadPatients} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
-            Actualiser
+            {tx("Actualiser")}
           </button>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-4">
-          <Metric label="Dossiers visibles" value={metrics.total} />
-          <Metric label="Ecriture autorisee" value={metrics.write} tone="green" />
-          <Metric label="Lecture seule" value={metrics.readonly} tone="blue" />
-          <Metric label="Prioritaires" value={metrics.urgent} tone="red" />
+          <Metric label={tx("Dossiers visibles")} value={metrics.total} />
+          <Metric label={tx("Ecriture autorisee")} value={metrics.write} tone="green" />
+          <Metric label={tx("Lecture seule")} value={metrics.readonly} tone="blue" />
+          <Metric label={tx("Prioritaires")} value={metrics.urgent} tone="red" />
         </div>
       </section>
 
-      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{txn(error)}</div>}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:sticky xl:top-5 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto">
@@ -266,7 +266,7 @@ export default function PatientsMedecin() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher nom, service, medecin..."
+              placeholder={tx("Rechercher nom, service, medecin...")}
               className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <div className="grid grid-cols-3 gap-2">
@@ -285,7 +285,7 @@ export default function PatientsMedecin() {
                       : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
                   }`}
                 >
-                  {label}
+                  {txn(label)}
                 </button>
               ))}
             </div>
@@ -293,9 +293,9 @@ export default function PatientsMedecin() {
 
           <div className="mt-4 space-y-3">
             {isLoading ? (
-              <p className="text-sm text-slate-500">Chargement...</p>
+              <p className="text-sm text-slate-500">{tx("Chargement...")}</p>
             ) : filteredPatients.length === 0 ? (
-              <p className="text-sm text-slate-500">Aucun dossier trouve.</p>
+              <p className="text-sm text-slate-500">{tx("Aucun dossier trouve.")}</p>
             ) : filteredPatients.map((patient) => (
               <button
                 key={patient.id}
@@ -308,11 +308,11 @@ export default function PatientsMedecin() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</p>
-                    <p className="mt-1 text-xs text-slate-500">{serviceLabel(patient)}</p>
-                    <p className="mt-1 text-xs text-slate-500">Envoye vers: {doctorLabel(patient.assignedDoctor)}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</p>
+                    <p className="mt-1 text-xs text-slate-500">{txn(serviceLabel(patient))}</p>
+                    <p className="mt-1 text-xs text-slate-500">{tx("Envoye vers:")} {txn(doctorLabel(patient.assignedDoctor))}</p>
                     {patient.hasPendingAppointmentWithoutConsultation ? (
-                      <span className="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">Non reçu</span>
+                      <span className="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">{tx("Non reçu")}</span>
                     ) : null}
                   </div>
                   <AccessBadge access={patient.access} />
@@ -321,17 +321,17 @@ export default function PatientsMedecin() {
             ))}
           </div>
           <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <span>Page {page} / {totalPages}</span>
+            <span>{tx("Page")} {txn(page)} / {txn(totalPages)}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1 || isLoading} className="rounded-lg border border-slate-200 px-2.5 py-2 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800">Préc.</button>
-              <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages || isLoading} className="rounded-lg border border-slate-200 px-2.5 py-2 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800">Suiv.</button>
+              <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1 || isLoading} className="rounded-lg border border-slate-200 px-2.5 py-2 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800">{tx("Préc.")}</button>
+              <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages || isLoading} className="rounded-lg border border-slate-200 px-2.5 py-2 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800">{tx("Suiv.")}</button>
             </div>
           </div>
         </aside>
 
         <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
           {!selectedPatient ? (
-            <p className="text-sm text-slate-500">Selectionnez un patient.</p>
+            <p className="text-sm text-slate-500">{tx("Selectionnez un patient.")}</p>
           ) : (
             <PatientRecord patient={selectedPatient} position={selectedPatientPosition} labTests={labTests} departments={departments} />
           )}
@@ -369,19 +369,19 @@ function PatientRecord({ patient, position, labTests, departments }: { patient: 
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
           <div className="space-y-4">
             <div className="inline-flex rounded-full bg-blue-100 px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700 dark:bg-blue-900/60 dark:text-blue-200">
-              Dossier Patient
+              {tx("Dossier Patient")}
             </div>
             <div className="max-w-2xl">
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</h2>
               <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600 dark:text-slate-300">
-                {serviceLabel(patient)} · {doctorLabel(patient.assignedDoctor)}
+                {txn(serviceLabel(patient))} · {txn(doctorLabel(patient.assignedDoctor))}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge label={patient.hasPendingAppointmentWithoutConsultation ? 'Non reçu' : workflowStatusLabel(patient.workflowStatus)} />
+              <StatusBadge label={patient.hasPendingAppointmentWithoutConsultation ? tx('Non reçu') : txn(workflowStatusLabel(patient.workflowStatus))} />
               <AccessBadge access={patient.access} />
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                {patient.priority ? `Priorité : ${patient.priority}` : "Priorité normale"}
+                {patient.priority ? tr("Priorité : {0}", patient.priority) : tx("Priorité normale")}
               </span>
             </div>
           </div>
@@ -392,42 +392,42 @@ function PatientRecord({ patient, position, labTests, departments }: { patient: 
               onClick={() => void printPatientRecord(patient, position, labTests, departments)}
               className="rounded-3xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:border-slate-600 dark:hover:bg-slate-900"
             >
-              🖨️ Imprimer le dossier
+              {tx("🖨️ Imprimer le dossier")}
             </button>
             <div className="rounded-3xl border border-slate-200 bg-white/90 px-5 py-4 text-sm dark:border-slate-800 dark:bg-slate-950">
-              <p className="text-xs uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">Accès</p>
+              <p className="text-xs uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">{tx("Accès")}</p>
               <p className="mt-2 font-semibold text-slate-900 dark:text-white">
-                {patient.access?.canWrite ? "Modification autorisée" : "Lecture seule"}
+                {patient.access?.canWrite ? tx("Modification autorisée") : tx("Lecture seule")}
               </p>
             </div>
           </div>
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <QuickStat label="ID dossier" value={formatDossierId(position || 1, patient)} />
-          <QuickStat label="Né le" value={patient.dateOfBirth ? formatDate(patient.dateOfBirth) : "-"} />
-          <QuickStat label="Sexe" value={patient.gender || "-"} />
-          <QuickStat label="Groupe sanguin" value={patient.bloodType || "-"} />
-          <QuickStat label="Téléphone" value={patient.phone || "-"} />
-          <QuickStat label="Email" value={patient.email || "-"} />
-          <QuickStat label="Adresse" value={patient.address || "-"} />
-          <QuickStat label="Profession" value={patient.profession || "-"} />
+          <QuickStat label={tx("ID dossier")} value={formatDossierId(position || 1, patient)} />
+          <QuickStat label={tx("Né le")} value={patient.dateOfBirth ? formatDate(patient.dateOfBirth) : "-"} />
+          <QuickStat label={tx("Sexe")} value={patient.gender || "-"} />
+          <QuickStat label={tx("Groupe sanguin")} value={patient.bloodType || "-"} />
+          <QuickStat label={tx("Téléphone")} value={patient.phone || "-"} />
+          <QuickStat label={tx("Email")} value={patient.email || "-"} />
+          <QuickStat label={tx("Adresse")} value={patient.address || "-"} />
+          <QuickStat label={tx("Profession")} value={patient.profession || "-"} />
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-aulia-teal">Lecture du dossier</p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{detailPage === 1 ? 'Synthèse clinique et dernières consultations' : 'Parcours, examens, prescriptions et hospitalisations'}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-aulia-teal">{tx("Lecture du dossier")}</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{detailPage === 1 ? tx('Synthèse clinique et dernières consultations') : tx('Parcours, examens, prescriptions et hospitalisations')}</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <button type="button" onClick={() => setDetailPage(1)} className={`rounded-xl px-3 py-2 font-semibold transition ${detailPage === 1 ? 'bg-aulia-navy text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`}>1 · Synthèse</button>
-          <button type="button" onClick={() => setDetailPage(2)} className={`rounded-xl px-3 py-2 font-semibold transition ${detailPage === 2 ? 'bg-aulia-navy text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`}>2 · Parcours</button>
+          <button type="button" onClick={() => setDetailPage(1)} className={`rounded-xl px-3 py-2 font-semibold transition ${detailPage === 1 ? 'bg-aulia-navy text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{tx("1 · Synthèse")}</button>
+          <button type="button" onClick={() => setDetailPage(2)} className={`rounded-xl px-3 py-2 font-semibold transition ${detailPage === 2 ? 'bg-aulia-navy text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{tx("2 · Parcours")}</button>
         </div>
       </div>
 
       {detailPage === 1 ? <div className="space-y-6">
-        <Section title="Signes vitaux">
+        <Section title={tx("Signes vitaux")}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[
               ["Température", "TEMPERATURE"],
@@ -443,43 +443,43 @@ function PatientRecord({ patient, position, labTests, departments }: { patient: 
             ].map(([label, type]) => {
               const vital = latestVital(patient, type);
               const reading = type === "__BMI__" ? calculateBmi(patient.vitalSigns) || "-" : vital ? `${vital.value} ${vital.unit || ""}`.trim() : "-";
-              return <Info key={type} label={label} value={reading} />;
+              return <Info key={type} label={txn(label)} value={reading} />;
             })}
           </div>
         </Section>
 
-        <Section title="Contacts famille">
+        <Section title={tx("Contacts famille")}>
           {(patient.familyContacts || []).length === 0 ? <Empty /> : (
             <div className="grid gap-3 md:grid-cols-2">
               {patient.familyContacts?.map((contact) => (
                 <div key={contact.id || contact.name} className="rounded-3xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                  <p className="font-semibold text-slate-900 dark:text-white">{contact.name}</p>
-                  <p className="mt-2 text-slate-500">{contact.relationship || "-"} · {contact.phone || "-"}</p>
-                  <p className="mt-1 text-slate-500">{contact.address || contact.email || "-"}</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{txn(contact.name)}</p>
+                  <p className="mt-2 text-slate-500">{txn(contact.relationship) || "-"} · {txn(contact.phone) || "-"}</p>
+                  <p className="mt-1 text-slate-500">{txn(contact.address) || txn(contact.email) || "-"}</p>
                 </div>
               ))}
             </div>
           )}
         </Section>
 
-        <Section title="Consultations récentes">
+        <Section title={tx("Consultations récentes")}>
           {consultations.length === 0 ? <Empty /> : (
             <div className="space-y-3">
               {pageItems(consultations, consultationsPage, 5).map((consultation, index) => (
                 <ClinicalConsultation key={consultation.id} consultation={consultation} displayId={formatConsultationId((consultationsPage - 1) * 5 + index + 1, patient)} />
               ))}
-              <InlinePagination page={consultationsPage} total={consultations.length} pageSize={5} onChange={setConsultationsPage} label="consultations" />
+              <InlinePagination page={consultationsPage} total={consultations.length} pageSize={5} onChange={setConsultationsPage} label={tx("consultations")} />
             </div>
           )}
         </Section>
       </div> : <div className="space-y-4">
-        <Section title="Historique médical">
+        <Section title={tx("Historique médical")}>
           {history.length === 0 ? <Empty /> : <div className="space-y-3">
             {pageItems(history, historyPage, 4).map((item) => <HistoryEventCard key={item.id} item={item} patient={patient} labTests={labTests} departments={departments} />)}
-            <InlinePagination page={historyPage} total={history.length} pageSize={4} onChange={setHistoryPage} label="événements" />
+            <InlinePagination page={historyPage} total={history.length} pageSize={4} onChange={setHistoryPage} label={tx("événements")} />
           </div>}
         </Section>
-        <Section title="Examens laboratoire">
+        <Section title={tx("Examens laboratoire")}>
           {labRequests.length === 0 ? <Empty /> : <div className="space-y-3">{pageItems(labRequests, labPage, 4).map((request, index) => (
             <TimelineCard
               key={request.id}
@@ -487,41 +487,41 @@ function PatientRecord({ patient, position, labTests, departments }: { patient: 
               subtitle={`${request.status} - ${formatDate(request.requestedAt)}`}
               text={
                 request.results?.length
-                  ? request.results
+                  ? txn(request.results
                       .map((result) => `${result.resultName || "Résultat"}: ${result.resultValue?.trim() || "Non renseigné"}${result.units ? ` ${result.units}` : ""}`)
-                      .join(", ")
-                  : "Resultat en attente."
+                      .join(", "))
+                  : tx("Resultat en attente.")
               }
             />
-          ))}<InlinePagination page={labPage} total={labRequests.length} pageSize={4} onChange={setLabPage} label="examens" /></div>}
+          ))}<InlinePagination page={labPage} total={labRequests.length} pageSize={4} onChange={setLabPage} label={tx("examens")} /></div>}
         </Section>
 
-        <Section title="Prescriptions">
+        <Section title={tx("Prescriptions")}>
           {prescriptions.length === 0 ? <Empty /> : <div className="space-y-3">{pageItems(prescriptions, prescriptionsPage, 4).map((prescription, index) => (
             <TimelineCard
               key={prescription.id}
               title={`${formatPrescriptionId((prescriptionsPage - 1) * 4 + index + 1, patient)} - ${prescription.prescriber?.displayName || prescription.status}`}
-              subtitle={formatDate(prescription.prescribingDate)}
-              text={prescription.lineItems?.map((line) => `${line.medication?.name || "Medicament"} - ${line.dosage || ""} - ${line.frequency || ""} - qte ${line.quantity || 1}`).join(", ") || prescription.instruction || "-"}
+              subtitle={txn(formatDate(prescription.prescribingDate))}
+              text={txn(prescription.lineItems?.map((line) => `${line.medication?.name || "Medicament"} - ${line.dosage || ""} - ${line.frequency || ""} - qte ${line.quantity || 1}`).join(", ")) || txn(prescription.instruction) || "-"}
             />
-          ))}<InlinePagination page={prescriptionsPage} total={prescriptions.length} pageSize={4} onChange={setPrescriptionsPage} label="prescriptions" /></div>}
+          ))}<InlinePagination page={prescriptionsPage} total={prescriptions.length} pageSize={4} onChange={setPrescriptionsPage} label={tx("prescriptions")} /></div>}
         </Section>
 
-        <Section title="Hospitalisations">
+        <Section title={tx("Hospitalisations")}>
           {hospitalizations.length === 0 ? <Empty /> : <div className="space-y-3">{pageItems(hospitalizations, hospitalizationsPage, 4).map((item) => (
             <TimelineCard
               key={item.id}
               title={`${item.status} ${item.bedNumber ? `- lit ${item.bedNumber}` : ""}`}
-              subtitle={formatDate(item.admittedAt)}
-              text={item.admissionReason || "Hospitalisation"}
+              subtitle={txn(formatDate(item.admittedAt))}
+              text={txn(item.admissionReason) || tx("Hospitalisation")}
             />
-          ))}<InlinePagination page={hospitalizationsPage} total={hospitalizations.length} pageSize={4} onChange={setHospitalizationsPage} label="hospitalisations" /></div>}
+          ))}<InlinePagination page={hospitalizationsPage} total={hospitalizations.length} pageSize={4} onChange={setHospitalizationsPage} label={tx("hospitalisations")} /></div>}
         </Section>
       </div>}
 
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-5 dark:border-slate-800">
-        {detailPage === 2 ? <button type="button" onClick={() => setDetailPage(1)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">Précédent</button> : null}
-        {detailPage === 1 ? <button type="button" onClick={() => setDetailPage(2)} className="rounded-xl bg-aulia-navy px-4 py-2 text-sm font-semibold text-white">Suivant</button> : null}
+        {detailPage === 2 ? <button type="button" onClick={() => setDetailPage(1)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">{tx("Précédent")}</button> : null}
+        {detailPage === 1 ? <button type="button" onClick={() => setDetailPage(2)} className="rounded-xl bg-aulia-navy px-4 py-2 text-sm font-semibold text-white">{tx("Suivant")}</button> : null}
       </div>
     </div>
   );
@@ -534,21 +534,21 @@ function pageItems<T>(items: T[], page: number, pageSize: number) {
 function InlinePagination({ page, total, pageSize, onChange, label }: { page: number; total: number; pageSize: number; onChange: (page: number) => void; label: string }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (total <= pageSize) return null;
-  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"><span>{total} {label} · page {page}/{totalPages}</span><div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => onChange(page - 1)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-700">Préc.</button><button type="button" disabled={page === totalPages} onClick={() => onChange(page + 1)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-700">Suiv.</button></div></div>;
+  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"><span>{txn(total)} {txn(label)} {tx("· page")} {txn(page)}/{txn(totalPages)}</span><div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => onChange(page - 1)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-700">{tx("Préc.")}</button><button type="button" disabled={page === totalPages} onClick={() => onChange(page + 1)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-700">{tx("Suiv.")}</button></div></div>;
 }
 
 function buildClinicalBulletList(lines: Array<{ label: string; value: string | null }>) {
   const visibleLines = lines.filter((line) => line.value && line.value.trim());
   if (!visibleLines.length) {
-    return <span className="text-slate-500 dark:text-slate-400">Non renseigné</span>;
+    return <span className="text-slate-500 dark:text-slate-400">{tx("Non renseigné")}</span>;
   }
 
   return (
     <div className="space-y-1 text-sm text-slate-700 dark:text-slate-300">
       {visibleLines.map((line) => (
         <div key={line.label}>
-          <span className="font-semibold text-slate-900 dark:text-white">{line.label} :</span>{" "}
-          <span>{line.value}</span>
+          <span className="font-semibold text-slate-900 dark:text-white">{txn(line.label)} :</span>{" "}
+          <span>{txn(line.value)}</span>
         </div>
       ))}
     </div>
@@ -708,7 +708,7 @@ function ClinicalConsultation({ consultation, displayId }: { consultation: NonNu
     ].filter(Boolean).join(" | ");
 
     if (!parsed || typeof parsed !== "object") {
-      return <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{fallbackText || "Aucune note clinique."}</p>;
+      return <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{txn(fallbackText) || tx("Aucune note clinique.")}</p>;
     }
 
     const parsedObject = parsed as Record<string, any>;
@@ -724,14 +724,14 @@ function ClinicalConsultation({ consultation, displayId }: { consultation: NonNu
 
     return (
       <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <Info label="Histoire de la maladie" value={illness || "Non renseignée"} />
-        <Info label="Antécédents" value={antecedents} />
-        <Info label="Anamnèse" value={anamnese} />
-        <Info label="Examen clinique" value={examClinical} />
-        <Info label="Diagnostic" value={diagnostic} />
-        <Info label="Orientation" value={orientation || "En attente des résultats ou non renseignée"} />
-        <Info label="Prise en charge" value={care || "Non renseignée"} />
-        <Info label="Consignes & Suivi" value={followUp} />
+        <Info label={tx("Histoire de la maladie")} value={illness || "Non renseignée"} />
+        <Info label={tx("Antécédents")} value={antecedents} />
+        <Info label={tx("Anamnèse")} value={anamnese} />
+        <Info label={tx("Examen clinique")} value={examClinical} />
+        <Info label={tx("Diagnostic")} value={diagnostic} />
+        <Info label={tx("Orientation")} value={orientation || "En attente des résultats ou non renseignée"} />
+        <Info label={tx("Prise en charge")} value={care || "Non renseignée"} />
+        <Info label={tx("Consignes & Suivi")} value={followUp} />
       </div>
     );
   };
@@ -740,10 +740,10 @@ function ClinicalConsultation({ consultation, displayId }: { consultation: NonNu
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div>
-          <p className="font-semibold text-slate-900 dark:text-white">{displayId} - {consultation.chiefComplaint || "Consultation médicale"}</p>
-          <p className="mt-1 text-xs text-slate-500">{formatDate(consultation.createdAt)} - {consultation.provider?.displayName || "Médecin"}</p>
+          <p className="font-semibold text-slate-900 dark:text-white">{txn(displayId)} - {txn(consultation.chiefComplaint) || tx("Consultation médicale")}</p>
+          <p className="mt-1 text-xs text-slate-500">{txn(formatDate(consultation.createdAt))} - {txn(consultation.provider?.displayName) || tx("Médecin")}</p>
         </div>
-        <StatusBadge label={consultation.status} />
+        <StatusBadge label={txn(consultation.status)} />
       </div>
 
       {renderClinicalSection()}
@@ -826,10 +826,10 @@ function HistoryEventCard({ item, patient, labTests, departments }: { item: NonN
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-950">
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div>
-          <p className="font-semibold text-slate-900 dark:text-white">{title}</p>
-          <p className="mt-1 text-xs text-slate-500">{formatDate(item.eventDate)} - {item.createdBy?.displayName || "Systeme"}</p>
+          <p className="font-semibold text-slate-900 dark:text-white">{txn(title)}</p>
+          <p className="mt-1 text-xs text-slate-500">{txn(formatDate(item.eventDate))} - {txn(item.createdBy?.displayName) || tx("Systeme")}</p>
         </div>
-        <StatusBadge label={getHistoryBadgeLabel(item.kind, parsed, patient)} />
+        <StatusBadge label={txn(getHistoryBadgeLabel(item.kind, parsed, patient))} />
       </div>
       <div className="mt-4">{renderHistoryDetails(item.kind, parsed, patient, labTests, departments)}</div>
     </div>
@@ -882,17 +882,17 @@ function parseHistoryDetails(details: string) {
 
 function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient, labTests: LabTestMetadata[], departments: Department[]) {
   if (!parsed || typeof parsed !== "object") {
-    return <p className="text-slate-600 dark:text-slate-300">{String(parsed || "-")}</p>;
+    return <p className="text-slate-600 dark:text-slate-300">{txn(String(parsed || "-"))}</p>;
   }
 
   if (kind === "MEDICAL_CONSULTATION") {
     return (
       <div className="grid gap-4 md:grid-cols-2">
-        <Info label="Antecedents" value={joinValues(parsed.medicalHistory, ["knownDiseases", "surgeries", "allergies", "currentMedications", "familyHistory"])} />
-        <Info label="Anamnese" value={joinValues(parsed.currentSymptoms, ["onset", "painLocation", "intensity", "aggravatingFactors", "associatedSymptoms"])} />
-        <Info label="Examen clinique" value={joinValues(parsed.clinicalExam, ["generalState", "auscultation", "palpation", "focusedExam"])} />
-        <Info label="Diagnostic" value={[parsed.diagnosis?.principal, ...(parsed.diagnosis?.hypotheses || [])].filter(Boolean).join(" | ") || "-"} />
-        <Info label="Consignes & Suivi" value={formatFollowUpSummary(parsed) || "-"} />
+        <Info label={tx("Antecedents")} value={joinValues(parsed.medicalHistory, ["knownDiseases", "surgeries", "allergies", "currentMedications", "familyHistory"])} />
+        <Info label={tx("Anamnese")} value={joinValues(parsed.currentSymptoms, ["onset", "painLocation", "intensity", "aggravatingFactors", "associatedSymptoms"])} />
+        <Info label={tx("Examen clinique")} value={joinValues(parsed.clinicalExam, ["generalState", "auscultation", "palpation", "focusedExam"])} />
+        <Info label={tx("Diagnostic")} value={[parsed.diagnosis?.principal, ...(parsed.diagnosis?.hypotheses || [])].filter(Boolean).join(" | ") || "-"} />
+        <Info label={tx("Consignes & Suivi")} value={formatFollowUpSummary(parsed) || "-"} />
       </div>
     );
   }
@@ -919,23 +919,23 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
       return (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <Info label="Nom de l'examen" value={examName} />
-            <Info label="Département" value={department} />
-            <Info label="Prix de l'examen" value={formatCurrencyValue(price)} />
-            <Info label="Délai" value={delayValue} />
+            <Info label={tx("Nom de l'examen")} value={examName} />
+            <Info label={tx("Département")} value={department} />
+            <Info label={tx("Prix de l'examen")} value={formatCurrencyValue(price)} />
+            <Info label={tx("Délai")} value={delayValue} />
           </div>
           {nfsParameters.length > 0 ? (
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-              <p className="font-semibold text-slate-900 dark:text-white">Resultats</p>
+              <p className="font-semibold text-slate-900 dark:text-white">{tx("Resultats")}</p>
               <div className="mt-4 space-y-3">
                 {nfsParameters.map((parameter: any, index: number) => (
                   <div key={`nfs-param-${index}`} className="rounded-2xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
-                    <p className="font-medium text-slate-800 dark:text-slate-100">{parameter.labTestParameter?.name || "Paramètre"}</p>
+                    <p className="font-medium text-slate-800 dark:text-slate-100">{txn(parameter.labTestParameter?.name) || tx("Paramètre")}</p>
                     <p className="mt-1 text-slate-600 dark:text-slate-300">
-                      {formatLabResultParameter(parameter)}
+                      {txn(formatLabResultParameter(parameter))}
                     </p>
-                    {parameter.labTestParameter?.referenceRange ? <p className="mt-1 text-slate-600 dark:text-slate-300">Référence: {parameter.labTestParameter.referenceRange}</p> : null}
-                    {parameter.interpretation ? <p className="mt-1 text-slate-600 dark:text-slate-300">Interprétation: {parameter.interpretation}</p> : null}
+                    {parameter.labTestParameter?.referenceRange ? <p className="mt-1 text-slate-600 dark:text-slate-300">{tx("Référence:")} {txn(parameter.labTestParameter.referenceRange)}</p> : null}
+                    {parameter.interpretation ? <p className="mt-1 text-slate-600 dark:text-slate-300">{tx("Interprétation:")} {txn(parameter.interpretation)}</p> : null}
                   </div>
                 ))}
               </div>
@@ -951,13 +951,13 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
 
     return (
       <div className="grid gap-4 md:grid-cols-2">
-        <Info label="Nom de l'examen" value={examName} />
-        <Info label="Département" value={department} />
-        <Info label="Prix de l'examen" value={formatCurrencyValue(price)} />
-        <Info label="Résultat" value={resultValue} />
-        <Info label="Valeur de référence" value={referenceValue} />
-        <Info label="Délai" value={delayValue} />
-        <Info label="Interprétation" value={interpretation} />
+        <Info label={tx("Nom de l'examen")} value={examName} />
+        <Info label={tx("Département")} value={department} />
+        <Info label={tx("Prix de l'examen")} value={formatCurrencyValue(price)} />
+        <Info label={tx("Résultat")} value={resultValue} />
+        <Info label={tx("Valeur de référence")} value={referenceValue} />
+        <Info label={tx("Délai")} value={delayValue} />
+        <Info label={tx("Interprétation")} value={interpretation} />
       </div>
     );
   }
@@ -974,13 +974,13 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
 
     return (
       <div className="grid gap-4 md:grid-cols-2">
-        <Info label="Nom du médicament" value={medicationName} />
-        <Info label="Voie" value={route} />
-        <Info label="Posologie" value={dosage} />
-        <Info label="Quantité" value={quantity} />
-        <Info label="Fréquence" value={frequency} />
-        <Info label="Durée" value={duration} />
-        <Info label="Conseil" value={advice} />
+        <Info label={tx("Nom du médicament")} value={medicationName} />
+        <Info label={tx("Voie")} value={route} />
+        <Info label={tx("Posologie")} value={dosage} />
+        <Info label={tx("Quantité")} value={quantity} />
+        <Info label={tx("Fréquence")} value={frequency} />
+        <Info label={tx("Durée")} value={duration} />
+        <Info label={tx("Conseil")} value={advice} />
       </div>
     );
   }
@@ -990,9 +990,9 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
     const consultationValue = consultation?.chiefComplaint || consultation?.status || parsed.consultationName || parsed.consultationTitle || "-";
     return (
       <div className="grid gap-3 md:grid-cols-2">
-        <Info label="Medecin oriente" value={parsed.physicianName || parsed.physicianId || "-"} />
-        <Info label="Consultation créée" value={consultationValue} />
-        <Info label="Observation infirmière" value={parsed.notes || "-"} />
+        <Info label={tx("Medecin oriente")} value={parsed.physicianName || parsed.physicianId || "-"} />
+        <Info label={tx("Consultation créée")} value={consultationValue} />
+        <Info label={tx("Observation infirmière")} value={parsed.notes || "-"} />
       </div>
     );
   }
@@ -1000,11 +1000,11 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
   if (kind === "ADMISSION_METADATA") {
     return (
       <div className="grid gap-3 md:grid-cols-2">
-        <Info label="Date de naissance" value={parsed.dateOfBirth || "-"} />
-        <Info label="Age" value={parsed.age ? `${parsed.age} ans` : "-"} />
-        <Info label="Profession" value={parsed.profession || "-"} />
-        <Info label="Receptionniste" value={parsed.receptionistName || "-"} />
-        <Info label="Contacts famille" value={Array.isArray(parsed.familyContacts) && parsed.familyContacts.length ? parsed.familyContacts.map((contact: any) => `${contact.name || "-"} (${contact.relation || "-"}) ${contact.phone || ""}`).join(" | ") : "-"} />
+        <Info label={tx("Date de naissance")} value={parsed.dateOfBirth || "-"} />
+        <Info label={tx("Age")} value={parsed.age ? `${parsed.age} ans` : "-"} />
+        <Info label={tx("Profession")} value={parsed.profession || "-"} />
+        <Info label={tx("Receptionniste")} value={parsed.receptionistName || "-"} />
+        <Info label={tx("Contacts famille")} value={Array.isArray(parsed.familyContacts) && parsed.familyContacts.length ? parsed.familyContacts.map((contact: any) => `${contact.name || "-"} (${contact.relation || "-"}) ${contact.phone || ""}`).join(" | ") : "-"} />
       </div>
     );
   }
@@ -1012,10 +1012,10 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
   if (kind === "NOUVELLE_VISITE") {
     return (
       <div className="grid gap-3 md:grid-cols-2">
-        <Info label="Service oriente" value={parsed.serviceName || "-"} />
-        <Info label="Date prevue" value={parsed.scheduledAt ? new Date(parsed.scheduledAt).toLocaleString("fr-FR") : "-"} />
-        <Info label="Motif" value={parsed.reason || "-"} />
-        <Info label="Statut parcours" value={workflowStatusLabel(parsed.workflowStatus)} />
+        <Info label={tx("Service oriente")} value={parsed.serviceName || "-"} />
+        <Info label={tx("Date prevue")} value={parsed.scheduledAt ? new Date(parsed.scheduledAt).toLocaleString(appLocale()) : "-"} />
+        <Info label={tx("Motif")} value={parsed.reason || "-"} />
+        <Info label={tx("Statut parcours")} value={workflowStatusLabel(parsed.workflowStatus)} />
       </div>
     );
   }
@@ -1025,7 +1025,7 @@ function renderHistoryDetails(kind: string, parsed: any, patient: DoctorPatient,
       {Object.entries(parsed)
         .filter(([, value]) => value !== null && value !== "" && value !== undefined)
         .map(([key, value]) => (
-          <Info key={key} label={humanizeKey(key)} value={typeof value === "object" ? formatObjectValue(value) : String(value)} />
+          <Info key={key} label={txn(humanizeKey(key))} value={typeof value === "object" ? formatObjectValue(value) : String(value)} />
         ))}
     </div>
   );
@@ -1087,7 +1087,7 @@ async function printPatientRecord(patient: DoctorPatient, position?: number, lab
     const legalReferences = [["RCCM", clinic.rccmNumber], ["NIF", clinic.taxNumber], ["ID", clinic.nationalIdNumber]].filter(([, value]) => Boolean(value)).map(([label, value]) => `${label}: ${value}`).join(" | ");
   const formatDateString = (value?: string | null) => {
     if (!value) return "—";
-    return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    return new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   };
 
   const familyRows = (patient.familyContacts || []).map((contact) => `
@@ -1424,7 +1424,7 @@ async function printPatientRecord(patient: DoctorPatient, position?: number, lab
             </div>
             <div class="title">
               <div class="document-type">Dossier Patient Administratif</div>
-              <div class="date">Créé le ${new Date().toLocaleDateString('fr-FR')}</div>
+              <div class="date">Créé le ${new Date().toLocaleDateString(appLocale())}</div>
             </div>
           </div>
 
@@ -1435,7 +1435,7 @@ async function printPatientRecord(patient: DoctorPatient, position?: number, lab
                 <tr><td class="label">Nom complet</td><td>${formatDoctorPatientName(patient)}</td></tr>
                 <tr><td class="label">ID patient</td><td>${formatDossierId(position || 1, patient)}</td></tr>
                 <tr><td class="label">Sexe</td><td>${patient.gender || '—'}</td></tr>
-                <tr><td class="label">Date de naissance</td><td>${patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString('fr-FR') : '—'}</td></tr>
+                <tr><td class="label">Date de naissance</td><td>${patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString(appLocale()) : '—'}</td></tr>
                 <tr><td class="label">Téléphone</td><td>${patient.phone || '—'}</td></tr>
                 <tr><td class="label">Email</td><td>${patient.email || '—'}</td></tr>
                 <tr><td class="label">Adresse</td><td>${patient.address || '—'}</td></tr>

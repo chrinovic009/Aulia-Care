@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Get,
+  Param,
   Req,
   Res,
   UseGuards,
@@ -26,10 +27,12 @@ import { UpdateUserDto } from '../users/dto/update-user.dto';
 import { ChangePinDto } from './dto/change-pin.dto';
 import { ChangePasswordDto, RequestPasswordResetDto } from './dto/change-password.dto';
 import { VerifyPinDto } from './dto/verify-pin.dto';
+import { runWithRequestContext } from '../core/request-context';
+import { TwoFactorService } from './two-factor.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly twoFactor: TwoFactorService) {}
 
   private readCookie(request: Request, name: string): string | undefined {
     const prefix = `${name}=`;
@@ -113,24 +116,31 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(@Body() payload: LoginDto, @Res({ passthrough: true }) response: Response) {
-    const user = await this.authService.validateUser(
-      payload.identifier,
-      payload.password,
+    const user = await runWithRequestContext(
+      { userId: 'public-login', role: 'AUTH_LOGIN', route: 'POST /auth/login' },
+      () => this.authService.validateUser(payload.identifier, payload.password),
     );
 
     if (!user) {
       throw new UnauthorizedException('Identifiants invalides');
     }
+    await runWithRequestContext(
+      { userId: user.id, clinicId: user.clinicId, role: user.primaryRole, route: 'POST /auth/login' },
+      () => this.twoFactor.assertLogin(user.id, payload.otp),
+    );
 
-    const session = await this.authService.login({
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      displayName: user.displayName,
-      primaryRole: user.primaryRole || 'PATIENT',
-      status: user.status,
-      mustChangePassword: user.mustChangePassword,
-    });
+    const session = await runWithRequestContext(
+      { userId: user.id, clinicId: user.clinicId, role: user.primaryRole, route: 'POST /auth/login' },
+      () => this.authService.login({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        displayName: user.displayName,
+        primaryRole: user.primaryRole || 'PATIENT',
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
+      }),
+    );
     this.setSessionCookies(response, session);
     return { user: session.user };
   }
@@ -141,7 +151,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('password-reset-requests')
   requestPasswordReset(@Body() body: RequestPasswordResetDto) {
-    return this.authService.requestPasswordReset(body.identifier);
+    return runWithRequestContext(
+      { userId: 'public-password-reset', role: 'AUTH_LOGIN', route: 'POST /auth/password-reset-requests' },
+      () => this.authService.requestPasswordReset(body.identifier),
+    );
   }
 
   // 🔓 PUBLIC - Renouvellement du token
@@ -261,4 +274,31 @@ export class AuthController {
   async verifyPin(@CurrentUser() user: any, @Body() body: VerifyPinDto) {
     return this.authService.verifyPin(user.userId, body.pin, user.sessionId);
   }
+
+  // Double authentification (application d'authentification, code à 6 chiffres).
+  @UseGuards(JwtAuthGuard)
+  @Get('two-factor')
+  twoFactorStatus(@CurrentUser() user: { userId: string }) { return this.twoFactor.status(user.userId); }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('two-factor/setup')
+  twoFactorSetup(@CurrentUser() user: { userId: string }) { return this.twoFactor.setup(user.userId); }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 15 * 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('two-factor/enable')
+  twoFactorEnable(@CurrentUser() user: { userId: string }, @Body() body: { code?: string }) { return this.twoFactor.enable(user.userId, body?.code); }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 15 * 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('two-factor/disable')
+  twoFactorDisable(@CurrentUser() user: { userId: string }, @Body() body: { code?: string }) { return this.twoFactor.disable(user.userId, body?.code); }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('two-factor/reset/:userId')
+  twoFactorReset(@CurrentUser() user: { userId: string }, @Param('userId') userId: string) { return this.twoFactor.adminReset(user.userId, userId); }
 }
