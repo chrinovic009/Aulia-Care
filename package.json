@@ -62,10 +62,11 @@
   "overrides": {
     "vite": "6.4.6",
     "proxy-addr": "2.0.8",
-    "engine.io": "6.6.11",
+    "engine.io": "6.6.13",
     "body-parser": "2.4.0",
     "multer": "2.5.0",
-    "qs": "6.17.1"
+    "qs": "6.17.1",
+    "ws": "8.23.1"
   },
   "engines": {
     "node": ">=22.0.0",

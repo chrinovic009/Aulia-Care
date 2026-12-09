@@ -8,8 +8,27 @@ const MAX_PAGES = 60;
  * lines of placed cells. A scanned PDF (image only) has no text: the list is
  * then typed by the reception.
  */
+/** Text items read from a page (the part of the pdfjs API this module uses). */
+type PdfTextItem = { str?: string; transform: number[]; width: number };
+type PdfModule = {
+  getDocument(options: Record<string, unknown>): {
+    promise: Promise<{
+      numPages: number;
+      getPage(pageNumber: number): Promise<{ getTextContent(): Promise<{ items: PdfTextItem[] }> }>;
+      destroy(): Promise<void>;
+    }>;
+  };
+};
+
+/**
+ * pdfjs is published as an ES module with top-level await: it cannot be
+ * required from the CommonJS build, so it is loaded with a native import()
+ * that the TypeScript compiler does not rewrite into require().
+ */
+const importEsm = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<PdfModule>;
+
 export async function pdfLines(buffer: Buffer): Promise<PlacedCell[][]> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
+  const pdfjs = await importEsm('pdfjs-dist/legacy/build/pdf.mjs');
   const document = await pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 }).promise;
   const lines: PlacedCell[][] = [];
   try {
