@@ -9,6 +9,7 @@ import {
   fetchNursingPatients,
   fetchNursingTeam,
   recordNursingAct,
+  type EarlyWarningOutcome,
   type ActDefinition,
   type ActField,
   type ActValue,
@@ -33,7 +34,7 @@ type Props = {
   submitLabel?: string;
 };
 
-export type SaveOutcome = { alert: boolean; alertReasons: string[]; title?: string };
+export type SaveOutcome = { alert: boolean; alertReasons: string[]; title?: string; earlyWarning?: EarlyWarningOutcome | null };
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-200/60 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-slate-700/50";
@@ -333,6 +334,17 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
         </div>
       </header>
 
+      {saved?.earlyWarning && (
+        saved.earlyWarning.computed ? (
+          <div className={`mt-3 rounded-2xl p-4 text-sm ${saved.earlyWarning.risk === "ELEVE" ? "bg-rose-600 text-white" : saved.earlyWarning.risk === "MOYEN" ? "bg-orange-100 text-orange-900" : saved.earlyWarning.risk === "FAIBLE_ALERTE_ROUGE" ? "bg-amber-100 text-amber-900" : "bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-100"}`} role="status">
+            <p className="font-semibold">NEWS2 : {saved.earlyWarning.score ?? "?"} — {saved.earlyWarning.riskLabel}</p>
+            <p className="mt-1">{saved.earlyWarning.response}</p>
+            {saved.earlyWarning.missing.length > 0 && <p className="mt-1 text-xs">Paramètres manquants : {saved.earlyWarning.missing.join(", ")}</p>}
+            {saved.earlyWarning.escalate && <p className="mt-1 text-xs font-semibold">Le médecin du patient (et le médecin de garde si le risque est élevé) a été prévenu.</p>}
+            <p className="mt-1 text-xs">Prochaines constantes avant {new Date(saved.earlyWarning.nextObservationDue).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.</p>
+          </div>
+        ) : <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">NEWS2 non calculé : {saved.earlyWarning.reason}</p>
+      )}
       {saved && (
         <div className={`mt-5 flex items-start gap-3 rounded-2xl p-4 text-sm ${saved.alert ? "bg-rose-50 text-rose-900 dark:bg-rose-500/10 dark:text-rose-100" : "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100"}`} role="status">
           {saved.alert ? <AlertTriangle size={18} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0" />}

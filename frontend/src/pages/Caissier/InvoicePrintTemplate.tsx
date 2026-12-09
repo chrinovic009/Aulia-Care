@@ -2,8 +2,11 @@ import { BRAND_FONT, BRAND_COLORS } from "../../config/brand";
 import React from "react";
 import { formatInvoiceId } from "../../utils/formatId";
 import type { ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import type { FiscalInvoice } from "../../api/hospitalFlows";
 
 interface InvoicePrintProps {
+  /** DGI mention and, once normalised, the elements printed by the fiscal device. */
+  fiscal?: FiscalInvoice | null;
   patientName: string;
   patientPhone?: string;
   patientEmail?: string;
@@ -119,6 +122,7 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
   visitItems,
   visitTotalAmount,
   clinicBranding,
+  fiscal,
 }) => {
   const resolvedBranding: ClinicDocumentBranding = clinicBranding || { name: "Aulia Care" };
   const [firstName, ...restNames] = patientName.trim().split(/\s+/);
@@ -314,6 +318,18 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
         <div style={{ marginBottom: "10mm", fontSize: "10px", borderTop: `1px solid ${BRAND_COLORS.printRule}`, paddingTop: "5mm" }}>
           <strong>Remarques:</strong>
           <p style={{ margin: "2mm 0", whiteSpace: "pre-wrap" }}>{remarks}</p>
+        </div>
+      )}
+
+      {fiscal?.mention && (
+        <div style={{ marginBottom: "6mm", fontSize: "10px", border: `1px solid ${BRAND_COLORS.printRule}`, padding: "3mm" }}>
+          <strong>{fiscal.mention}</strong>
+          {fiscal.normalization && (
+            <p style={{ margin: "2mm 0 0" }}>
+              Code DEF/DGI : {fiscal.normalization.defCode} · Compteurs : {fiscal.normalization.defCounters} · DEF : {fiscal.normalization.defNim} · {new Date(fiscal.normalization.defDateTime).toLocaleString("fr-FR")}
+              {fiscal.normalization.buyerNif ? ` · NIF acheteur : ${fiscal.normalization.buyerNif}` : ""}{fiscal.nif ? ` · NIF vendeur : ${fiscal.nif}` : ""}
+            </p>
+          )}
         </div>
       )}
 

@@ -662,7 +662,8 @@ export class PharmacyService {
     });
   }
 
-  private async consumeMedication(
+  /** FEFO stock issue, shared with ward requisitions; the caller owns the transaction. */
+  async consumeMedication(
     tx: Prisma.TransactionClient,
     medicationId: string,
     quantity: number,

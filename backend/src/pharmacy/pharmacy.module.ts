@@ -7,5 +7,6 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [PharmacyController],
   providers: [PharmacyService],
+  exports: [PharmacyService],
 })
 export class PharmacyModule {}

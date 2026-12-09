@@ -7,9 +7,13 @@ export const DOCUMENT_KINDS = {
   LETTRE_LIAISON: { prefix: 'LL', label: 'Lettre de liaison', roles: ['PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MEDICAL_DIRECTOR', 'MIDWIFE'], required: ['destinataire', 'motif', 'resume'] },
   CR_SORTIE: { prefix: 'CRS', label: 'Compte rendu d’hospitalisation (sortie)', roles: ['PHYSICIAN', 'SURGEON', 'MEDICAL_DIRECTOR'], required: ['hospitalizationId', 'diagnosticPrincipal', 'resume', 'traitementSortie', 'suivi'] },
   DECLARATION_NAISSANCE: { prefix: 'DN', label: 'Déclaration de naissance (état civil)', roles: ['MIDWIFE', 'PHYSICIAN', 'MEDICAL_DIRECTOR'], required: ['nomEnfant', 'sexe', 'dateHeure', 'lieu', 'nomMere'] },
+  ORDONNANCE_SORTIE: { prefix: 'OS', label: 'Ordonnance de sortie', roles: ['PHYSICIAN', 'SURGEON', 'MEDICAL_DIRECTOR'], required: ['hospitalizationId', 'lignes'] },
+  DECHARGE_CONTRE_AVIS: { prefix: 'DCA', label: 'Décharge de sortie contre avis médical', roles: ['PHYSICIAN', 'SURGEON', 'MEDICAL_DIRECTOR', 'MIDWIFE'], required: ['hospitalizationId', 'risquesExpliques', 'signataireNom', 'signataireQualite'] },
   CONSENTEMENT: { prefix: 'CE', label: 'Consentement éclairé', roles: ['PHYSICIAN', 'SURGEON', 'ANESTHESIOLOGIST', 'MIDWIFE', 'MEDICAL_DIRECTOR'], required: ['acte', 'informationDonnee', 'signataireNom', 'signataireQualite'] },
 } as const;
 export type DocumentKind = keyof typeof DOCUMENT_KINDS;
+/** Documents that belong to one hospital stay (their `hospitalizationId` is checked and stored). */
+export const STAY_DOCUMENT_KINDS: readonly DocumentKind[] = ['CR_SORTIE', 'ORDONNANCE_SORTIE', 'DECHARGE_CONTRE_AVIS'];
 export const isDocumentKind = (value: unknown): value is DocumentKind => typeof value === 'string' && value in DOCUMENT_KINDS;
 
 const MAX_SIGNATURE = 300_000;
@@ -33,6 +37,28 @@ export function validateContent(kind: DocumentKind, input: Record<string, unknow
     content.jours = days;
   }
   if (kind === 'DECLARATION_NAISSANCE' && !['M', 'F'].includes(String(content.sexe))) throw new Error('Sexe de l’enfant : M ou F.');
+  if (kind === 'ORDONNANCE_SORTIE') {
+    const lines = String(content.lignes).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (!lines.length || lines.some((line) => line.length < 3)) throw new Error('Une ligne par médicament : nom, dosage, posologie et durée.');
+    if (lines.length > 30) throw new Error('Une ordonnance de sortie compte au plus 30 lignes.');
+    content.lignes = lines.join('\n');
+    content.nombreLignes = lines.length;
+  }
+  if (kind === 'DECHARGE_CONTRE_AVIS') {
+    if (String(content.risquesExpliques).length < 20) throw new Error('Décrivez les risques expliqués au patient (au moins une phrase complète).');
+    const mode = content.modeSignature === 'TACTILE' ? 'ELECTRONIQUE' : String(content.modeSignature ?? 'ELECTRONIQUE');
+    if (!['ELECTRONIQUE', 'PAPIER', 'REFUS'].includes(mode)) throw new Error('Mode de signature : électronique, papier ou refus de signer.');
+    content.modeSignature = mode;
+    if (mode === 'REFUS') {
+      if (!content.temoin1 || !content.temoin2 || content.temoin1 === content.temoin2) throw new Error('Refus de signer : deux témoins distincts (nom et fonction) attestent l’information donnée.');
+    }
+    const signature = input.signature;
+    if (mode === 'ELECTRONIQUE') {
+      if (typeof signature !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signature)) throw new Error('Signature du patient (ou de son représentant) requise.');
+      if (signature.length > MAX_SIGNATURE) throw new Error('Image de signature trop volumineuse.');
+      content.signature = signature;
+    }
+  }
   if (kind === 'CONSENTEMENT') {
     const signature = input.signature;
     const scanned = content.modeSignature === 'PAPIER';

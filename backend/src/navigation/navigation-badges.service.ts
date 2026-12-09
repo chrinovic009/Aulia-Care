@@ -1,3 +1,4 @@
+import { practisedSpecialty } from '../medical-governance/referral-rules';
 import { Injectable } from '@nestjs/common';
 import { arrivalFilterFor } from '../nursing/arrival-routing';
 import { RoleSlug } from '@prisma/client';
@@ -50,7 +51,14 @@ export class NavigationBadgesService {
     if (has(RoleSlug.PHYSICIAN)) {
       add('doctorPatients', () => this.prisma.patient.count({ where: { clinicId, deletedAt: null, workflowStatus: 'EN_ATTENTE_MEDECIN', consultations: { some: { providerId: actor.id, deletedAt: null, status: { in: ['DRAFT', 'IN_PROGRESS'] } } } } }), 'patient(s) en attente de consultation');
       add('doctorDrafts', () => this.prisma.consultation.count({ where: { providerId: actor.id, deletedAt: null, status: 'IN_PROGRESS' } }), 'consultation(s) en cours');
-      add('doctorReferrals', () => this.prisma.consultationReferral.count({ where: { clinicId, recipientId: actor.id, status: 'REQUESTED' } }), 'avis demandé(s)');
+    }
+    if (has(RoleSlug.PHYSICIAN, RoleSlug.SURGEON, RoleSlug.ANESTHESIOLOGIST, RoleSlug.MIDWIFE)) {
+      // Requests addressed to me, and those addressed to my specialty that nobody has taken yet.
+      add('doctorReferrals', async () => {
+        const me = await this.prisma.user.findFirst({ where: { id: actor.id, clinicId }, select: { primaryRole: true, specialty: true } });
+        const specialty = me ? practisedSpecialty(me) : null;
+        return this.prisma.consultationReferral.count({ where: { clinicId, status: 'REQUESTED', senderId: { not: actor.id }, OR: [{ recipientId: actor.id }, ...(specialty ? [{ recipientId: null, targetSpecialty: specialty }] : [])] } });
+      }, 'avis demandé(s)');
     }
     if (has(RoleSlug.LAB_TECHNICIAN, RoleSlug.LAB_MANAGER)) {
       add('labActivity', () => this.prisma.labRequest.count({ where: { clinicId, deletedAt: null, status: { in: ['REQUESTED', 'COLLECTED', 'RECEIVED', 'IN_ANALYSIS'] }, requestedAt: { gte: since } } }), 'analyse(s) à traiter');

@@ -21,6 +21,8 @@ const LABELS: Record<string, string> = {
   modeSortie: "Mode de sortie", nomEnfant: "Nom de l’enfant", sexe: "Sexe (M/F)", dateHeure: "Date et heure de naissance", lieu: "Lieu de naissance", poids: "Poids (g)", nomMere: "Nom de la mère",
   dateNaissanceMere: "Date de naissance de la mère", nomPere: "Nom du père", adresse: "Adresse des parents", acte: "Acte proposé", benefices: "Bénéfices attendus", risques: "Risques expliqués",
   alternatives: "Alternatives", signataireNom: "Nom du signataire", signataireQualite: "Qualité (patient, parent, tuteur)", jours: "Jours",
+  lignes: "Médicaments (une ligne par médicament : nom, dosage, posologie, durée)", nombreLignes: "Nombre de lignes", risquesExpliques: "Risques de la sortie expliqués au patient",
+  temoin1: "Témoin 1 (nom et fonction)", temoin2: "Témoin 2 (nom et fonction)",
 };
 const FIELDS: Record<string, string[]> = {
   CERTIFICAT_MEDICAL: ["constatations", "conclusion"],
@@ -29,8 +31,12 @@ const FIELDS: Record<string, string[]> = {
   CR_SORTIE: ["service", "dateEntree", "dateSortie", "motifAdmission", "diagnosticPrincipal", "diagnosticsAssocies", "traitementsRecus", "resume", "traitementSortie", "suivi", "modeSortie"],
   DECLARATION_NAISSANCE: ["nomEnfant", "sexe", "dateHeure", "lieu", "poids", "nomMere", "dateNaissanceMere", "nomPere", "adresse"],
   CONSENTEMENT: ["acte", "benefices", "risques", "alternatives", "signataireNom", "signataireQualite"],
+  ORDONNANCE_SORTIE: ["lignes"],
+  DECHARGE_CONTRE_AVIS: ["risquesExpliques", "signataireNom", "signataireQualite", "temoin1", "temoin2"],
 };
-const LONG = new Set(["constatations", "conclusion", "resume", "traitement", "traitementsRecus", "traitementSortie", "suivi", "risques", "benefices", "alternatives", "diagnosticsAssocies"]);
+const SIGNED_BY_PATIENT = new Set(["CONSENTEMENT", "DECHARGE_CONTRE_AVIS"]);
+const PREFILLED = new Set(["CR_SORTIE", "DECLARATION_NAISSANCE", "ORDONNANCE_SORTIE", "DECHARGE_CONTRE_AVIS"]);
+const LONG = new Set(["lignes", "risquesExpliques", "constatations", "conclusion", "resume", "traitement", "traitementsRecus", "traitementSortie", "suivi", "risques", "benefices", "alternatives", "diagnosticsAssocies"]);
 const fullName = (p?: Person | null) => (p ? [p.lastName, p.middleName, p.firstName].filter(Boolean).join(" ") : "");
 const display = (key: string, value: unknown) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) ? new Date(value).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: key === "dateHeure" ? "short" : undefined }) : String(value));
 
@@ -60,6 +66,7 @@ export default function DocumentsMedicaux() {
   const [content, setContent] = useState<Record<string, string>>({});
   const [informed, setInformed] = useState(false);
   const [paper, setPaper] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [signature, setSignature] = useState<string | null>(null);
   const [printing, setPrinting] = useState<FullDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +84,11 @@ export default function DocumentsMedicaux() {
     if (!patient) return;
     try { const data = await apiFetch<Record<string, string>>(`/medical-documents/prefill?kind=${kind}&patientId=${patient.id}`); setContent((current) => ({ ...data, ...Object.fromEntries(Object.entries(current).filter(([, v]) => v)) })); } catch (caught) { setError(caught instanceof Error ? caught.message : "Pré-remplissage impossible."); }
   };
-  useEffect(() => { setContent({}); setSignature(null); setInformed(false); setPaper(false); if (patient && (kind === "CR_SORTIE" || kind === "DECLARATION_NAISSANCE")) void prefill(); }, [kind, patient?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setContent({}); setSignature(null); setInformed(false); setPaper(false); setRefused(false); if (patient && PREFILLED.has(kind)) void prefill(); }, [kind, patient?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sign = async () => {
     try {
-      const body = { kind, patientId: patient?.id, content: { ...content, ...(kind === "CONSENTEMENT" ? { informationDonnee: informed, modeSignature: paper ? "PAPIER" : "TACTILE", signature: paper ? undefined : signature } : {}) } };
+      const body = { kind, patientId: patient?.id, content: { ...content, ...(kind === "CONSENTEMENT" ? { informationDonnee: informed, modeSignature: paper ? "PAPIER" : "TACTILE", signature: paper ? undefined : signature } : {}),
+        ...(kind === "DECHARGE_CONTRE_AVIS" ? { modeSignature: refused ? "REFUS" : paper ? "PAPIER" : "ELECTRONIQUE", signature: refused || paper ? undefined : signature } : {}) } };
       const created = await apiFetch<Doc>("/medical-documents", { method: "POST", body: JSON.stringify(body) });
       setMessage(`Document ${created.number} signé et archivé.`); setContent({}); setSignature(null); setError(null); await load();
       await openPrint(created.id);
@@ -105,11 +113,12 @@ export default function DocumentsMedicaux() {
           {Object.entries(printing.content).filter(([key]) => !["signature", "hospitalizationId", "modeSignature", "informationDonnee"].includes(key)).map(([key, value]) => (
             <div key={key}><dt className="font-semibold">{LABELS[key] ?? key}</dt><dd className="whitespace-pre-wrap">{display(key, value)}</dd></div>
           ))}
+          {printing.kind === "DECHARGE_CONTRE_AVIS" && <p>Je soussigné(e) déclare quitter l’établissement contre l’avis médical, après avoir été informé(e) des risques ci-dessus, et décharge l’établissement de toute responsabilité quant aux suites de cette décision.</p>}
           {printing.kind === "CONSENTEMENT" && <p>Je reconnais avoir reçu une information claire sur l’acte, ses bénéfices, ses risques et ses alternatives, et j’y consens librement.</p>}
         </dl>
         <footer className="mt-10 grid grid-cols-2 gap-6 text-sm">
           <div>Fait le {new Date(printing.signedAt).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}<br />Signé électroniquement par <b>{printing.author ? `${printing.author.lastName} ${printing.author.firstName}` : "—"}</b></div>
-          {printing.kind === "CONSENTEMENT" && <div>Signature de {String(printing.content.signataireNom ?? "")}<br />{typeof printing.content.signature === "string" ? <img alt="Signature" src={printing.content.signature} className="mt-1 h-20" /> : <span className="italic">(signé sur papier, archivé)</span>}</div>}
+          {SIGNED_BY_PATIENT.has(printing.kind) && <div>Signature de {String(printing.content.signataireNom ?? "")}<br />{typeof printing.content.signature === "string" ? <img alt="Signature" src={printing.content.signature} className="mt-1 h-20" /> : <span className="italic">(signé sur papier, archivé)</span>}</div>}
         </footer>
         <p className="mt-8 text-[10px] text-slate-500">{printing.intact ? <><ShieldCheck className="inline" size={12} /> Empreinte vérifiée : document conforme à l’archive.</> : "ATTENTION : le contenu ne correspond plus à l’empreinte archivée."}</p>
       </div>
@@ -139,6 +148,13 @@ export default function DocumentsMedicaux() {
               <label className="flex items-center gap-2"><input type="checkbox" checked={informed} onChange={(e) => setInformed(e.target.checked)} /> L’information (bénéfices, risques, alternatives) a été donnée et comprise.</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={paper} onChange={(e) => setPaper(e.target.checked)} /> Consentement signé sur papier (original archivé au dossier)</label>
               {!paper && <SignaturePad onChange={setSignature} />}
+            </div>
+          )}
+          {kind === "DECHARGE_CONTRE_AVIS" && (
+            <div className="mt-3 space-y-2 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={paper} disabled={refused} onChange={(e) => setPaper(e.target.checked)} /> Décharge signée sur papier (original archivé au dossier)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={refused} onChange={(e) => setRefused(e.target.checked)} /> Le patient refuse de signer : deux témoins attestent l’information donnée</label>
+              {!paper && !refused && <SignaturePad onChange={setSignature} />}
             </div>
           )}
           <button className={`${btn} mt-3`} onClick={() => void sign()}><FilePlus2 size={16} /> Signer et archiver</button>

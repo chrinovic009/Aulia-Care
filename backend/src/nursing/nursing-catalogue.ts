@@ -85,9 +85,12 @@ const spo2: NumberField = { key: 'spo2', label: 'Saturation (SpO₂)', type: 'nu
 const pain: NumberField = { key: 'painScore', label: 'Douleur (EVA 0 à 10)', type: 'number', min: 0, max: 10, alertAbove: 6 };
 const weightKg: NumberField = { key: 'weight', label: 'Poids', type: 'number', unit: 'kg', min: 0.3, max: 300, step: 0.1 };
 const consciousness: SelectField = {
-  key: 'consciousness', label: 'Conscience (AVPU)', type: 'select',
-  options: [opt('A', 'Alerte'), opt('V', 'Répond à la voix'), opt('P', 'Répond à la douleur', true), opt('U', 'Ne répond pas', true)],
+  key: 'consciousness', label: 'Conscience (ACVPU)', type: 'select',
+  // NEWS2: any level other than "alert" (including new confusion) scores 3.
+  options: [opt('A', 'Alerte'), opt('C', 'Confusion nouvelle', true), opt('V', 'Répond à la voix', true), opt('P', 'Répond à la douleur', true), opt('U', 'Ne répond pas', true)],
 };
+/** Supplemental oxygen at the time of the measurement (NEWS2: 2 points). */
+const oxygen: BooleanField = { key: 'oxygen', label: 'Sous oxygène', type: 'boolean', help: 'Lunettes, masque ou ventilation au moment de la mesure.' };
 const route: SelectField = {
   key: 'route', label: 'Voie', type: 'select', required: true,
   options: [opt('ORAL', 'Orale'), opt('IV', 'Intraveineuse'), opt('IM', 'Intramusculaire'), opt('SC', 'Sous-cutanée'), opt('RECTAL', 'Rectale'), opt('INHALED', 'Inhalée'), opt('TOPICAL', 'Cutanée')],
@@ -105,7 +108,7 @@ const score = (key: string, label: string, first: 0 | 1, labels: string[]): Sele
 const vitalsAct = (code = 'VITALS', label = 'Surveillance des constantes'): ActDefinition => ({
   code, label, icon: 'HeartPulse', subject: 'patient',
   description: 'Constantes vitales, douleur et état de conscience.',
-  fields: [temperature, systolic, diastolic, heartRate, respiratoryRate, spo2, pain, consciousness, notes()],
+  fields: [temperature, systolic, diastolic, heartRate, respiratoryRate, spo2, oxygen, pain, consciousness, notes()],
 });
 const medicationAct: ActDefinition = {
   code: 'MEDICATION', label: 'Administration des traitements', icon: 'Pill', subject: 'patient',
@@ -588,7 +591,7 @@ export const NURSING_SERVICES: NursingServiceDefinition[] = [
       {
         code: 'RECOVERY_WATCH', label: 'Surveillance au réveil', icon: 'Activity', subject: 'patient',
         description: 'Constantes, douleur et nausées au réveil.',
-        fields: [systolic, heartRate, spo2, respiratoryRate, pain, temperature, { key: 'nausea', label: 'Nausées ou vomissements', type: 'boolean' }, notes()],
+        fields: [systolic, heartRate, spo2, oxygen, respiratoryRate, consciousness, pain, temperature, { key: 'nausea', label: 'Nausées ou vomissements', type: 'boolean' }, notes()],
       },
       {
         code: 'ALDRETE', label: 'Score d’Aldrete', icon: 'Gauge', subject: 'patient',

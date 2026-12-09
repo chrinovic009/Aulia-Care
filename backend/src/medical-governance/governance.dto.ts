@@ -1,8 +1,14 @@
 import { IsArray, ArrayMaxSize, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from 'class-validator';
 import { FIELD_PATHS } from './governance.rules';
 export class ReferralDto {
- @IsUUID() consultationId: string;
- @IsUUID() recipientId: string;
+ /** Exactly one source encounter. */
+ @IsOptional() @IsUUID() consultationId?: string;
+ @IsOptional() @IsUUID() hospitalizationId?: string;
+ @IsOptional() @IsUUID() careEpisodeId?: string;
+ /** Either a named clinician or a specialty (first available specialist). */
+ @IsOptional() @IsUUID() recipientId?: string;
+ @IsOptional() @IsString() @MaxLength(120) targetSpecialty?: string;
+ @IsOptional() @IsIn(['AVIS','ORIENTATION']) kind?: string;
  @IsUUID() operationId: string;
  @IsString() @MinLength(2) @MaxLength(2000) question: string;
  @IsIn(['ROUTINE','URGENT']) urgency: string;

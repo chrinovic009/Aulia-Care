@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { BedDouble, CalendarClock, Check, ClipboardList, DoorOpen, Repeat, Square, Timer } from "lucide-react";
+import { BedDouble, CalendarClock, Check, ClipboardList, Repeat, Square, Timer } from "lucide-react";
 import {
-  createCareTask, createStaySchedule, dischargeStay, fetchStayBilling, fetchStayPlan, intervalLabel, money, ROUND_INTERVALS, stopSchedule,
+  createCareTask, createStaySchedule, fetchStayBilling, fetchStayPlan, intervalLabel, money, ROUND_INTERVALS, stopSchedule,
   type CareSchedule, type StayBilling,
 } from "../../api/careRounds";
 import { invoiceStatusLabel } from "../../api/antenatal";
+import { DischargeSection, ProgressNotesSection, Scale2Toggle } from "./InpatientFollowUp";
+import ReferralPanel from "./ReferralPanel";
 
 const field = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 const time = (value: string | null) => (value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -14,14 +16,14 @@ const PRESETS = ["Constantes (TA, pouls, température, SpO2)", "Glycémie capill
 /**
  * The physician's view of a stay in progress: what it costs (room price,
  * nights, invoices sent to the cashier), the care plan (one care or a care
- * repeated every N hours, shown in the nurses' rounds) and the discharge.
+ * repeated every N hours, shown in the nurses' rounds), the daily progress
+ * notes and a discharge that requires the signed documents of its mode.
  */
 export default function HospitalStayPanel({ stayId, onChanged }: { stayId: string; onChanged: () => void }) {
   const [billing, setBilling] = useState<StayBilling | null>(null);
   const [plan, setPlan] = useState<CareSchedule[]>([]);
   const [mode, setMode] = useState<"repeat" | "once">("repeat");
   const [form, setForm] = useState({ title: "", instructions: "", interval: 240, startsAt: localInput(new Date()), days: "" });
-  const [discharge, setDischarge] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
@@ -120,14 +122,10 @@ export default function HospitalStayPanel({ stayId, onChanged }: { stayId: strin
         </div>
       </section>
 
-      <section className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-500/30 dark:bg-amber-500/5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-100"><DoorOpen size={16} /> Sortie du patient</p>
-        <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">La sortie libère le lit, arrête le plan de soins et envoie à la caisse le solde des nuits non encore facturées.</p>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <input value={discharge} onChange={(event) => setDischarge(event.target.value)} maxLength={500} placeholder="Motif de sortie (guérison, transfert, contre avis…)" className={field} />
-          <button type="button" disabled={busy || discharge.trim().length < 3} onClick={() => void run(() => dischargeStay(stayId, discharge.trim()), "Sortie enregistrée : le solde du séjour est à la caisse.")} className="shrink-0 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Faire sortir</button>
-        </div>
-      </section>
+      <ProgressNotesSection stayId={stayId} />
+      <Scale2Toggle stayId={stayId} />
+      <ReferralPanel hospitalizationId={stayId} />
+      <DischargeSection stayId={stayId} onDone={onChanged} />
     </div>
   );
 }

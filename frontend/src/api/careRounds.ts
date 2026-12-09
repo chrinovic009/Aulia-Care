@@ -59,9 +59,6 @@ export const recordRound = (scheduleId: string, payload: { dueAt: string; status
 export const createCareTask = (stayId: string, payload: { title: string; instructions?: string; dueAt: string }) =>
   apiFetch(`/hospitalizations/${encodeURIComponent(stayId)}/care-tasks`, { method: "POST", ...json(payload) });
 export const fetchStayBilling = (stayId: string) => apiFetch<StayBilling>(`/hospitalizations/${encodeURIComponent(stayId)}/billing`);
-export const dischargeStay = (stayId: string, dischargeReason: string) =>
-  apiFetch(`/hospitalizations/${encodeURIComponent(stayId)}`, { method: "PATCH", ...json({ status: "DISCHARGED", dischargeReason }) });
-
 /** Gestures a nurse may put on a recurring watch, with their usual rhythm (same list as the server). */
 export const WATCHABLE_ACTS: Record<string, number> = {
   LABOR_WATCH: 30, POSTPARTUM: 30, POSTOP_WATCH: 60, RECOVERY_WATCH: 15, MONITORING: 60, GLASGOW: 60,

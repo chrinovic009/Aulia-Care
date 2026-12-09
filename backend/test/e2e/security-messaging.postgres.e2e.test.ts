@@ -57,6 +57,11 @@ test('PostgreSQL : double authentification (code à usage unique) et rappels SMS
     const test1 = await messaging.testMessage('0848000000', { userId: admin.id });
     assert.equal(test1?.status, 'QUEUED'); assert.equal(test1?.attempts, 1); assert.equal(test1?.lastError, 'réseau');
   } finally {
+    // The outbox is shared by every clinic of the test database: switch this
+    // run's clinic off and drop its messages still waiting for a retry, so a
+    // later run neither re-sends them nor queues new reminders for it.
+    await prisma.messagingSetting.updateMany({ where: { clinic: { name: `Messagerie ${suffix}` } }, data: { enabled: false } }).catch(() => undefined);
+    await prisma.outboundMessage.deleteMany({ where: { clinic: { name: `Messagerie ${suffix}` }, status: { not: 'SENT' } } }).catch(() => undefined);
     await prisma.$disconnect();
   }
 });

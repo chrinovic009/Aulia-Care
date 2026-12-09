@@ -140,7 +140,7 @@ model User {
   roomAssignments                  RoomStaffAssignment[]
   imagingReportsInterpreted        ImagingReport[]                  @relation("ImagingReportInterpreter")
   imagingReportsRadiologist        ImagingReport[]                  @relation("ImagingReportRadiologist")
-  imagingReportAmendments           ImagingReportAmendment[]         @relation("ImagingReportAmendmentAuthor")
+  imagingReportAmendments          ImagingReportAmendment[]         @relation("ImagingReportAmendmentAuthor")
   imagingRequestsRequested         ImagingRequest[]                 @relation("ImagingRequestRequester")
   imagingRequestsTechnician        ImagingRequest[]                 @relation("ImagingRequestTechnician")
   InsuranceAuthorization           InsuranceAuthorization[]
@@ -199,30 +199,31 @@ model User {
   surgeriesAsAnesthesiologist      Surgery[]                        @relation("SurgeryAnesthesiologist")
   surgeriesAsSurgeon               Surgery[]                        @relation("SurgerySurgeon")
   clinic                           Clinic?                          @relation(fields: [clinicId], references: [id])
-  referralSent ConsultationReferral[] @relation("ReferralSender")
-  referralReceived ConsultationReferral[] @relation("ReferralRecipient")
-  consultationPolicies ConsultationPolicy[]
+  referralSent                     ConsultationReferral[]           @relation("ReferralSender")
+  referralReceived                 ConsultationReferral[]           @relation("ReferralRecipient")
+  consultationPolicies             ConsultationPolicy[]
   roles                            UserRole[]
   Vaccination                      Vaccination[]
   vitalSignsRecorded               VitalSign[]                      @relation("VitalSignRecordedBy")
 
-  careUnitAssignments          CareUnitAssignment[] @relation("CareUnitAssignmentUser")
-  careUnitAssignmentsCreated   CareUnitAssignment[] @relation("CareUnitAssignmentCreatedBy")
-  careEpisodesResponsible      CareEpisode[]        @relation("CareEpisodeResponsible")
-  careEpisodesCreated          CareEpisode[]        @relation("CareEpisodeCreatedBy")
-  serviceRequestsAuthored      ServiceRequest[]     @relation("ServiceRequestRequester")
-  careTasksOwned               CareTask[]           @relation("CareTaskOwner")
-  careTasksCreated             CareTask[]           @relation("CareTaskCreatedBy")
-  careEventsAuthored           CareEvent[]          @relation("CareEventAuthor")
-  careTransfersSent            CareTransfer[]       @relation("CareTransferSender")
-  careTransfersReceived        CareTransfer[]       @relation("CareTransferReceiver")
+  careUnitAssignments           CareUnitAssignment[]         @relation("CareUnitAssignmentUser")
+  careUnitAssignmentsCreated    CareUnitAssignment[]         @relation("CareUnitAssignmentCreatedBy")
+  careEpisodesResponsible       CareEpisode[]                @relation("CareEpisodeResponsible")
+  careEpisodesCreated           CareEpisode[]                @relation("CareEpisodeCreatedBy")
+  serviceRequestsAuthored       ServiceRequest[]             @relation("ServiceRequestRequester")
+  careTasksOwned                CareTask[]                   @relation("CareTaskOwner")
+  careTasksCreated              CareTask[]                   @relation("CareTaskCreatedBy")
+  careEventsAuthored            CareEvent[]                  @relation("CareEventAuthor")
+  careTransfersSent             CareTransfer[]               @relation("CareTransferSender")
+  careTransfersReceived         CareTransfer[]               @relation("CareTransferReceiver")
   drugInteractionRulesProposed  DrugInteractionRule[]        @relation("DrugInteractionRuleProposer")
   drugInteractionRulesValidated DrugInteractionRule[]        @relation("DrugInteractionRuleValidator")
   prescriptionSafetyOverrides   PrescriptionSafetyOverride[] @relation("PrescriptionSafetyOverridePrescriber")
-  hrPolicyDeductionApprovals HrPolicy[] @relation("HrPolicyDeductionsApprover")
+  hrPolicyDeductionApprovals    HrPolicy[]                   @relation("HrPolicyDeductionsApprover")
+  cashSessions                  CashSession[]                @relation("CashSessionCashier")
+
   @@index([primaryRole])
   @@index([clinicId])
-  cashSessions                     CashSession[] @relation("CashSessionCashier")
 }
 
 model UserRole {
@@ -265,7 +266,7 @@ model Department {
 }
 
 model ServiceUnit {
-  id                   String            @id @default(uuid())
+  id                   String                   @id @default(uuid())
   building             String?
   floor                String?
   wing                 String?
@@ -274,24 +275,24 @@ model ServiceUnit {
   clinicId             String?
   location             String?
   contactNumber        String?
-  active               Boolean           @default(true)
+  active               Boolean                  @default(true)
   category             ServiceCategory
   /// Optional local override. When null, the clinic default is applied.
   nursePatientCapacity Int?
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?
   syncedAt             DateTime?
   sourceNode           String?
-  version              Int               @default(1)
+  version              Int                      @default(1)
   appointments         Appointment[]
   Employee             Employee[]
   hospitalizations     Hospitalization[]
   rooms                Room[]
   responsables         ServiceUnitResponsable[]
   offerings            CareOffering[]
-  clinic               Clinic?           @relation(fields: [clinicId], references: [id])
-  department           Department        @relation(fields: [departmentId], references: [id])
+  clinic               Clinic?                  @relation(fields: [clinicId], references: [id])
+  department           Department               @relation(fields: [departmentId], references: [id])
 
   @@unique([departmentId, name])
   @@index([clinicId])
@@ -410,11 +411,11 @@ model ServiceResponsable {
 
 /// Patients and clinical records.
 model Patient {
-  consultationReferrals ConsultationReferral[]
+  consultationReferrals  ConsultationReferral[]
   id                     String                     @id @default(uuid())
-  antenatalCares                   AntenatalCare[]
-  careSchedules                    CareSchedule[]
-  nursingActs                      NursingAct[]
+  antenatalCares         AntenatalCare[]
+  careSchedules          CareSchedule[]
+  nursingActs            NursingAct[]
   firstName              String
   lastName               String
   middleName             String?
@@ -488,24 +489,21 @@ model Patient {
   telehealthSessions     TelehealthSession[]
   connectedCareConsents  ConnectedCareConsent[]
 
-  identityStatus           PatientIdentityStatus      @default(CONFIRMED)
-  dateOfBirthEstimated     Boolean                    @default(false)
+  identityStatus           PatientIdentityStatus     @default(CONFIRMED)
+  dateOfBirthEstimated     Boolean                   @default(false)
   mergedIntoPatientId      String?
-  mergedInto               Patient?                   @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id])
-  mergedFrom               Patient[]                  @relation("PatientMerge")
+  mergedInto               Patient?                  @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id])
+  mergedFrom               Patient[]                 @relation("PatientMerge")
   /// A newborn's own record is linked to the mother's record (never merged into it).
   motherPatientId          String?
-  mother                   Patient?                   @relation("PatientMother", fields: [motherPatientId], references: [id])
-  children                 Patient[]                  @relation("PatientMother")
+  mother                   Patient?                  @relation("PatientMother", fields: [motherPatientId], references: [id])
+  children                 Patient[]                 @relation("PatientMother")
   pregnancies              Pregnancy[]
   careEpisodes             CareEpisode[]
   serviceRequests          ServiceRequest[]
   careTasks                CareTask[]
   careEvents               CareEvent[]
   careTransfers            CareTransfer[]
-  @@index([lastName, firstName])
-  @@index([dateOfBirth])
-  @@index([clinicId])
   deposits                 PatientDeposit[]
   morgueStays              MorgueStay[]
   controlledDrugMovements  ControlledDrugMovement[]
@@ -518,9 +516,16 @@ model Patient {
   complaints               PatientComplaint[]
   satisfactionSurveys      SatisfactionSurvey[]
   microCultures            MicroCulture[]
+  progressNotes            InpatientProgressNote[]
+  earlyWarningScores       EarlyWarningScore[]
+  pharmacovigilanceReports PharmacovigilanceReport[]
   /// The patient (or guardian) asked not to receive SMS/WhatsApp messages.
-  messagingOptOut          Boolean                    @default(false)
+  messagingOptOut          Boolean                   @default(false)
   outboundMessages         OutboundMessage[]
+
+  @@index([lastName, firstName])
+  @@index([dateOfBirth])
+  @@index([clinicId])
 }
 
 model PatientContact {
@@ -882,7 +887,7 @@ model CareRoundRecord {
 }
 
 model Room {
-  id               String                @id @default(uuid())
+  id                   String                @id @default(uuid())
   /// What the room is used for: decides what it may hold (beds only in a hospitalization room).
   kind                 RoomKind              @default(HOSPITALIZATION)
   /// Precise address inside the establishment: building and floor are required.
@@ -894,21 +899,21 @@ model Room {
   /// For a paramedical room: the paramedical service working there (laboratory, imaging, physiotherapy…).
   paramedicalServiceId String?
   paramedicalService   Service?              @relation("RoomParamedicalService", fields: [paramedicalServiceId], references: [id], onDelete: SetNull)
-  number           String                @unique
+  number               String                @unique
   /// Human-facing designation used for patient orientation announcements.
-  name             String?
+  name                 String?
   /// Physical location or address inside the establishment.
-  location         String?
-  serviceUnitId    String
-  status           RoomStatus            @default(AVAILABLE)
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
-  syncedAt         DateTime?
-  sourceNode       String?
-  version          Int                   @default(1)
-  beds             Bed[]
-  staffAssignments RoomStaffAssignment[]
-  serviceUnit      ServiceUnit           @relation(fields: [serviceUnitId], references: [id])
+  location             String?
+  serviceUnitId        String
+  status               RoomStatus            @default(AVAILABLE)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  syncedAt             DateTime?
+  sourceNode           String?
+  version              Int                   @default(1)
+  beds                 Bed[]
+  staffAssignments     RoomStaffAssignment[]
+  serviceUnit          ServiceUnit           @relation(fields: [serviceUnitId], references: [id])
 }
 
 /// Active personnel linked to a physical room. The relation is explicit so a
@@ -961,31 +966,31 @@ model MedicalHistory {
 /// A death is first reported by nursing staff, then certified exclusively by
 /// a physician.  It remains tenant-scoped and immutable after certification.
 model PatientDeathRecord {
-  id                String    @id @default(uuid())
-  clinicId          String
-  patientId         String
-  reportedById      String?
-  reportedAt        DateTime  @default(now())
-  reportNotes       String?
-  certifiedById     String?
-  certifiedAt       DateTime?
-  occurredAt        DateTime?
-  causeOfDeath      String?
-  clinicalSummary   String?
-  certificateNumber String?   @unique
+  id                     String    @id @default(uuid())
+  clinicId               String
+  patientId              String
+  reportedById           String?
+  reportedAt             DateTime  @default(now())
+  reportNotes            String?
+  certifiedById          String?
+  certifiedAt            DateTime?
+  occurredAt             DateTime?
+  causeOfDeath           String?
+  clinicalSummary        String?
+  certificateNumber      String?   @unique
   /// WHO certificate: underlying cause, contributing conditions, manner and place of death.
   underlyingCause        String?
   contributingConditions String?
   mannerOfDeath          String?
   placeOfDeath           String?
-  autopsyRequested       Boolean @default(false)
-  status            String    @default("REPORTED")
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  clinic            Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  reportedBy        User?     @relation("PatientDeathReportedBy", fields: [reportedById], references: [id])
-  certifiedBy       User?     @relation("PatientDeathCertifiedBy", fields: [certifiedById], references: [id])
+  autopsyRequested       Boolean   @default(false)
+  status                 String    @default("REPORTED")
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  patient                Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinic                 Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  reportedBy             User?     @relation("PatientDeathReportedBy", fields: [reportedById], references: [id])
+  certifiedBy            User?     @relation("PatientDeathCertifiedBy", fields: [certifiedById], references: [id])
 
   @@index([clinicId, patientId])
   @@index([clinicId, status])
@@ -1037,6 +1042,13 @@ model Hospitalization {
   status                    HospitalizationStatus            @default(ADMITTED)
   admissionReason           String
   dischargeReason           String?
+  /// DOMICILE, TRANSFERT_EXTERNE, CONTRE_AVIS, DECES or EVASION; each mode has its own required documents.
+  dischargeMode             String?
+  dischargedById            String?
+  /// NEWS2 SpO2 scale 2 (hypercapnic respiratory failure) is a physician decision, never a nursing default.
+  spo2Scale2                Boolean                          @default(false)
+  spo2Scale2ById            String?
+  spo2Scale2At              DateTime?
   bedNumber                 String?
   physicianId               String?
   nurseInChargeId           String?
@@ -1056,8 +1068,11 @@ model Hospitalization {
   medicationAdministrations MedicationAdministration[]
   charges                   HospitalizationCharge[]
   careSchedules             CareSchedule[]
+  progressNotes             InpatientProgressNote[]
+  earlyWarningScores        EarlyWarningScore[]
 
   @@index([clinicId, status])
+  referrals            ConsultationReferral[]
 }
 
 /// Vital signs recorded by nurses.
@@ -1173,31 +1188,32 @@ model ConsultationNote {
 
 /// Prescriptions and pharmacy workflow.
 model Prescription {
-  id                String             @id @default(uuid())
-  consultationId    String
-  patientId         String
-  prescriberId      String?
-  clinicId          String
-  status            PrescriptionStatus @default(PRESCRIBED)
-  prescribingDate   DateTime           @default(now())
-  instruction       String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  deletedAt         DateTime?
-  syncedAt          DateTime?
-  sourceNode        String?
-  version           Int                @default(1)
-  pharmacyDispenses PharmacyDispense[]
-  billingInvoices   Invoice[]
-  replacementRequestsAsOriginal PrescriptionReplacement[] @relation("OriginalPrescriptionReplacement")
-  replacementRequestAsReplacement PrescriptionReplacement? @relation("ReplacementPrescriptionReplacement")
-  consultation      Consultation       @relation(fields: [consultationId], references: [id], onDelete: Cascade)
-  patient           Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  prescriber        User?              @relation("PrescriptionPrescriber", fields: [prescriberId], references: [id])
-  lineItems         PrescriptionLine[]
+  id                              String                    @id @default(uuid())
+  consultationId                  String
+  patientId                       String
+  prescriberId                    String?
+  clinicId                        String
+  status                          PrescriptionStatus        @default(PRESCRIBED)
+  prescribingDate                 DateTime                  @default(now())
+  instruction                     String?
+  createdAt                       DateTime                  @default(now())
+  updatedAt                       DateTime                  @updatedAt
+  deletedAt                       DateTime?
+  syncedAt                        DateTime?
+  sourceNode                      String?
+  version                         Int                       @default(1)
+  pharmacyDispenses               PharmacyDispense[]
+  billingInvoices                 Invoice[]
+  replacementRequestsAsOriginal   PrescriptionReplacement[] @relation("OriginalPrescriptionReplacement")
+  replacementRequestAsReplacement PrescriptionReplacement?  @relation("ReplacementPrescriptionReplacement")
+  consultation                    Consultation              @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  patient                         Patient                   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic                          Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  prescriber                      User?                     @relation("PrescriptionPrescriber", fields: [prescriberId], references: [id])
+  lineItems                       PrescriptionLine[]
 
-  safetyOverrides   PrescriptionSafetyOverride[]
+  safetyOverrides PrescriptionSafetyOverride[]
+
   @@index([patientId, status])
   @@index([clinicId])
 }
@@ -1226,30 +1242,30 @@ model PrescriptionLine {
 /// A billed prescription is immutable. Corrections create a linked request
 /// instead of rewriting the original clinical or financial document.
 model PrescriptionReplacement {
-  id                        String                         @id @default(uuid())
+  id                        String                                   @id @default(uuid())
   clinicId                  String
   originalPrescriptionId    String
   originalInvoiceId         String
-  replacementPrescriptionId String?                        @unique
-  replacementInvoiceId      String?                        @unique
+  replacementPrescriptionId String?                                  @unique
+  replacementInvoiceId      String?                                  @unique
   reason                    String
   requestedPayload          Json
-  status                    PrescriptionReplacementStatus  @default(PENDING_FINANCE)
+  status                    PrescriptionReplacementStatus            @default(PENDING_FINANCE)
   financialHandling         PrescriptionReplacementFinancialHandling
   requestedById             String
-  requestedAt               DateTime                       @default(now())
+  requestedAt               DateTime                                 @default(now())
   reviewedById              String?
   reviewedAt                DateTime?
   reviewNote                String?
-  createdAt                 DateTime                       @default(now())
-  updatedAt                 DateTime                       @updatedAt
-  clinic                    Clinic                         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  originalPrescription      Prescription                   @relation("OriginalPrescriptionReplacement", fields: [originalPrescriptionId], references: [id], onDelete: Restrict)
-  replacementPrescription   Prescription?                  @relation("ReplacementPrescriptionReplacement", fields: [replacementPrescriptionId], references: [id], onDelete: Restrict)
-  originalInvoice           Invoice                        @relation("OriginalInvoiceReplacement", fields: [originalInvoiceId], references: [id], onDelete: Restrict)
-  replacementInvoice        Invoice?                       @relation("ReplacementInvoiceReplacement", fields: [replacementInvoiceId], references: [id], onDelete: Restrict)
-  requestedBy               User                           @relation("PrescriptionReplacementRequester", fields: [requestedById], references: [id], onDelete: Restrict)
-  reviewedBy                User?                          @relation("PrescriptionReplacementReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  createdAt                 DateTime                                 @default(now())
+  updatedAt                 DateTime                                 @updatedAt
+  clinic                    Clinic                                   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  originalPrescription      Prescription                             @relation("OriginalPrescriptionReplacement", fields: [originalPrescriptionId], references: [id], onDelete: Restrict)
+  replacementPrescription   Prescription?                            @relation("ReplacementPrescriptionReplacement", fields: [replacementPrescriptionId], references: [id], onDelete: Restrict)
+  originalInvoice           Invoice                                  @relation("OriginalInvoiceReplacement", fields: [originalInvoiceId], references: [id], onDelete: Restrict)
+  replacementInvoice        Invoice?                                 @relation("ReplacementInvoiceReplacement", fields: [replacementInvoiceId], references: [id], onDelete: Restrict)
+  requestedBy               User                                     @relation("PrescriptionReplacementRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy                User?                                    @relation("PrescriptionReplacementReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
   subscriptionAdjustment    SubscriptionCharge?
 
   @@index([clinicId, status, requestedAt])
@@ -1283,9 +1299,10 @@ model Medication {
   salePrices            MedicationSalePrice[]
 
   /// DCI (international non-proprietary name), filled in by the pharmacy; used by safety checks.
-  activeSubstance       String?
+  activeSubstance String?
   /// WHO ATC code (e.g. J01CA04), filled in by the pharmacy.
-  atcCode               String?
+  atcCode         String?
+
   @@index([categoryId])
 }
 
@@ -1323,24 +1340,24 @@ model ParamedicalVoucher {
 }
 
 model NursingCareTask {
-  id                 String                @id @default(uuid())
-  hospitalizationId  String
-  assignedNurseId    String?
-  prescriptionLineId String?
-  title              String
-  instructions       String?
-  dueAt              DateTime
-  status             NursingCareTaskStatus @default(PENDING)
-  completedAt        DateTime?
-  completedById      String?
+  id                        String                @id @default(uuid())
+  hospitalizationId         String
+  assignedNurseId           String?
+  prescriptionLineId        String?
+  title                     String
+  instructions              String?
+  dueAt                     DateTime
+  status                    NursingCareTaskStatus @default(PENDING)
+  completedAt               DateTime?
+  completedById             String?
   /// Server reception time of the completion; differs from completedAt for an offline replay.
   completionReceivedAt      DateTime?
-  completionRecordedOffline Boolean @default(false)
-  escalationReason   String?
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
-  hospitalization    Hospitalization       @relation(fields: [hospitalizationId], references: [id])
-  assignedNurse      User?                 @relation("NursingCareTaskAssignedNurse", fields: [assignedNurseId], references: [id])
+  completionRecordedOffline Boolean               @default(false)
+  escalationReason          String?
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  hospitalization           Hospitalization       @relation(fields: [hospitalizationId], references: [id])
+  assignedNurse             User?                 @relation("NursingCareTaskAssignedNurse", fields: [assignedNurseId], references: [id])
 
   @@index([assignedNurseId, dueAt, status])
   @@index([hospitalizationId, dueAt])
@@ -1404,24 +1421,24 @@ model MedicationCategory {
 }
 
 model PharmacyDispense {
-  id             String                 @id @default(uuid())
-  prescriptionId String
-  dispensedById  String?
-  dispensedAt    DateTime               @default(now())
-  status         PrescriptionStatus     @default(DISPENSED)
-  notes          String?
-  location       String?
-  createdAt      DateTime               @default(now())
-  updatedAt      DateTime               @updatedAt
-  deletedAt      DateTime?
-  syncedAt       DateTime?
-  sourceNode     String?
-  version        Int                    @default(1)
-  clinicId       String
-  clinic         Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  dispensedBy    User?                  @relation("PharmacyDispenseDispenser", fields: [dispensedById], references: [id])
-  prescription   Prescription           @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
-  lines          PharmacyDispenseLine[]
+  id                String                 @id @default(uuid())
+  prescriptionId    String
+  dispensedById     String?
+  dispensedAt       DateTime               @default(now())
+  status            PrescriptionStatus     @default(DISPENSED)
+  notes             String?
+  location          String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  deletedAt         DateTime?
+  syncedAt          DateTime?
+  sourceNode        String?
+  version           Int                    @default(1)
+  clinicId          String
+  clinic            Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  dispensedBy       User?                  @relation("PharmacyDispenseDispenser", fields: [dispensedById], references: [id])
+  prescription      Prescription           @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  lines             PharmacyDispenseLine[]
   stockTransactions StockTransaction[]
 
   @@index([clinicId])
@@ -1514,11 +1531,11 @@ model LabRequestItem {
   sampleType        LabSampleType?       @relation(fields: [sampleTypeId], references: [id])
   results           LabResult[]
   samples           LabSample[]
+  microCulture      MicroCulture?
 
   @@index([labRequestId])
   @@index([labTestId])
   @@index([status])
-  microCulture      MicroCulture?
 }
 
 model LabSampleType {
@@ -2053,28 +2070,28 @@ model ImagingRequest {
 }
 
 model ImagingReport {
-  id                    String         @id @default(uuid())
-  imagingRequestId      String         @unique
+  id                    String                   @id @default(uuid())
+  imagingRequestId      String                   @unique
   interpretedById       String?
   findings              String
   impression            String
   recommendations       String?
-  reportedAt            DateTime       @default(now())
-  verified              Boolean        @default(false)
+  reportedAt            DateTime                 @default(now())
+  verified              Boolean                  @default(false)
   verifiedAt            DateTime?
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
   deletedAt             DateTime?
   syncedAt              DateTime?
   sourceNode            String?
-  version               Int            @default(1)
+  version               Int                      @default(1)
   radiologistId         String?
   technicianNotes       String?
   dicomStudyInstanceUid String?
-  imagePaths            String[]       @default([])
-  imagingRequest        ImagingRequest @relation(fields: [imagingRequestId], references: [id], onDelete: Cascade)
-  interpretedBy         User?          @relation("ImagingReportInterpreter", fields: [interpretedById], references: [id])
-  radiologist           User?          @relation("ImagingReportRadiologist", fields: [radiologistId], references: [id])
+  imagePaths            String[]                 @default([])
+  imagingRequest        ImagingRequest           @relation(fields: [imagingRequestId], references: [id], onDelete: Cascade)
+  interpretedBy         User?                    @relation("ImagingReportInterpreter", fields: [interpretedById], references: [id])
+  radiologist           User?                    @relation("ImagingReportRadiologist", fields: [radiologistId], references: [id])
   amendments            ImagingReportAmendment[]
 
   @@index([radiologistId])
@@ -2201,41 +2218,42 @@ model SurgerySafetyChecklist {
 
 /// Billing and payments.
 model Invoice {
-  id                          String                       @id @default(uuid())
-  patientId                   String
-  issuedById                  String?
-  type                        InvoiceType                  @default(ADMISSION_FEE)
-  status                      InvoiceStatus                @default(PENDING)
-  issuedAt                    DateTime                     @default(now())
-  totalAmount                 Decimal                      @db.Decimal(12, 2)
-  balanceDue                  Decimal                      @db.Decimal(12, 2)
-  dueDate                     DateTime?
-  remarks                     String?
-  createdAt                   DateTime                     @default(now())
-  updatedAt                   DateTime                     @updatedAt
-  deletedAt                   DateTime?
-  syncedAt                    DateTime?
-  sourceNode                  String?
-  version                     Int                          @default(1)
-  clinicId                    String
-  prescriptionId              String?
-  prescriptionVersion         Int?
-  InsuranceClaim              InsuranceClaim[]
-  clinic                      Clinic                       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  prescription                Prescription?                @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
-  issuedBy                    User?                        @relation("InvoiceIssuer", fields: [issuedById], references: [id])
-  patient                     Patient                      @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  discountRequests            InvoiceDiscountRequest[]
-  monthlySubscriptionInvoices MonthlySubscriptionInvoice[]
-  patientVisit                PatientVisit?                @relation("InvoicePatientVisit")
-  payments                    Payment[]
-  refundRequests              RefundRequest[]
-  subscriptionCharges         SubscriptionCharge[]
-  sourceSubscriptionCharges   SubscriptionCharge[]         @relation("SubscriptionChargeSourceInvoice")
-  monthlySubscriptionCharges  SubscriptionCharge[]         @relation("SubscriptionChargeMonthlyInvoice")
-  wearableSubscriptions       WearableSubscription[]
-  replacementRequestsAsOriginal PrescriptionReplacement[]  @relation("OriginalInvoiceReplacement")
-  replacementRequestAsReplacement PrescriptionReplacement? @relation("ReplacementInvoiceReplacement")
+  id                              String                       @id @default(uuid())
+  patientId                       String
+  issuedById                      String?
+  type                            InvoiceType                  @default(ADMISSION_FEE)
+  status                          InvoiceStatus                @default(PENDING)
+  issuedAt                        DateTime                     @default(now())
+  totalAmount                     Decimal                      @db.Decimal(12, 2)
+  balanceDue                      Decimal                      @db.Decimal(12, 2)
+  dueDate                         DateTime?
+  remarks                         String?
+  createdAt                       DateTime                     @default(now())
+  updatedAt                       DateTime                     @updatedAt
+  deletedAt                       DateTime?
+  syncedAt                        DateTime?
+  sourceNode                      String?
+  version                         Int                          @default(1)
+  clinicId                        String
+  prescriptionId                  String?
+  prescriptionVersion             Int?
+  InsuranceClaim                  InsuranceClaim[]
+  clinic                          Clinic                       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  prescription                    Prescription?                @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  issuedBy                        User?                        @relation("InvoiceIssuer", fields: [issuedById], references: [id])
+  patient                         Patient                      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  discountRequests                InvoiceDiscountRequest[]
+  monthlySubscriptionInvoices     MonthlySubscriptionInvoice[]
+  patientVisit                    PatientVisit?                @relation("InvoicePatientVisit")
+  fiscalNormalization             FiscalNormalization?
+  payments                        Payment[]
+  refundRequests                  RefundRequest[]
+  subscriptionCharges             SubscriptionCharge[]
+  sourceSubscriptionCharges       SubscriptionCharge[]         @relation("SubscriptionChargeSourceInvoice")
+  monthlySubscriptionCharges      SubscriptionCharge[]         @relation("SubscriptionChargeMonthlyInvoice")
+  wearableSubscriptions           WearableSubscription[]
+  replacementRequestsAsOriginal   PrescriptionReplacement[]    @relation("OriginalInvoiceReplacement")
+  replacementRequestAsReplacement PrescriptionReplacement?     @relation("ReplacementInvoiceReplacement")
 
   @@index([status])
   @@index([clinicId])
@@ -2243,30 +2261,30 @@ model Invoice {
 }
 
 model Payment {
-  id         String        @id @default(uuid())
-  invoiceId  String
-  paidById   String?
-  amount     Decimal       @db.Decimal(12, 2)
-  method     PaymentMethod
-  paidAt     DateTime      @default(now())
-  reference  String?
-  note       String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-  deletedAt  DateTime?
-  syncedAt   DateTime?
-  sourceNode String?
-  version    Int           @default(1)
-  clinicId   String
+  id            String        @id @default(uuid())
+  invoiceId     String
+  paidById      String?
+  amount        Decimal       @db.Decimal(12, 2)
+  method        PaymentMethod
+  paidAt        DateTime      @default(now())
+  reference     String?
+  note          String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+  syncedAt      DateTime?
+  sourceNode    String?
+  version       Int           @default(1)
+  clinicId      String
   /// Currency actually handed over; `amount` is always the CDF value applied to the invoice.
-  currency      String       @default("CDF")
-  paidAmount    Decimal?     @db.Decimal(14, 2)
-  exchangeRate  Decimal?     @db.Decimal(14, 4)
+  currency      String        @default("CDF")
+  paidAmount    Decimal?      @db.Decimal(14, 2)
+  exchangeRate  Decimal?      @db.Decimal(14, 4)
   cashSessionId String?
-  cashSession   CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
-  clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  paidBy     User?         @relation("PaymentPayer", fields: [paidById], references: [id])
+  cashSession   CashSession?  @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  invoice       Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  paidBy        User?         @relation("PaymentPayer", fields: [paidById], references: [id])
 
   @@index([clinicId])
 }
@@ -2277,18 +2295,18 @@ model Clinic {
   dailyReports                  DailyReport[]
   replacementRequests           ReplacementRequest[]
   id                            String                         @id @default(uuid())
-  antenatalCares                   AntenatalCare[]
-  hospitalizationCharges           HospitalizationCharge[]
-  careSchedules                    CareSchedule[]
-  careRoundRecords                 CareRoundRecord[]
-  antenatalPricing                 AntenatalPricing?
-  admissionFichePolicy             AdmissionFichePolicy?
-  serviceUnitResponsables          ServiceUnitResponsable[]
-  careOfferings                    CareOffering[]
-  careOfferingPrices               CareOfferingPrice[]
-  antenatalVisits                  AntenatalVisit[]
-  nurseAssignments                 NurseAssignment[]
-  nursingActs                      NursingAct[]
+  antenatalCares                AntenatalCare[]
+  hospitalizationCharges        HospitalizationCharge[]
+  careSchedules                 CareSchedule[]
+  careRoundRecords              CareRoundRecord[]
+  antenatalPricing              AntenatalPricing?
+  admissionFichePolicy          AdmissionFichePolicy?
+  serviceUnitResponsables       ServiceUnitResponsable[]
+  careOfferings                 CareOffering[]
+  careOfferingPrices            CareOfferingPrice[]
+  antenatalVisits               AntenatalVisit[]
+  nurseAssignments              NurseAssignment[]
+  nursingActs                   NursingAct[]
   name                          String
   brandDisplayName              String?
   establishmentType             EstablishmentType              @default(CLINIC)
@@ -2328,14 +2346,14 @@ model Clinic {
   invoices                      Invoice[]
   hospitalizations              Hospitalization[]
   imagingRequests               ImagingRequest[]
-  imagingReportAmendments        ImagingReportAmendment[]
+  imagingReportAmendments       ImagingReportAmendment[]
   labRequests                   LabRequest[]
   consultations                 Consultation[]
   appointments                  Appointment[]
   prescriptions                 Prescription[]
-  prescriptionReplacements       PrescriptionReplacement[]
+  prescriptionReplacements      PrescriptionReplacement[]
   medicationStocks              MedicationStock[]
-  medicationSalePrices           MedicationSalePrice[]
+  medicationSalePrices          MedicationSalePrice[]
   patients                      Patient[]
   deathRecords                  PatientDeathRecord[]
   patientVisits                 PatientVisit[]
@@ -2380,47 +2398,61 @@ model Clinic {
   labConsumableTransactions     LabConsumableTransaction[]
   labConfigurations             LabConfiguration[]
   labDailyStatistics            LabDailyStatistics[]
-  careUnits                CareUnit[]
-  careResources            CareResource[]
-  pregnancies              Pregnancy[]
-  passwordResetRequests    PasswordResetRequest[]
-  careUnitAssignments      CareUnitAssignment[]
-  careEpisodes             CareEpisode[]
-  serviceRequests          ServiceRequest[]
-  careTasks                CareTask[]
-  careEvents               CareEvent[]
-  careTransfers            CareTransfer[]
-  drugInteractionRules     DrugInteractionRule[]
-  prescriptionSafetyOverrides PrescriptionSafetyOverride[]
-  workflowMeasures             WorkflowMeasure[]
-  exchangeRates                ExchangeRate[]
-  cashSessions                 CashSession[]
-  patientDeposits              PatientDeposit[]
-  morgueStays                  MorgueStay[]
-  morguePolicy                 MorguePolicy?
-  controlledDrugs              ControlledDrug[]
-  controlledDrugMovements      ControlledDrugMovement[]
-  transfusions                 Transfusion[]
-  snisSetting                  SnisSetting?
-  medicalDocuments             MedicalDocument[]
-  queueTickets                 QueueTicket[]
-  patientCompanions            PatientCompanion[]
-  qualityRecords               QualityRecord[]
-  equipment                    Equipment[]
-  maintenanceTickets           MaintenanceTicket[]
-  bloodBags                    BloodBag[]
-  ambulancePositions           AmbulancePosition[]
-  ambulanceTariff              AmbulanceTariff?
-  inventoryCounts              InventoryCount[]
-  inventoryCountLines          InventoryCountLine[]
-  adverseEvents                AdverseEvent[]
-  correctiveActions            CorrectiveAction[]
-  patientComplaints            PatientComplaint[]
-  satisfactionSurveys          SatisfactionSurvey[]
-  microCultures                MicroCulture[]
-  microIsolates                MicroIsolate[]
-  messagingSetting             MessagingSetting?
-  outboundMessages             OutboundMessage[]
+  careUnits                     CareUnit[]
+  careResources                 CareResource[]
+  pregnancies                   Pregnancy[]
+  passwordResetRequests         PasswordResetRequest[]
+  careUnitAssignments           CareUnitAssignment[]
+  careEpisodes                  CareEpisode[]
+  serviceRequests               ServiceRequest[]
+  careTasks                     CareTask[]
+  careEvents                    CareEvent[]
+  careTransfers                 CareTransfer[]
+  drugInteractionRules          DrugInteractionRule[]
+  prescriptionSafetyOverrides   PrescriptionSafetyOverride[]
+  workflowMeasures              WorkflowMeasure[]
+  exchangeRates                 ExchangeRate[]
+  cashSessions                  CashSession[]
+  patientDeposits               PatientDeposit[]
+  morgueStays                   MorgueStay[]
+  morguePolicy                  MorguePolicy?
+  controlledDrugs               ControlledDrug[]
+  controlledDrugMovements       ControlledDrugMovement[]
+  transfusions                  Transfusion[]
+  snisSetting                   SnisSetting?
+  medicalDocuments              MedicalDocument[]
+  queueTickets                  QueueTicket[]
+  patientCompanions             PatientCompanion[]
+  qualityRecords                QualityRecord[]
+  equipment                     Equipment[]
+  maintenanceTickets            MaintenanceTicket[]
+  bloodBags                     BloodBag[]
+  ambulancePositions            AmbulancePosition[]
+  ambulanceTariff               AmbulanceTariff?
+  inventoryCounts               InventoryCount[]
+  inventoryCountLines           InventoryCountLine[]
+  adverseEvents                 AdverseEvent[]
+  correctiveActions             CorrectiveAction[]
+  patientComplaints             PatientComplaint[]
+  satisfactionSurveys           SatisfactionSurvey[]
+  microCultures                 MicroCulture[]
+  progressNotes                 InpatientProgressNote[]
+  earlyWarningScores            EarlyWarningScore[]
+  onCallLines                   OnCallLine[]
+  onCallShifts                  OnCallShift[]
+  wardStockLevels               WardStockLevel[]
+  wardStocks                    WardStock[]
+  wardRequisitions              WardRequisition[]
+  wardRequisitionLines          WardRequisitionLine[]
+  wardStockMovements            WardStockMovement[]
+  medicationReturns             MedicationReturn[]
+  medicationReturnLines         MedicationReturnLine[]
+  pharmacovigilanceReports      PharmacovigilanceReport[]
+  fiscalSetting                 FiscalSetting?
+  fiscalNormalizations          FiscalNormalization[]
+  microIsolates                 MicroIsolate[]
+  messagingSetting              MessagingSetting?
+  outboundMessages              OutboundMessage[]
 }
 
 model PlatformLayerConfiguration {
@@ -2745,17 +2777,17 @@ model StockMovement {
 }
 
 model InvoiceLine {
-  id          String    @id @default(uuid())
-  invoiceId   String
-  serviceId   String?
+  id             String    @id @default(uuid())
+  invoiceId      String
+  serviceId      String?
   /// Care offering billed on this line, when it comes from a unit's catalogue.
   careOfferingId String?
-  label       String
-  quantity    Int       @default(1)
-  unitPrice   Decimal   @db.Decimal(12, 2)
-  totalAmount Decimal   @db.Decimal(12, 2)
-  createdAt   DateTime  @default(now())
-  deletedAt   DateTime?
+  label          String
+  quantity       Int       @default(1)
+  unitPrice      Decimal   @db.Decimal(12, 2)
+  totalAmount    Decimal   @db.Decimal(12, 2)
+  createdAt      DateTime  @default(now())
+  deletedAt      DateTime?
 
   @@index([invoiceId])
   @@index([serviceId])
@@ -2855,27 +2887,27 @@ model Notification {
   recipient     User?                @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   outboxEvent   NotificationOutbox?  @relation(fields: [outboxEventId], references: [id], onDelete: SetNull)
 
-  @@index([recipientId, status])
   @@unique([outboxEventId, recipientId])
+  @@index([recipientId, status])
 }
 
 /// Transactional delivery queue for durable, clinic-scoped operational alerts.
 /// Business commands write an event here inside their database transaction; a
 /// worker emits it only after commit and retries transient gateway failures.
 model NotificationOutbox {
-  id               String                  @id @default(uuid())
+  id               String                   @id @default(uuid())
   clinicId         String
   eventType        String
-  deduplicationKey String                  @unique
+  deduplicationKey String                   @unique
   payload          Json
   status           NotificationOutboxStatus @default(PENDING)
-  attempts         Int                     @default(0)
-  availableAt      DateTime                @default(now())
+  attempts         Int                      @default(0)
+  availableAt      DateTime                 @default(now())
   processedAt      DateTime?
   lastError        String?
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  clinic           Clinic                  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  clinic           Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   notifications    Notification[]
 
   @@index([status, availableAt])
@@ -3249,35 +3281,35 @@ model SubscriptionEmployee {
 }
 
 model SubscriptionCharge {
-  id          String                   @id @default(uuid())
-  companyId   String
-  employeeId  String?
-  patientId   String?
-  invoiceId   String?
+  id                        String                   @id @default(uuid())
+  companyId                 String
+  employeeId                String?
+  patientId                 String?
+  invoiceId                 String?
   /// Immutable origin for new charges; historical invoiceId values need manual classification.
-  sourceInvoiceId String? @unique
+  sourceInvoiceId           String?                  @unique
   /// Explicit next-period correction for a replacement of a consolidated prescription.
-  prescriptionReplacementId String? @unique
-  monthlyInvoiceId String?
-  serviceId   String?
-  label       String
-  amount      Decimal                  @db.Decimal(12, 2)
-  currency    String                   @default("CDF")
-  serviceDate DateTime                 @default(now())
-  month       Int
-  year        Int
-  status      SubscriptionChargeStatus @default(PENDING_MONTHLY_INVOICE)
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
-  deletedAt   DateTime?
-  company     SubscriptionCompany      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employee    SubscriptionEmployee?    @relation(fields: [employeeId], references: [id])
-  invoice     Invoice?                 @relation(fields: [invoiceId], references: [id])
-  sourceInvoice Invoice? @relation("SubscriptionChargeSourceInvoice", fields: [sourceInvoiceId], references: [id], onDelete: Restrict)
-  monthlyInvoice Invoice? @relation("SubscriptionChargeMonthlyInvoice", fields: [monthlyInvoiceId], references: [id], onDelete: Restrict)
-  prescriptionReplacement PrescriptionReplacement? @relation(fields: [prescriptionReplacementId], references: [id], onDelete: Restrict)
-  patient     Patient?                 @relation(fields: [patientId], references: [id])
-  service     Service?                 @relation(fields: [serviceId], references: [id])
+  prescriptionReplacementId String?                  @unique
+  monthlyInvoiceId          String?
+  serviceId                 String?
+  label                     String
+  amount                    Decimal                  @db.Decimal(12, 2)
+  currency                  String                   @default("CDF")
+  serviceDate               DateTime                 @default(now())
+  month                     Int
+  year                      Int
+  status                    SubscriptionChargeStatus @default(PENDING_MONTHLY_INVOICE)
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+  deletedAt                 DateTime?
+  company                   SubscriptionCompany      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee                  SubscriptionEmployee?    @relation(fields: [employeeId], references: [id])
+  invoice                   Invoice?                 @relation(fields: [invoiceId], references: [id])
+  sourceInvoice             Invoice?                 @relation("SubscriptionChargeSourceInvoice", fields: [sourceInvoiceId], references: [id], onDelete: Restrict)
+  monthlyInvoice            Invoice?                 @relation("SubscriptionChargeMonthlyInvoice", fields: [monthlyInvoiceId], references: [id], onDelete: Restrict)
+  prescriptionReplacement   PrescriptionReplacement? @relation(fields: [prescriptionReplacementId], references: [id], onDelete: Restrict)
+  patient                   Patient?                 @relation(fields: [patientId], references: [id])
+  service                   Service?                 @relation(fields: [serviceId], references: [id])
 
   @@index([companyId, year, month])
   @@index([patientId])
@@ -3435,42 +3467,42 @@ model SupplierPayment {
 
 /// Stock lot tracking and valuation
 model StockLot {
-  id               String             @id @default(uuid())
+  id               String               @id @default(uuid())
   medicationId     String
   clinicId         String
   batchNumber      String
   quantity         Int
-  purchasePrice    Decimal?           @db.Decimal(12, 2)
+  purchasePrice    Decimal?             @db.Decimal(12, 2)
   expiryDate       DateTime?
-  receivedAt       DateTime           @default(now())
-  createdAt        DateTime           @default(now())
-  clinic           Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  medication       Medication         @relation(fields: [medicationId], references: [id])
+  receivedAt       DateTime             @default(now())
+  createdAt        DateTime             @default(now())
+  clinic           Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  medication       Medication           @relation(fields: [medicationId], references: [id])
   StockTransaction StockTransaction[]
+  inventoryLines   InventoryCountLine[]
 
   @@index([medicationId])
   @@index([batchNumber])
   @@index([clinicId])
-  inventoryLines   InventoryCountLine[]
 }
 
 model StockTransaction {
-  id            String     @id @default(uuid())
-  medicationId  String
-  lotId         String?
-  type          String
-  quantity      Int
-  unitPrice     Decimal?   @db.Decimal(12, 2)
-  reference     String?
-  performedById String?
-  clinicId      String
+  id                 String            @id @default(uuid())
+  medicationId       String
+  lotId              String?
+  type               String
+  quantity           Int
+  unitPrice          Decimal?          @db.Decimal(12, 2)
+  reference          String?
+  performedById      String?
+  clinicId           String
   pharmacyDispenseId String?
-  createdAt     DateTime   @default(now())
-  clinic        Clinic     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  lot           StockLot?  @relation(fields: [lotId], references: [id])
-  medication    Medication @relation(fields: [medicationId], references: [id])
-  performedBy   User?      @relation(fields: [performedById], references: [id])
-  pharmacyDispense PharmacyDispense? @relation(fields: [pharmacyDispenseId], references: [id], onDelete: Restrict)
+  createdAt          DateTime          @default(now())
+  clinic             Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  lot                StockLot?         @relation(fields: [lotId], references: [id])
+  medication         Medication        @relation(fields: [medicationId], references: [id])
+  performedBy        User?             @relation(fields: [performedById], references: [id])
+  pharmacyDispense   PharmacyDispense? @relation(fields: [pharmacyDispenseId], references: [id], onDelete: Restrict)
 
   @@index([clinicId])
   @@index([medicationId, createdAt])
@@ -3519,21 +3551,21 @@ model Employee {
 }
 
 model EmployeeContract {
-  id         String       @id @default(uuid())
-  employeeId String
-  type       ContractType @default(PERMANENT)
-  startDate  DateTime
-  endDate    DateTime?
-  salary     Decimal?     @db.Decimal(12, 2)
-  currency   String?      @default("CDF")
-  frequency  String?
-  active     Boolean      @default(true)
+  id          String       @id @default(uuid())
+  employeeId  String
+  type        ContractType @default(PERMANENT)
+  startDate   DateTime
+  endDate     DateTime?
+  salary      Decimal?     @db.Decimal(12, 2)
+  currency    String?      @default("CDF")
+  frequency   String?
+  active      Boolean      @default(true)
   /// Why this contract version exists (hiring, salary change, renewal…). A salary change closes the
   /// previous version and opens a new one, so the salary history is kept.
   reason      String?
   createdById String?
-  createdAt  DateTime     @default(now())
-  employee   Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  employee    Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
 }
@@ -3582,40 +3614,40 @@ model Attendance {
 }
 
 model LeaveRequest {
-  id          String      @id @default(uuid())
-  employeeId  String
-  leaveType   String
-  startDate   DateTime
-  endDate     DateTime
-  reason      String?
-  status      LeaveStatus @default(PENDING)
-  requestedAt DateTime    @default(now())
-  decidedAt   DateTime?
-  decidedById String?
+  id                    String      @id @default(uuid())
+  employeeId            String
+  leaveType             String
+  startDate             DateTime
+  endDate               DateTime
+  reason                String?
+  status                LeaveStatus @default(PENDING)
+  requestedAt           DateTime    @default(now())
+  decidedAt             DateTime?
+  decidedById           String?
   /// Working days counted (Sundays excluded) and whether they are taken from the annual balance.
-  days           Decimal?    @db.Decimal(6, 1)
-  deductsBalance Boolean     @default(false)
-  decisionNote   String?
+  days                  Decimal?    @db.Decimal(6, 1)
+  deductsBalance        Boolean     @default(false)
+  decisionNote          String?
   /// Colleague proposed by the employee to cover the absence.
   replacementEmployeeId String?
-  decidedBy   User?       @relation(fields: [decidedById], references: [id])
-  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  decidedBy             User?       @relation(fields: [decidedById], references: [id])
+  employee              Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, status])
 }
 
 model Payroll {
-  id            String        @id @default(uuid())
-  employeeId    String
-  periodStart   DateTime
-  periodEnd     DateTime
-  grossAmount   Decimal       @db.Decimal(12, 2)
-  netAmount     Decimal       @db.Decimal(12, 2)
-  taxes         Json?
-  deductions    Json?
-  status        PayrollStatus @default(DRAFT)
-  processedAt   DateTime?
-  processedById String?
+  id                 String        @id @default(uuid())
+  employeeId         String
+  periodStart        DateTime
+  periodEnd          DateTime
+  grossAmount        Decimal       @db.Decimal(12, 2)
+  netAmount          Decimal       @db.Decimal(12, 2)
+  taxes              Json?
+  deductions         Json?
+  status             PayrollStatus @default(DRAFT)
+  processedAt        DateTime?
+  processedById      String?
   /// Monthly salary in force when the payroll was computed (later salary changes never alter a paid payroll).
   baseSalary         Decimal?      @db.Decimal(12, 2)
   currency           String        @default("CDF")
@@ -3632,9 +3664,9 @@ model Payroll {
   notes              String?
   version            Int           @default(0)
   updatedAt          DateTime      @default(now()) @updatedAt
-  createdAt     DateTime      @default(now())
-  employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  processedBy   User?         @relation(fields: [processedById], references: [id])
+  createdAt          DateTime      @default(now())
+  employee           Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  processedBy        User?         @relation(fields: [processedById], references: [id])
 
   @@unique([employeeId, periodStart])
   @@index([employeeId, status])
@@ -3687,29 +3719,29 @@ model DailyReport {
 
 /// Human-resources rules of an establishment (pay date, lateness tolerance, leave entitlement).
 model HrPolicy {
-  clinicId            String   @id
+  clinicId               String    @id
   /// Day of the following month by which a month's pay is due.
-  payDay              Int      @default(5)
+  payDay                 Int       @default(5)
   /// Minutes tolerated after the planned start before an arrival counts as late.
-  lateGraceMinutes    Int      @default(5)
+  lateGraceMinutes       Int       @default(5)
   /// Hours worked in a month, basis of the hourly rate used for lateness deductions.
-  monthlyWorkingHours Decimal  @default(195) @db.Decimal(6, 2)
+  monthlyWorkingHours    Decimal   @default(195) @db.Decimal(6, 2)
   /// Working days in a month, basis of the daily rate used for absence deductions.
-  workingDaysPerMonth Int      @default(26)
+  workingDaysPerMonth    Int       @default(26)
   /// Paid leave acquired per complete month of service (RDC labour code: at least 1 working day).
-  leaveDaysPerMonth   Decimal  @default(1) @db.Decimal(4, 2)
+  leaveDaysPerMonth      Decimal   @default(1) @db.Decimal(4, 2)
   /// One extra leave day per this many years of seniority.
-  seniorityBonusYears Int      @default(5)
+  seniorityBonusYears    Int       @default(5)
   /// Working days of the permanent day pattern (1 = Monday … 7 = Sunday).
-  workWeekDays        String   @default("1,2,3,4,5,6")
+  workWeekDays           String    @default("1,2,3,4,5,6")
   /// Lateness/absence deductions apply only once approved with a written basis; a change of basis voids it.
   deductionsApprovedAt   DateTime?
   deductionsApprovedById String?
   deductionsLegalBasis   String?
-  deductionsApprovedBy   User?    @relation("HrPolicyDeductionsApprover", fields: [deductionsApprovedById], references: [id])
-  updatedById         String?
-  updatedAt           DateTime @default(now()) @updatedAt
-  clinic              Clinic   @relation(fields: [clinicId], references: [id])
+  deductionsApprovedBy   User?     @relation("HrPolicyDeductionsApprover", fields: [deductionsApprovedById], references: [id])
+  updatedById            String?
+  updatedAt              DateTime  @default(now()) @updatedAt
+  clinic                 Clinic    @relation(fields: [clinicId], references: [id])
 }
 
 /// == Audit et sécurité ==
@@ -4712,16 +4744,16 @@ model CareUnit {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  clinic             Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  assignments        CareUnitAssignment[]
-  episodes           CareEpisode[]
-  requestedServices  ServiceRequest[]     @relation("ServiceRequestRequesterUnit")
-  performedServices  ServiceRequest[]     @relation("ServiceRequestPerformerUnit")
-  tasks              CareTask[]
-  events             CareEvent[]
-  transfersOut       CareTransfer[]       @relation("CareTransferFromUnit")
-  transfersIn        CareTransfer[]       @relation("CareTransferToUnit")
-  resources          CareResource[]
+  clinic            Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  assignments       CareUnitAssignment[]
+  episodes          CareEpisode[]
+  requestedServices ServiceRequest[]     @relation("ServiceRequestRequesterUnit")
+  performedServices ServiceRequest[]     @relation("ServiceRequestPerformerUnit")
+  tasks             CareTask[]
+  events            CareEvent[]
+  transfersOut      CareTransfer[]       @relation("CareTransferFromUnit")
+  transfersIn       CareTransfer[]       @relation("CareTransferToUnit")
+  resources         CareResource[]
 
   @@unique([clinicId, code])
   @@index([clinicId, kind])
@@ -4776,24 +4808,25 @@ model CareEpisode {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  careUnit       CareUnit        @relation(fields: [careUnitId], references: [id], onDelete: Restrict)
-  responsible    User?           @relation("CareEpisodeResponsible", fields: [responsibleUserId], references: [id])
-  createdBy      User            @relation("CareEpisodeCreatedBy", fields: [createdById], references: [id])
-  sourceRequest  ServiceRequest? @relation("ServiceRequestFulfilment", fields: [sourceRequestId], references: [id])
-  parentEpisode  CareEpisode?    @relation("CareEpisodeParent", fields: [parentEpisodeId], references: [id])
-  childEpisodes  CareEpisode[]   @relation("CareEpisodeParent")
-  requests       ServiceRequest[] @relation("ServiceRequestEpisode")
-  tasks          CareTask[]
-  events         CareEvent[]
-  transfersOut   CareTransfer[]  @relation("CareTransferFromEpisode")
-  transfersIn    CareTransfer[]  @relation("CareTransferToEpisode")
-  resources      CareResource[]
+  clinic        Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient       Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  careUnit      CareUnit         @relation(fields: [careUnitId], references: [id], onDelete: Restrict)
+  responsible   User?            @relation("CareEpisodeResponsible", fields: [responsibleUserId], references: [id])
+  createdBy     User             @relation("CareEpisodeCreatedBy", fields: [createdById], references: [id])
+  sourceRequest ServiceRequest?  @relation("ServiceRequestFulfilment", fields: [sourceRequestId], references: [id])
+  parentEpisode CareEpisode?     @relation("CareEpisodeParent", fields: [parentEpisodeId], references: [id])
+  childEpisodes CareEpisode[]    @relation("CareEpisodeParent")
+  requests      ServiceRequest[] @relation("ServiceRequestEpisode")
+  tasks         CareTask[]
+  events        CareEvent[]
+  transfersOut  CareTransfer[]   @relation("CareTransferFromEpisode")
+  transfersIn   CareTransfer[]   @relation("CareTransferToEpisode")
+  resources     CareResource[]
 
   @@index([clinicId, careUnitId, status])
   @@index([patientId, createdAt])
   @@index([sourceRequestId])
+  referrals     ConsultationReferral[]
 }
 
 /// A request for a service (FHIR ServiceRequest). Its execution is recorded separately as events.
@@ -4820,13 +4853,13 @@ model ServiceRequest {
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
-  clinic         Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient        Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  episode        CareEpisode?   @relation("ServiceRequestEpisode", fields: [episodeId], references: [id])
-  requester      User           @relation("ServiceRequestRequester", fields: [requesterId], references: [id])
-  requesterUnit  CareUnit?      @relation("ServiceRequestRequesterUnit", fields: [requesterUnitId], references: [id])
-  performerUnit  CareUnit       @relation("ServiceRequestPerformerUnit", fields: [performerUnitId], references: [id])
-  fulfilments    CareEpisode[]  @relation("ServiceRequestFulfilment")
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  episode        CareEpisode?    @relation("ServiceRequestEpisode", fields: [episodeId], references: [id])
+  requester      User            @relation("ServiceRequestRequester", fields: [requesterId], references: [id])
+  requesterUnit  CareUnit?       @relation("ServiceRequestRequesterUnit", fields: [requesterUnitId], references: [id])
+  performerUnit  CareUnit        @relation("ServiceRequestPerformerUnit", fields: [performerUnitId], references: [id])
+  fulfilments    CareEpisode[]   @relation("ServiceRequestFulfilment")
   tasks          CareTask[]
   events         CareEvent[]
   transfers      CareTransfer[]
@@ -4878,39 +4911,39 @@ model CareTask {
 /// Immutable record of something that happened (insert-only, enforced by a database trigger).
 /// A correction is a new event pointing to the corrected one; the original stays readable.
 model CareEvent {
-  id                String   @id @default(uuid())
-  clinicId          String
-  patientId         String?
-  careUnitId        String?
-  episodeId         String?
-  requestId         String?
-  taskId            String?
-  transferId        String?
-  type              String
-  summary           String
-  payload           Json?
-  occurredAt        DateTime
-  recordedAt        DateTime @default(now())
+  id                 String   @id @default(uuid())
+  clinicId           String
+  patientId          String?
+  careUnitId         String?
+  episodeId          String?
+  requestId          String?
+  taskId             String?
+  transferId         String?
+  type               String
+  summary            String
+  payload            Json?
+  occurredAt         DateTime
+  recordedAt         DateTime @default(now())
   /// Null only for system-applied steps (authorRole = SYSTEM).
-  authorId          String?
-  authorRole        String
-  requiresValidation Boolean @default(false)
-  validatesEventId  String?
-  correctsEventId   String?
-  correctionReason  String?
+  authorId           String?
+  authorRole         String
+  requiresValidation Boolean  @default(false)
+  validatesEventId   String?
+  correctsEventId    String?
+  correctionReason   String?
 
-  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient       Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  careUnit      CareUnit?       @relation(fields: [careUnitId], references: [id])
-  episode       CareEpisode?    @relation(fields: [episodeId], references: [id])
-  request       ServiceRequest? @relation(fields: [requestId], references: [id])
-  task          CareTask?       @relation(fields: [taskId], references: [id])
-  transfer      CareTransfer?   @relation(fields: [transferId], references: [id])
-  author        User?           @relation("CareEventAuthor", fields: [authorId], references: [id])
-  validates     CareEvent?      @relation("CareEventValidation", fields: [validatesEventId], references: [id])
-  validations   CareEvent[]     @relation("CareEventValidation")
-  corrects      CareEvent?      @relation("CareEventCorrection", fields: [correctsEventId], references: [id])
-  corrections   CareEvent[]     @relation("CareEventCorrection")
+  clinic      Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient     Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  careUnit    CareUnit?       @relation(fields: [careUnitId], references: [id])
+  episode     CareEpisode?    @relation(fields: [episodeId], references: [id])
+  request     ServiceRequest? @relation(fields: [requestId], references: [id])
+  task        CareTask?       @relation(fields: [taskId], references: [id])
+  transfer    CareTransfer?   @relation(fields: [transferId], references: [id])
+  author      User?           @relation("CareEventAuthor", fields: [authorId], references: [id])
+  validates   CareEvent?      @relation("CareEventValidation", fields: [validatesEventId], references: [id])
+  validations CareEvent[]     @relation("CareEventValidation")
+  corrects    CareEvent?      @relation("CareEventCorrection", fields: [correctsEventId], references: [id])
+  corrections CareEvent[]     @relation("CareEventCorrection")
 
   @@index([clinicId, occurredAt])
   @@index([patientId, occurredAt])
@@ -5051,16 +5084,16 @@ model PrescriptionSafetyOverride {
 /// Result of a write sent with an Idempotency-Key header, so that an entry
 /// replayed by an offline device (or retried after a timeout) is applied once.
 model IdempotencyRecord {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   userId      String
   key         String
   method      String
   route       String
   requestHash String
   /// 0 while the first request is still being processed.
-  statusCode  Int      @default(0)
+  statusCode  Int       @default(0)
   response    Json?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
   completedAt DateTime?
 
   @@unique([userId, key])
@@ -5119,25 +5152,25 @@ enum PregnancyStatus {
 /// Pregnancy follow-up of a patient. Dates and risk are what the professionals
 /// documented; nothing is computed or classified by Aulia Care.
 model Pregnancy {
-  id              String          @id @default(uuid())
-  clinicId        String
-  patientId       String
-  status          PregnancyStatus @default(ONGOING)
-  lastMenstrualPeriod DateTime?
+  id                   String          @id @default(uuid())
+  clinicId             String
+  patientId            String
+  status               PregnancyStatus @default(ONGOING)
+  lastMenstrualPeriod  DateTime?
   /// Expected delivery date as established by the professional (dating scan, LMP...).
   expectedDeliveryDate DateTime?
-  gravida         Int?
-  parity          Int?
-  riskLevel       String?
-  riskFactors     String?
-  bloodGroup      String?
-  notes           String?
-  outcome         String?
-  endedAt         DateTime?
-  createdById     String
-  version         Int             @default(1)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  gravida              Int?
+  parity               Int?
+  riskLevel            String?
+  riskFactors          String?
+  bloodGroup           String?
+  notes                String?
+  outcome              String?
+  endedAt              DateTime?
+  createdById          String
+  version              Int             @default(1)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -5147,38 +5180,62 @@ model Pregnancy {
 }
 
 model ConsultationReferral {
- id String @id @default(uuid())
- clinicId String
- patientId String
- sourceConsultationId String
- recipientConsultationId String?
- senderId String
- recipientId String
- operationId String
- question String
- urgency String
- status String @default("REQUESTED")
- response String?
- version Int @default(1)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- patient Patient @relation(fields:[patientId],references:[id],onDelete:Restrict)
- sender User @relation("ReferralSender",fields:[senderId],references:[id],onDelete:Restrict)
- recipient User @relation("ReferralRecipient",fields:[recipientId],references:[id],onDelete:Restrict)
- @@unique([senderId,operationId])
- @@index([clinicId,recipientId,status])
+  id                      String   @id @default(uuid())
+  clinicId                String
+  patientId               String
+  /// AVIS: opinion, the patient stays with the sender. ORIENTATION: the patient is sent to the recipient's queue.
+  kind                    String   @default("AVIS")
+  /// Encounter the request comes from: CONSULTATION, SEJOUR (hospital stay) or EPISODE (care unit episode).
+  sourceKind              String   @default("CONSULTATION")
+  sourceConsultationId    String?
+  hospitalizationId       String?
+  careEpisodeId           String?
+  recipientConsultationId String?
+  senderId                String
+  senderRole              String?
+  /// Named recipient; null while a request addressed to a specialty waits for the first available specialist.
+  recipientId             String?
+  targetSpecialty         String?
+  operationId             String
+  question                String
+  urgency                 String
+  status                  String   @default("REQUESTED")
+  response                String?
+  acceptedAt              DateTime?
+  /// Urgent request not taken in time: the on-call clinicians were alerted.
+  escalatedAt             DateTime?
+  /// Opinion signed directly on the request (professions without a consultation encounter).
+  responseSignedAt        DateTime?
+  responseHash            String?
+  invoiceId               String?
+  billingNote             String?
+  version                 Int      @default(1)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  patient                 Patient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  sender                  User     @relation("ReferralSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient               User?    @relation("ReferralRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  hospitalization         Hospitalization? @relation(fields: [hospitalizationId], references: [id], onDelete: Restrict)
+  careEpisode             CareEpisode?     @relation(fields: [careEpisodeId], references: [id], onDelete: Restrict)
+
+  @@unique([senderId, operationId])
+  @@index([clinicId, recipientId, status])
+  @@index([clinicId, targetSpecialty, status])
+  @@index([clinicId, urgency, status])
 }
+
 model ConsultationPolicy {
- id String @id @default(uuid())
- clinicId String
- specialty String
- required String[]
- rationale String
- approvedById String
- approvedAt DateTime
- version Int @default(1)
- approver User @relation(fields:[approvedById],references:[id],onDelete:Restrict)
- @@unique([clinicId,specialty])
+  id           String   @id @default(uuid())
+  clinicId     String
+  specialty    String
+  required     String[]
+  rationale    String
+  approvedById String
+  approvedAt   DateTime
+  version      Int      @default(1)
+  approver     User     @relation(fields: [approvedById], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, specialty])
 }
 
 /// Nursing service of the establishment where a nurse works (one NURSE role,
@@ -5228,20 +5285,20 @@ model NurseAssignment {
 /// A care gesture recorded by a nurse in one of his or her services, as
 /// defined by the nursing catalogue (validated values, computed score, alerts).
 model NursingAct {
-  id            String             @id @default(uuid())
+  id             String             @id @default(uuid())
   antenatalVisit AntenatalVisit?
-  clinicId      String
-  service       NursingServiceCode
-  actCode       String
-  patientId     String?
-  subjectUserId String?
-  authorId      String
-  values        Json
-  computed      Float?
-  alert         Boolean            @default(false)
-  alertReasons  String[]           @default([])
-  performedAt   DateTime           @default(now())
-  createdAt     DateTime           @default(now())
+  clinicId       String
+  service        NursingServiceCode
+  actCode        String
+  patientId      String?
+  subjectUserId  String?
+  authorId       String
+  values         Json
+  computed       Float?
+  alert          Boolean            @default(false)
+  alertReasons   String[]           @default([])
+  performedAt    DateTime           @default(now())
+  createdAt      DateTime           @default(now())
 
   clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   patient     Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -5297,21 +5354,21 @@ enum AntenatalBillingMode {
 /// Antenatal follow-up of a pregnancy (CPN recentrée), opened at the reception
 /// for a woman and carried out by the maternity nurses.
 model AntenatalCare {
-  id                  String              @id @default(uuid())
-  clinicId            String
-  patientId           String
-  status              AntenatalCareStatus @default(ACTIVE)
-  lastMenstrualPeriod DateTime
+  id                   String              @id @default(uuid())
+  clinicId             String
+  patientId            String
+  status               AntenatalCareStatus @default(ACTIVE)
+  lastMenstrualPeriod  DateTime
   expectedDeliveryDate DateTime
-  gravida             Int?
-  parity              Int?
-  registeredById      String
-  closedAt            DateTime?
-  closedReason        String?
+  gravida              Int?
+  parity               Int?
+  registeredById       String
+  closedAt             DateTime?
+  closedReason         String?
   /// Invoice of the pregnancy package when the establishment bills the CPN once per pregnancy.
-  invoiceId           String?
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  invoiceId            String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 
   clinic       Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   patient      Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -5405,19 +5462,19 @@ model ServiceUnitResponsable {
 /// Chirurgie viscérale et digestive › Appendicectomie. A null price means the
 /// item is not billed on its own (a grouping, or a service without tariff).
 model CareOffering {
-  id            String    @id @default(uuid())
+  id            String   @id @default(uuid())
   clinicId      String
   serviceUnitId String
   parentId      String?
   name          String
   code          String?
   description   String?
-  price         Decimal?  @db.Decimal(12, 2)
-  active        Boolean   @default(true)
-  position      Int       @default(0)
+  price         Decimal? @db.Decimal(12, 2)
+  active        Boolean  @default(true)
+  position      Int      @default(0)
   createdById   String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   clinic      Clinic              @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   serviceUnit ServiceUnit         @relation(fields: [serviceUnitId], references: [id], onDelete: Restrict)
@@ -5615,29 +5672,29 @@ model ControlledDrugMovement {
 
 /// Traceability of a transfusion: bag, groups, bedside checks by two people, reaction.
 model Transfusion {
-  id              String    @id @default(uuid())
-  clinicId        String
-  patientId       String
-  product         String
-  bagNumber       String
-  bagGroup        String
-  patientGroup    String
-  bagExpiry       DateTime? @db.Date
-  crossmatchDone  Boolean   @default(false)
-  bedsideChecks   String
-  prescriber      String?
-  status          String    @default("IN_PROGRESS")
-  startedAt       DateTime  @default(now())
-  startedById     String
-  checkedById     String
+  id               String    @id @default(uuid())
+  clinicId         String
+  patientId        String
+  product          String
+  bagNumber        String
+  bagGroup         String
+  patientGroup     String
+  bagExpiry        DateTime? @db.Date
+  crossmatchDone   Boolean   @default(false)
+  bedsideChecks    String
+  prescriber       String?
+  status           String    @default("IN_PROGRESS")
+  startedAt        DateTime  @default(now())
+  startedById      String
+  checkedById      String
   checkConfirmedAt DateTime?
-  endedAt         DateTime?
-  endedById       String?
-  volumeMl        Int?
-  reaction        String?
-  reactionDetails String?
-  clinic          Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient         Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  endedAt          DateTime?
+  endedById        String?
+  volumeMl         Int?
+  reaction         String?
+  reactionDetails  String?
+  clinic           Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient          Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
 
   @@unique([clinicId, bagNumber])
   @@index([clinicId, startedAt])
@@ -6059,4 +6116,305 @@ model OutboundMessage {
 
   @@unique([clinicId, dedupeKey])
   @@index([status, sendAfter])
+}
+
+/// Physician follow-up of an inpatient (daily visit, on-call note, specialist
+/// opinion). Written at server time, fingerprinted and never rewritten: a
+/// correction is an addendum pointing to the note it corrects.
+model InpatientProgressNote {
+  id                String          @id @default(uuid())
+  clinicId          String
+  hospitalizationId String
+  patientId         String
+  authorId          String
+  authorRole        String
+  kind              String          @default("VISITE")
+  evolution         String?
+  examination       String?
+  assessment        String
+  plan              String
+  correctsId        String?
+  writtenAt         DateTime        @default(now())
+  contentHash       String
+  clinic            Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient           Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  hospitalization   Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, hospitalizationId, writtenAt])
+}
+
+/// NEWS2 early warning score computed from a nursing vital-signs act, with
+/// its escalation to the physician and the physician's acknowledgement.
+model EarlyWarningScore {
+  id                 String           @id @default(uuid())
+  clinicId           String
+  patientId          String
+  hospitalizationId  String?
+  nursingActId       String?          @unique
+  system             String           @default("NEWS2")
+  score              Int?
+  complete           Boolean
+  missing            String[]         @default([])
+  components         Json
+  risk               String
+  redFlag            Boolean          @default(false)
+  observedAt         DateTime
+  nextObservationDue DateTime?
+  escalation         String           @default("AUCUNE")
+  notifiedUserIds    String[]         @default([])
+  notifiedAt         DateTime?
+  acknowledgedById   String?
+  acknowledgedAt     DateTime?
+  response           String?
+  recordedById       String
+  createdAt          DateTime         @default(now())
+  clinic             Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient            Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  hospitalization    Hospitalization? @relation(fields: [hospitalizationId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, patientId, observedAt])
+  @@index([clinicId, escalation])
+}
+
+/// A medical on-call line (e.g. "Médecine interne — garde sur place").
+model OnCallLine {
+  id            String        @id @default(uuid())
+  clinicId      String
+  name          String
+  kind          String
+  roles         String[]
+  serviceUnitId String?
+  active        Boolean       @default(true)
+  createdById   String
+  createdAt     DateTime      @default(now())
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  shifts        OnCallShift[]
+
+  @@unique([clinicId, name])
+}
+
+/// One person on call on a line for a period; cancelled, never deleted.
+model OnCallShift {
+  id            String     @id @default(uuid())
+  clinicId      String
+  lineId        String
+  userId        String
+  startsAt      DateTime
+  endsAt        DateTime
+  contactPhone  String?
+  note          String?
+  createdById   String
+  createdAt     DateTime   @default(now())
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
+  clinic        Clinic     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  line          OnCallLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, startsAt])
+  @@index([userId, startsAt])
+}
+
+/// Agreed ward stock level (dotation) for a medication in a care unit.
+model WardStockLevel {
+  id            String   @id @default(uuid())
+  clinicId      String
+  serviceUnitId String
+  medicationId  String
+  dotation      Int
+  updatedById   String
+  updatedAt     DateTime @updatedAt
+  clinic        Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceUnitId, medicationId])
+}
+
+/// Quantity of a pharmacy lot held in a care unit's cabinet.
+model WardStock {
+  id            String   @id @default(uuid())
+  clinicId      String
+  serviceUnitId String
+  medicationId  String
+  lotId         String
+  quantity      Int
+  updatedAt     DateTime @updatedAt
+  clinic        Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceUnitId, lotId])
+  @@index([clinicId, serviceUnitId])
+}
+
+/// A care unit's request to the pharmacy, served from FEFO lots.
+model WardRequisition {
+  id            String                @id @default(uuid())
+  clinicId      String
+  number        String
+  serviceUnitId String
+  status        String                @default("DEMANDEE")
+  note          String?
+  requestedById String
+  requestedAt   DateTime              @default(now())
+  servedById    String?
+  servedAt      DateTime?
+  receivedById  String?
+  receivedAt    DateTime?
+  receptionNote String?
+  clinic        Clinic                @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  lines         WardRequisitionLine[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+}
+
+model WardRequisitionLine {
+  id            String          @id @default(uuid())
+  clinicId      String
+  requisitionId String
+  medicationId  String
+  requested     Int
+  served        Int             @default(0)
+  refusalReason String?
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  requisition   WardRequisition @relation(fields: [requisitionId], references: [id], onDelete: Restrict)
+
+  @@index([requisitionId])
+}
+
+/// Every movement of a ward cabinet: entry from the pharmacy, use for a
+/// patient, return to the pharmacy, destruction.
+model WardStockMovement {
+  id            String   @id @default(uuid())
+  clinicId      String
+  serviceUnitId String
+  medicationId  String
+  lotId         String
+  type          String
+  quantity      Int
+  patientId     String?
+  requisitionId String?
+  returnId      String?
+  actorId       String
+  note          String?
+  createdAt     DateTime @default(now())
+  clinic        Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, serviceUnitId, createdAt])
+}
+
+/// Medicines brought back to the pharmacy (from a patient's dispense or a
+/// ward cabinet), restocked or set aside for destruction.
+model MedicationReturn {
+  id              String                 @id @default(uuid())
+  clinicId        String
+  number          String
+  source          String
+  dispenseId      String?
+  prescriptionId  String?
+  serviceUnitId   String?
+  patientId       String?
+  broughtBy       String?
+  receivedById    String
+  receivedAt      DateTime               @default(now())
+  note            String?
+  creditAmount    Decimal                @default(0) @db.Decimal(14, 2)
+  refundRequestId String?
+  clinic          Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  lines           MedicationReturnLine[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, receivedAt])
+}
+
+model MedicationReturnLine {
+  id               String           @id @default(uuid())
+  clinicId         String
+  returnId         String
+  medicationId     String
+  lotId            String?
+  quantity         Int
+  condition        String
+  unitPrice        Decimal          @default(0) @db.Decimal(12, 2)
+  clinic           Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  medicationReturn MedicationReturn @relation(fields: [returnId], references: [id], onDelete: Restrict)
+
+  @@index([returnId])
+}
+
+/// Suspected adverse drug reaction, assessed by the pharmacist (WHO-UMC
+/// causality) and transmitted to the national pharmacovigilance centre.
+model PharmacovigilanceReport {
+  id                    String    @id @default(uuid())
+  clinicId              String
+  number                String
+  patientId             String
+  suspectedDrug         String
+  medicationId          String?
+  lotNumber             String?
+  indication            String?
+  drugStartedAt         DateTime?
+  reaction              String
+  onsetAt               DateTime
+  seriousness           String[]  @default([])
+  outcome               String
+  actionTaken           String
+  dechallenge           String?
+  rechallenge           String?
+  otherDrugs            String?
+  reporterId            String
+  reporterRole          String
+  reportedAt            DateTime  @default(now())
+  status                String    @default("DECLAREE")
+  transmitBy            DateTime?
+  causality             String?
+  assessedById          String?
+  assessedAt            DateTime?
+  assessmentNote        String?
+  allergyId             String?
+  transmittedAt         DateTime?
+  transmittedById       String?
+  transmissionReference String?
+  clinic                Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient               Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+}
+
+/// Tax invoice normalisation (DGI, RDC): the establishment's NIF and the
+/// identifier of its certified electronic fiscal device (DEF).
+model FiscalSetting {
+  id          String   @id @default(uuid())
+  clinicId    String   @unique
+  enabled     Boolean  @default(false)
+  nif         String?
+  defNim      String?
+  mode        String   @default("MANUEL")
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+}
+
+/// The elements returned by the certified fiscal device for one invoice,
+/// recorded once and never rewritten.
+model FiscalNormalization {
+  id           String   @id @default(uuid())
+  clinicId     String
+  invoiceId    String   @unique
+  buyerType    String
+  buyerName    String?
+  buyerNif     String?
+  totalAmount  Decimal  @db.Decimal(14, 2)
+  defCode      String
+  defCounters  String
+  defNim       String
+  defDateTime  DateTime
+  qrPayload    String?
+  recordedById String
+  recordedAt   DateTime @default(now())
+  contentHash  String
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, recordedAt])
 }

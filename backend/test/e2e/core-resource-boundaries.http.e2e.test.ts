@@ -365,6 +365,7 @@ test(
         .send({ nurseInChargeId: nurseB.id })
         .expect(404);
 
+      // A home discharge needs a mode and its signed documents (report and discharge prescription).
       await request(server)
         .patch(`/api/hospitalizations/${hospitalization.body.id}`)
         .set('Cookie', doctorCookies)
@@ -372,7 +373,22 @@ test(
           status: 'DISCHARGED',
           dischargeReason: 'Amélioration clinique et retour à domicile',
         })
-        .expect(200);
+        .expect(400);
+      await request(server)
+        .post('/api/medical-documents')
+        .set('Cookie', doctorCookies)
+        .send({ kind: 'CR_SORTIE', patientId: patientA.id, content: { hospitalizationId: hospitalization.body.id, diagnosticPrincipal: 'Surveillance postopératoire', resume: 'Suites simples', traitementSortie: 'Aucun', suivi: 'Consultation J15' } })
+        .expect((response) => assert.equal(response.status, 201, JSON.stringify(response.body)));
+      await request(server)
+        .patch(`/api/hospitalizations/${hospitalization.body.id}`)
+        .set('Cookie', doctorCookies)
+        .send({
+          status: 'DISCHARGED',
+          dischargeReason: 'Amélioration clinique et retour à domicile',
+          dischargeMode: 'DOMICILE',
+          noDischargeTreatment: true,
+        })
+        .expect((response) => assert.equal(response.status, 200, JSON.stringify(response.body)));
 
       const [storedHospitalization, releasedBed, dischargedPatient] =
         await Promise.all([

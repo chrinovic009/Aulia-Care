@@ -4,6 +4,7 @@ import { NursingServiceCode, Prisma, RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService, OperationalClinicActor } from '../core/clinic-context.service';
 import { clinicDate, clinicWallClockToUtc } from '../core/clinic-time';
 import { CareRoundsService } from '../care-rounds/care-rounds.service';
+import { EarlyWarningOutcome, EarlyWarningService } from '../early-warning/early-warning.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ActValidationError,
@@ -98,6 +99,7 @@ export class NursingService {
     private readonly prisma: PrismaService,
     private readonly clinicContext: ClinicContextService,
     @Optional() private readonly careRounds?: CareRoundsService,
+    @Optional() private readonly earlyWarning?: EarlyWarningService,
   ) {}
 
   catalogue() {
@@ -350,28 +352,38 @@ export class NursingService {
       throw error;
     }
 
-    const created = await this.prisma.nursingAct.create({
-      data: {
-        clinicId: actor.clinicId,
-        service,
-        actCode: act.code,
-        patientId,
-        subjectUserId,
-        authorId: actor.id,
-        values: validation.values as Prisma.InputJsonValue,
-        computed: validation.computed,
-        alert: validation.alerts.length > 0,
-        alertReasons: validation.alerts,
-        performedAt,
-      },
-      select: ACT_VIEW_SELECT,
+    // The gesture and its early warning score are one record: a vital-signs set is never saved unscored.
+    const { created, earlyWarning } = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.nursingAct.create({
+        data: {
+          clinicId: actor.clinicId,
+          service,
+          actCode: act.code,
+          patientId,
+          subjectUserId,
+          authorId: actor.id,
+          values: validation.values as Prisma.InputJsonValue,
+          computed: validation.computed,
+          alert: validation.alerts.length > 0,
+          alertReasons: validation.alerts,
+          performedAt,
+        },
+        select: ACT_VIEW_SELECT,
+      });
+      const score: EarlyWarningOutcome | null = patientId && this.earlyWarning
+        ? await this.earlyWarning.scoreActInTx(tx, { clinicId: actor.clinicId, patientId, actId: row.id, fieldKeys: act.fields.map((field) => field.key), values: validation.values as Record<string, unknown>, performedAt, authorId: actor.id })
+        : null;
+      return { created: row, earlyWarning: score };
     });
+    if (earlyWarning?.computed && earlyWarning.escalate) {
+      await this.earlyWarning?.escalate(earlyWarning.id).catch((error: unknown) => this.logger.error(`Escalade NEWS2 non envoyée : ${(error as Error).message}`));
+    }
     // The gesture attests its round, starts the emergency reassessment or ends a watch.
     if (patientId) {
       await this.careRounds?.onActRecorded({ clinicId: actor.clinicId, patientId, service, actCode: act.code, values: validation.values as Record<string, unknown>, actId: created.id, authorId: actor.id, performedAt })
         .catch((error: unknown) => this.logger.warn(`Tournées non mises à jour : ${(error as Error).message}`));
     }
-    return toActView(created, actor.id);
+    return { ...toActView(created, actor.id), earlyWarning };
   }
 
   /* ----- Administration --------------------------------------------------- */

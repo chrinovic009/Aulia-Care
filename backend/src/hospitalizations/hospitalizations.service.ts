@@ -20,6 +20,7 @@ import { PatientWorkflowService } from '../core/patient-workflow.service';
 import { resolveRecordedTime } from '../core/offline-time';
 import { CareRoundsService } from '../care-rounds/care-rounds.service';
 import { StayBillingService } from './stay-billing.service';
+import { InpatientCareService } from '../inpatient-care/inpatient-care.service';
 
 interface NurseAssignmentAccessRecord {
   nurseId: string;
@@ -46,7 +47,24 @@ export class HospitalizationsService {
     private readonly patientWorkflow: PatientWorkflowService,
     @Optional() private readonly stayBilling?: StayBillingService,
     @Optional() private readonly careRounds?: CareRoundsService,
+    @Optional() private readonly inpatientCare?: InpatientCareService,
   ) {}
+
+  /**
+   * Staff notification about a stay. Addressed to named staff only: a row
+   * without recipient is kept for the stay timeline but never pushed (a
+   * nursing problem must not reach the patient's portal).
+   */
+  private async notifyStay(stayId: string, title: string, message: string, priority: 'MEDIUM' | 'HIGH', recipients: Array<string | null | undefined>) {
+    const targets = [...new Set(recipients.filter((id): id is string => Boolean(id)))];
+    for (const recipientId of targets.length ? targets : [null]) {
+      try {
+        await this.notifications.createAndEmit({ recipientId, title, message, relatedEntity: 'hospitalization', relatedId: stayId, type: 'SYSTEM', priority });
+      } catch {
+        // The stay record is durable; notification delivery is best-effort.
+      }
+    }
+  }
 
   private hospitalizationInclude = {
     patient: true,
@@ -331,19 +349,8 @@ export class HospitalizationsService {
       });
       return hospitalization;
     });
-    try {
-      await this.notifications.createAndEmit({
-        title: `Hospitalisation: ${created.id}`,
-        body: `Patient hospitalisé`,
-        relatedEntity: 'hospitalization',
-        relatedId: created.id,
-        patientId: created.patientId,
-        type: 'SYSTEM',
-        priority: 'MEDIUM',
-      });
-    } catch {
-      // Notification failure must not roll back the already committed hospitalization.
-    }
+    // Notification failure must not roll back the already committed hospitalization.
+    await this.notifyStay(created.id, 'Nouvelle hospitalisation', `Patient hospitalisé : ${created.admissionReason}`, 'MEDIUM', [created.nurseInChargeId]);
     return created;
   }
 
@@ -498,16 +505,20 @@ export class HospitalizationsService {
       return careTask;
     });
     if (dto.status === 'ESCALATED' && task.hospitalization.physicianId) {
-      await this.notifications.createAndEmit({
-        recipientId: task.hospitalization.physicianId,
-        patientId: task.hospitalization.patientId,
-        relatedEntity: 'nursing-care-task',
-        relatedId: taskId,
-        title: 'Escalade de soin infirmier',
-        body: escalationReason || observation || task.title,
-        type: 'ALERT',
-        priority: 'HIGH',
-      });
+      try {
+        await this.notifications.createAndEmit({
+          recipientId: task.hospitalization.physicianId,
+          patientId: task.hospitalization.patientId,
+          relatedEntity: 'nursing-care-task',
+          relatedId: taskId,
+          title: 'Escalade de soin infirmier',
+          message: String(escalationReason || observation || task.title).slice(0, 1000),
+          type: 'ALERT',
+          priority: 'HIGH',
+        });
+      } catch {
+        // The escalated task is committed; delivery is best-effort and must not turn the save into an error.
+      }
     }
     return updated;
   }
@@ -550,19 +561,8 @@ export class HospitalizationsService {
     });
 
     if (kind === 'NURSE_PROBLEM') {
-      try {
-        await this.notifications.createAndEmit({
-          title: 'Probleme infirmier signale',
-          body: body?.problem || body?.observation || 'Probleme signale pendant la tournee',
-          relatedEntity: 'hospitalization',
-          relatedId: id,
-          patientId: hospitalization.patientId,
-          type: 'SYSTEM',
-          priority: body?.escalated ? 'HIGH' : 'MEDIUM',
-        });
-      } catch {
-        // The nursing event remains persisted even if a secondary notification fails.
-      }
+      // The nursing event remains persisted even if a secondary notification fails.
+      await this.notifyStay(id, 'Problème infirmier signalé', String(body?.problem || body?.observation || 'Problème signalé pendant la tournée').slice(0, 1000), body?.escalated ? 'HIGH' : 'MEDIUM', [hospitalization.physicianId]);
     }
 
     return history;
@@ -847,6 +847,21 @@ export class HospitalizationsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`patient-workflow:${actor.clinicId}:${current.patientId}`}))`);
+      if (requestedStatus === HospitalizationStatus.DISCHARGED) {
+        // Re-read under the lock: a concurrent discharge or cancellation wins.
+        const fresh = await tx.hospitalization.findFirst({ where: { id: current.id, clinicId: actor.clinicId }, select: { status: true } });
+        if (!fresh || fresh.status === HospitalizationStatus.DISCHARGED || fresh.status === HospitalizationStatus.CANCELLATION_REQUESTED) {
+          throw new BadRequestException('Cette hospitalisation est déjà clôturée.');
+        }
+        if (!this.inpatientCare) throw new BadRequestException('Contrôle des documents de sortie indisponible.');
+        // Each discharge mode requires its signed documents; enforced here so no client can skip them.
+        data.dischargeMode = await this.inpatientCare.assertDischargeAllowedInTx(tx, actor.clinicId, { id: current.id, patientId: current.patientId, admittedAt: current.admittedAt }, {
+          mode: updateHospitalizationDto.dischargeMode,
+          reason: updateHospitalizationDto.dischargeReason ?? '',
+          noDischargeTreatment: updateHospitalizationDto.noDischargeTreatment === true,
+        });
+        data.dischargedById = actor.id;
+      }
       const hospitalization = await tx.hospitalization.update({
         where: { id: current.id },
         data,
@@ -874,6 +889,8 @@ export class HospitalizationsService {
             before: { status: current.status, bedId: current.bed?.id || null },
             after: {
               status: HospitalizationStatus.DISCHARGED,
+              dischargeMode: data.dischargeMode ?? null,
+              noDischargeTreatment: updateHospitalizationDto.noDischargeTreatment === true,
               bedReleased: Boolean(current.bed?.id),
               clinicId: actor.clinicId,
             },
@@ -883,19 +900,8 @@ export class HospitalizationsService {
 
       return hospitalization;
     });
-    try {
-      await this.notifications.createAndEmit({
-        title: `Hospitalisation mise à jour: ${updated.id}`,
-        body: `Détails modifiés`,
-        relatedEntity: 'hospitalization',
-        relatedId: updated.id,
-        patientId: updated.patientId,
-        type: 'SYSTEM',
-        priority: 'MEDIUM',
-      });
-    } catch {
-      // The hospitalization update is durable; notification delivery is best-effort.
-    }
+    await this.notifyStay(updated.id, requestedStatus === HospitalizationStatus.DISCHARGED ? 'Sortie du patient' : 'Hospitalisation mise à jour',
+      requestedStatus === HospitalizationStatus.DISCHARGED ? `Sortie : ${updated.dischargeReason ?? ''}` : 'Détails du séjour modifiés par le médecin.', 'MEDIUM', [updated.nurseInChargeId]);
     return updated;
   }
 
@@ -933,18 +939,7 @@ export class HospitalizationsService {
         },
       });
     });
-    try {
-      await this.notifications.createAndEmit({
-        title: 'Annulation d’hospitalisation demandée',
-        body: 'Les ressources associées ont été libérées ; le dossier reste archivé.',
-        relatedEntity: 'hospitalization',
-        relatedId: id,
-        type: 'SYSTEM',
-        priority: 'MEDIUM',
-      });
-    } catch {
-      // Archiving and resource release succeeded; notification delivery is best-effort.
-    }
+    await this.notifyStay(id, 'Annulation d’hospitalisation demandée', 'Les ressources associées ont été libérées ; le dossier reste archivé.', 'MEDIUM', [hospitalization.physicianId, hospitalization.nurseInChargeId]);
     return { cancelled: true, archived: true };
   }
 }

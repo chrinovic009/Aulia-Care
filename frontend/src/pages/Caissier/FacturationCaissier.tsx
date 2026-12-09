@@ -3,6 +3,7 @@ import { createPayment, fetchAllInvoices } from "../../api/cashier";
 import { showActionFeedback } from "../../components/common/ActionFeedbackProvider";
 import { Modal } from "../../components/ui/modal";
 import { InvoicePrintTemplate } from "./InvoicePrintTemplate";
+import { fetchFiscalInvoice, type FiscalInvoice } from "../../api/hospitalFlows";
 import { formatInvoiceId } from "../../utils/formatId";
 import { getClinicDocumentBranding, type ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
 
@@ -137,6 +138,7 @@ const FacturationCaissier: React.FC = () => {
   const [printingInvoicePosition, setPrintingInvoicePosition] = useState<number | undefined>(undefined);
   const [printingVisit, setPrintingVisit] = useState<VisitSummary | null>(null);
   const [printBranding, setPrintBranding] = useState<ClinicDocumentBranding | null>(null);
+  const [printFiscal, setPrintFiscal] = useState<FiscalInvoice | null>(null);
   const [previewActive, setPreviewActive] = useState(false);
   const [settlementInvoice, setSettlementInvoice] = useState<InvoiceDetail | null>(null);
   const [settlementIsFull, setSettlementIsFull] = useState(true);
@@ -281,8 +283,9 @@ const FacturationCaissier: React.FC = () => {
   }, [invoices]);
 
   const handlePrintInvoice = async (invoice: InvoiceDetail) => {
-    const branding = await getClinicDocumentBranding();
+    const [branding, fiscal] = await Promise.all([getClinicDocumentBranding(), fetchFiscalInvoice(invoice.id).catch(() => null)]);
     setPrintBranding(branding);
+    setPrintFiscal(fiscal);
     const index = filtered.findIndex((item) => item.id === invoice.id);
     setPrintingInvoicePosition(index >= 0 ? index + 1 : undefined);
     setPrintingInvoice(invoice);
@@ -602,6 +605,7 @@ const FacturationCaissier: React.FC = () => {
           invoicePosition={printingInvoicePosition}
           invoiceLines={printingInvoice.invoiceLines}
           payments={printingInvoice.payments}
+          fiscal={printFiscal}
         />
       )}
       {printingVisit && (

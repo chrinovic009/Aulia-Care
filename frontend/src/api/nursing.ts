@@ -87,7 +87,13 @@ export type NursingActView = {
   subject: { id: string; name: string | null } | null;
   author: { id: string; name: string | null };
   mine: boolean;
+  /** NEWS2 computed from a vital-signs act of an inpatient (absent otherwise). */
+  earlyWarning?: EarlyWarningOutcome | null;
 };
+
+export type EarlyWarningOutcome =
+  | { computed: true; id: string; score: number | null; risk: string; riskLabel: string; response: string; missing: string[]; escalate: boolean; nextObservationDue: string }
+  | { computed: false; reason: string };
 
 export type NurseWorkspace = {
   assignment: NurseAssignment | null;

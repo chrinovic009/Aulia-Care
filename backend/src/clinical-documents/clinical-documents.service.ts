@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma, RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService } from '../core/clinic-context.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { contentHash, DOCUMENT_KINDS, DocumentKind, documentNumber, isDocumentKind, validateContent } from './document-rules';
+import { contentHash, DOCUMENT_KINDS, DocumentKind, documentNumber, isDocumentKind, STAY_DOCUMENT_KINDS, validateContent } from './document-rules';
 
 const READERS: RoleSlug[] = [RoleSlug.PHYSICIAN, RoleSlug.SURGEON, RoleSlug.ANESTHESIOLOGIST, RoleSlug.MIDWIFE, RoleSlug.NURSE, RoleSlug.MEDICAL_DIRECTOR, RoleSlug.RECEPTIONIST, RoleSlug.ADMIN, RoleSlug.SUPER_ADMIN];
 const patientBrief = { id: true, firstName: true, lastName: true, middleName: true, gender: true, dateOfBirth: true, address: true, profession: true } as const;
@@ -66,7 +66,9 @@ export class ClinicalDocumentsService {
         diagnosticPrincipal: diagnoses[0] ? `${diagnoses[0].code ? `${diagnoses[0].code} ` : ''}${diagnoses[0].description}` : '',
         diagnosticsAssocies: diagnoses.slice(1).map((row) => `${row.code ? `${row.code} ` : ''}${row.description}`).join('; '),
         traitementsRecus: prescriptions.flatMap((row) => row.lineItems.map((line) => `${line.medication.name} ${line.dosage} (${line.frequency.toLowerCase()})`)).join('; '),
-        resume: '', traitementSortie: '', suivi: '',
+        resume: (await this.prisma.inpatientProgressNote.findMany({ where: { clinicId: actor.clinicId, hospitalizationId: stay.id }, orderBy: { writtenAt: 'asc' }, select: { writtenAt: true, assessment: true } }))
+          .map((note) => `${note.writtenAt.toISOString().slice(0, 10)} : ${note.assessment}`).join('\n'),
+        traitementSortie: '', suivi: '',
       };
     }
     if (kind === 'DECLARATION_NAISSANCE') {
@@ -76,6 +78,11 @@ export class ClinicalDocumentsService {
         lieu: (await this.prisma.clinic.findUnique({ where: { id: actor.clinicId }, select: { name: true } }))?.name ?? '',
         nomMere: mother ? [mother.lastName, mother.middleName, mother.firstName].filter(Boolean).join(' ') : '', dateNaissanceMere: mother?.dateOfBirth.toISOString() ?? '', adresse: mother?.address ?? '', nomPere: '',
       };
+    }
+    if (kind === 'ORDONNANCE_SORTIE' || kind === 'DECHARGE_CONTRE_AVIS') {
+      const stay = await this.prisma.hospitalization.findFirst({ where: { clinicId: actor.clinicId, patientId, deletedAt: null, ...(hospitalizationId ? { id: hospitalizationId } : {}) }, orderBy: { admittedAt: 'desc' }, select: { id: true } });
+      if (!stay) throw new NotFoundException('Aucune hospitalisation pour ce patient.');
+      return kind === 'ORDONNANCE_SORTIE' ? { hospitalizationId: stay.id, lignes: '' } : { hospitalizationId: stay.id, risquesExpliques: '', signataireNom: '', signataireQualite: 'Patient', modeSignature: 'ELECTRONIQUE' };
     }
     return {};
   }
@@ -91,7 +98,8 @@ export class ClinicalDocumentsService {
     let content: Record<string, string | number | boolean>;
     try { content = validateContent(kind, input.content ?? {}); } catch (error) { throw new BadRequestException((error as Error).message); }
     let hospitalizationId: string | null = null;
-    if (kind === 'CR_SORTIE') {
+    // Stay documents (and a referral letter written for a stay) are linked to it: the discharge checks them.
+    if (STAY_DOCUMENT_KINDS.includes(kind) || (kind === 'LETTRE_LIAISON' && content.hospitalizationId)) {
       const stay = await this.prisma.hospitalization.findFirst({ where: { id: String(content.hospitalizationId), patientId: patient.id, clinicId: actor.clinicId }, select: { id: true } });
       if (!stay) throw new BadRequestException('Hospitalisation introuvable pour ce patient.');
       hospitalizationId = stay.id;
