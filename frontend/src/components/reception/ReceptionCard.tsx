@@ -5,6 +5,7 @@ import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { MoreDotIcon } from "../../icons";
 import { fetchPatientsFromDatabase, type PatientRecord } from "../../api/reception";
 import { usePlatformLayers } from "../../context/PlatformLayersContext";
+import { appLocale, currentLanguage, tx, txn } from "../../i18n";
 
 type PatientWithAddress = PatientRecord & {
   address?: string | null;
@@ -36,7 +37,7 @@ export default function DemographicCard() {
     if (!printWindow) { setError("L’impression a été bloquée par le navigateur. Autorisez les fenêtres contextuelles puis réessayez."); return; }
     const document = printWindow.document;
     document.title = "Rapport de provenance — Aulia Care";
-    document.documentElement.lang = "fr";
+    document.documentElement.lang = currentLanguage();
 
     const style = document.createElement("style");
     style.textContent = `body{${BRAND_PRINT_FONT_CSS};color:#0A1D3A;padding:30px}h1{color:#0D9488}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#e6fffb}@media print{body{padding:0}}`;
@@ -47,7 +48,7 @@ export default function DemographicCard() {
     const subtitle = document.createElement("h2");
     subtitle.textContent = "Rapport officiel — provenance des patients";
     const generatedAt = document.createElement("p");
-    generatedAt.textContent = `Édité le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }).format(new Date())}`;
+    generatedAt.textContent = `Édité le ${new Intl.DateTimeFormat(appLocale(), { dateStyle: "long", timeStyle: "short" }).format(new Date())}`;
     const table = document.createElement("table");
     const header = document.createElement("thead");
     const headerRow = document.createElement("tr");
@@ -132,11 +133,11 @@ export default function DemographicCard() {
       <div className="flex justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Provenance des patients
+            {tx("Provenance des patients")}
           </h3>
 
           <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">
-            Répartition basée sur les adresses renseignées dans les dossiers accessibles.
+            {tx("Répartition basée sur les adresses renseignées dans les dossiers accessibles.")}
           </p>
         </div>
 
@@ -154,14 +155,14 @@ export default function DemographicCard() {
               onItemClick={() => { closeDropdown(); if (!isEnabled("DIAGNOSTIC")) setUpgradeNotice(true); }}
               className="flex w-full rounded-lg text-left font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              {isEnabled("DIAGNOSTIC") ? "Voir les statistiques" : "🔒 Voir les statistiques"}
+              {isEnabled("DIAGNOSTIC") ? tx("Voir les statistiques") : tx("🔒 Voir les statistiques")}
             </DropdownItem>
 
             <DropdownItem
               onItemClick={() => { closeDropdown(); printReport(); }}
               className="flex w-full rounded-lg text-left font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              Exporter le rapport
+              {tx("Exporter le rapport")}
             </DropdownItem>
           </Dropdown>
         </div>
@@ -169,10 +170,10 @@ export default function DemographicCard() {
 
       {error ? (
         <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-700 dark:bg-red-950/20 dark:text-red-300">
-          {error}
+          {txn(error)}
         </div>
       ) : null}
-      {upgradeNotice ? <div className="fixed inset-0 z-[100000] grid place-items-center bg-slate-950/60 p-4"><section role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950"><p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Fonctionnalité Aulia Care Diagnostic Agent</p><h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">Statistiques intelligentes indisponibles</h2><p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">L’analyse avancée des zones de provenance et les suggestions associées nécessitent la couche Aulia Care Diagnostic Agent.</p><button type="button" onClick={() => setUpgradeNotice(false)} className="mt-6 rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">Retour</button></section></div> : null}
+      {upgradeNotice ? <div className="fixed inset-0 z-[100000] grid place-items-center bg-slate-950/60 p-4"><section role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950"><p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Fonctionnalité Aulia Care Diagnostic Agent")}</p><h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">{tx("Statistiques intelligentes indisponibles")}</h2><p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{tx("L’analyse avancée des zones de provenance et les suggestions associées nécessitent la couche Aulia Care Diagnostic Agent.")}</p><button type="button" onClick={() => setUpgradeNotice(false)} className="mt-6 rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">{tx("Retour")}</button></section></div> : null}
 
       {/* CONTENT */}
       <div className="mt-6 space-y-5">
@@ -203,11 +204,11 @@ export default function DemographicCard() {
 
                 <div>
                   <p className="font-semibold text-gray-800 text-theme-sm dark:text-white/90">
-                    {category.label}
+                    {txn(category.label)}
                   </p>
 
                   <span className="block text-gray-500 text-theme-xs dark:text-gray-400">
-                    {category.count} patients enregistrés
+                    {txn(category.count)} {tx("patients enregistrés")}
                   </span>
                 </div>
               </div>
@@ -218,7 +219,7 @@ export default function DemographicCard() {
                 </div>
 
                 <p className="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                  {category.percentage}%
+                  {txn(category.percentage)}%
                 </p>
               </div>
             </div>

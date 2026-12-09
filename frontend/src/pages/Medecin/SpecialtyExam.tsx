@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tx, txn } from "../../i18n";
 
 /**
  * Consultation sections specific to the doctor's group of specialties. Every
@@ -234,16 +235,16 @@ export function SpecialtyExam({ template, specialty, value, onChange, renderFiel
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-aulia-teal dark:border-slate-700 dark:bg-slate-900 dark:text-white";
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">Rubriques propres à : <strong>{specialty}</strong>. Elles complètent l’examen général et sont enregistrées dans la consultation.</p>
+      <p className="text-xs text-slate-500">{tx("Rubriques propres à :")} <strong>{txn(specialty)}</strong>{tx(". Elles complètent l’examen général et sont enregistrées dans la consultation.")}</p>
       {def.sections.map((section) => (
         <div key={section.title}>
-          <h4 className="mb-2 text-sm font-bold text-aulia-navy dark:text-white">{section.title}</h4>
+          <h4 className="mb-2 text-sm font-bold text-aulia-navy dark:text-white">{txn(section.title)}</h4>
           <div className="grid gap-3 md:grid-cols-2">
             {section.fields.map((field) => (
               <div key={field.key} className={field.long ? "md:col-span-2" : ""}>
                 {renderField(field.label, field.options ? (
                   <select className={input} value={value.values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)}>
-                    <option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                    <option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{txn(option)}</option>)}
                   </select>
                 ) : field.long ? (
                   <textarea className={input} rows={2} value={value.values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)} />
@@ -257,7 +258,7 @@ export function SpecialtyExam({ template, specialty, value, onChange, renderFiel
       ))}
       {template === "DENTAL" && (
         <div>
-          <h4 className="mb-2 text-sm font-bold text-aulia-navy dark:text-white">Schéma dentaire (numérotation FDI)</h4>
+          <h4 className="mb-2 text-sm font-bold text-aulia-navy dark:text-white">{tx("Schéma dentaire (numérotation FDI)")}</h4>
           <div className="overflow-x-auto">
             {FDI_ROWS.map((row, index) => (
               <div key={index} className="mb-1 flex gap-1">
@@ -265,9 +266,9 @@ export function SpecialtyExam({ template, specialty, value, onChange, renderFiel
                   const state = value.teeth?.[tooth] ?? "";
                   return (
                     <label key={tooth} className={`flex w-16 shrink-0 flex-col items-center rounded border p-1 text-xs ${state && state !== "Saine" ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : "border-slate-200 dark:border-slate-700"}`}>
-                      <span className="font-bold">{tooth}</span>
+                      <span className="font-bold">{txn(tooth)}</span>
                       <select className="w-full bg-transparent text-xs" value={state} onChange={(e) => onChange({ ...value, specialty, template, teeth: { ...(value.teeth ?? {}), [tooth]: e.target.value } })}>
-                        {TOOTH_STATES.map((option) => <option key={option} value={option}>{option || "—"}</option>)}
+                        {TOOTH_STATES.map((option) => <option key={option} value={option}>{txn(option) || "—"}</option>)}
                       </select>
                     </label>
                   );

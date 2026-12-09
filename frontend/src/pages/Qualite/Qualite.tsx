@@ -5,6 +5,7 @@ import { AdminPageShell, Panel, StatCard } from "../Administration/adminUi";
 import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
 import { PatientSearch } from "../Unites/shared";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type Kind = { kind: string; label: string; roles: string[]; patient: boolean };
 type RecordRow = { id: string; kind: string; data: Record<string, unknown>; score: number | null; level: string | null; alert: boolean; message: string | null; note: string | null; recordedAt: string; acknowledgedAt: string | null; patient?: { firstName: string; lastName: string } | null };
@@ -120,66 +121,66 @@ export default function Qualite() {
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Enregistrement impossible."); }
   };
   const acknowledge = async (row: RecordRow) => {
-    const note = window.prompt("Mesure prise :");
+    const note = window.prompt(tx("Mesure prise :"));
     if (!note) return;
     try { await apiFetch(`/quality/records/${row.id}/acknowledge`, { method: "POST", body: JSON.stringify({ note }) }); await load(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Action impossible."); }
   };
 
   return (
-    <AdminPageShell title="Qualité et sécurité des soins" subtitle="Échelles de Braden, Morse et douleur, contrôle qualité du laboratoire (Westgard), comptage au bloc, stérilisation, infections associées aux soins, déchets, dialyse, dose en imagerie et régimes — scores calculés par le serveur."
+    <AdminPageShell title={tx("Qualité et sécurité des soins")} subtitle={tx("Échelles de Braden, Morse et douleur, contrôle qualité du laboratoire (Westgard), comptage au bloc, stérilisation, infections associées aux soins, déchets, dialyse, dose en imagerie et régimes — scores calculés par le serveur.")}
       actions={<button className={ghost} onClick={() => void load()}><RefreshCw size={16} /></button>}>
-      <PageMeta title="Qualité et sécurité des soins" description="Enregistrements qualité et alertes" />
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <PageMeta title={tx("Qualité et sécurité des soins")} description={tx("Enregistrements qualité et alertes")} />
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{txn(error)}</p>}
       {summary && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard icon={<AlertTriangle size={18} />} tone="red" label="Alertes ouvertes" value={summary.kinds.reduce((s, row) => s + row.open, 0)} />
-          <StatCard icon={<ClipboardCheck size={18} />} label="Enregistrements (30 j)" value={summary.kinds.reduce((s, row) => s + row.total, 0)} />
-          <StatCard icon={<AlertTriangle size={18} />} tone="amber" label="Infections associées aux soins (30 j)" value={summary.kinds.find((row) => row.kind === "INFECTION_NOSOCOMIALE")?.total ?? 0} />
-          <StatCard icon={<CheckCircle2 size={18} />} tone="blue" label="Déchets pesés (kg, 30 j)" value={Object.values(summary.wasteByCategory).reduce((s, v) => s + v, 0).toLocaleString("fr-FR")} />
+          <StatCard icon={<AlertTriangle size={18} />} tone="red" label={tx("Alertes ouvertes")} value={summary.kinds.reduce((s, row) => s + row.open, 0)} />
+          <StatCard icon={<ClipboardCheck size={18} />} label={tx("Enregistrements (30 j)")} value={summary.kinds.reduce((s, row) => s + row.total, 0)} />
+          <StatCard icon={<AlertTriangle size={18} />} tone="amber" label={tx("Infections associées aux soins (30 j)")} value={summary.kinds.find((row) => row.kind === "INFECTION_NOSOCOMIALE")?.total ?? 0} />
+          <StatCard icon={<CheckCircle2 size={18} />} tone="blue" label={tx("Déchets pesés (kg, 30 j)")} value={Object.values(summary.wasteByCategory).reduce((s, v) => s + v, 0).toLocaleString(appLocale())} />
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Nouvel enregistrement">
-          <select className={input} value={kind} onChange={(e) => { setKind(e.target.value); setValues({}); setResult(null); }}>{mine.map((row) => <option key={row.kind} value={row.kind}>{row.label}</option>)}</select>
-          {current?.patient && <div className="mt-2">{patient ? <p className="text-sm">Patient : <b>{patient.lastName} {patient.firstName}</b> <button className="underline" onClick={() => setPatient(null)}>changer</button></p> : <PatientSearch onPick={(p) => setPatient(p)} />}</div>}
+        <Panel title={tx("Nouvel enregistrement")}>
+          <select className={input} value={kind} onChange={(e) => { setKind(e.target.value); setValues({}); setResult(null); }}>{mine.map((row) => <option key={row.kind} value={row.kind}>{txn(row.label)}</option>)}</select>
+          {current?.patient && <div className="mt-2">{patient ? <p className="text-sm">{tx("Patient :")} <b>{txn(patient.lastName)} {txn(patient.firstName)}</b> <button className="underline" onClick={() => setPatient(null)}>{tx("changer")}</button></p> : <PatientSearch onPick={(p) => setPatient(p)} />}</div>}
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {(FORMS[kind] ?? []).map((field) => field.type === "items" ? (
               <div key={field.key} className="sm:col-span-2">
-                <p className="text-sm font-semibold">{field.label}</p>
+                <p className="text-sm font-semibold">{txn(field.label)}</p>
                 {items.map((row, index) => (
                   <div key={index} className="mt-1 grid grid-cols-4 gap-1">
-                    {(["nom", "avant", "ajoutes", "apres"] as const).map((key) => <input key={key} className={input} placeholder={{ nom: "Élément", avant: "Avant", ajoutes: "Ajoutés", apres: "Fin" }[key]} value={row[key]} onChange={(e) => setItems(items.map((r, i) => (i === index ? { ...r, [key]: e.target.value } : r)))} />)}
+                    {(["nom", "avant", "ajoutes", "apres"] as const).map((key) => <input key={key} className={input} placeholder={txn({ nom: "Élément", avant: "Avant", ajoutes: "Ajoutés", apres: "Fin" }[key])} value={row[key]} onChange={(e) => setItems(items.map((r, i) => (i === index ? { ...r, [key]: e.target.value } : r)))} />)}
                   </div>
                 ))}
               </div>
             ) : field.type === "bool" ? (
-              <label key={field.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(values[field.key])} onChange={(e) => setValues({ ...values, [field.key]: e.target.checked })} /> {field.label}</label>
+              <label key={field.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(values[field.key])} onChange={(e) => setValues({ ...values, [field.key]: e.target.checked })} /> {txn(field.label)}</label>
             ) : field.type === "select" ? (
-              <label key={field.key} className="text-sm">{field.label}<select className={input} value={String(values[field.key] ?? "")} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options?.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label key={field.key} className="text-sm">{txn(field.label)}<select className={input} value={String(values[field.key] ?? "")} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options?.map(([value, label]) => <option key={value} value={value}>{txn(label)}</option>)}</select></label>
             ) : (
-              <label key={field.key} className="text-sm">{field.label}<input className={input} type={field.type === "number" ? "number" : "text"} step="any" value={String(values[field.key] ?? "")} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} /></label>
+              <label key={field.key} className="text-sm">{txn(field.label)}<input className={input} type={field.type === "number" ? "number" : "text"} step="any" value={String(values[field.key] ?? "")} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} /></label>
             ))}
           </div>
-          <button className={`${btn} mt-3`} onClick={() => void submit()}>Enregistrer</button>
-          {result && <p className={`mt-3 rounded-lg p-3 text-sm ${result.alert ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{result.score !== null ? `Score ${result.score} · ` : ""}{result.level ?? ""}{result.message ? ` — ${result.message}` : ""}</p>}
+          <button className={`${btn} mt-3`} onClick={() => void submit()}>{tx("Enregistrer")}</button>
+          {result && <p className={`mt-3 rounded-lg p-3 text-sm ${result.alert ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{result.score !== null ? tr("Score {0} · ", result.score) : ""}{txn(result.level) ?? ""}{result.message ? ` — ${result.message}` : ""}</p>}
         </Panel>
         <div className="space-y-4">
-          <Panel title="Traçabilité d’un set stérilisé">
-            <div className="flex gap-2"><input className={input} placeholder="Nom du set (ex. Boîte césarienne 1)" value={traceSet} onChange={(e) => setTraceSet(e.target.value)} /><button className={ghost} onClick={() => void apiFetch<{ set: string; cycles: RecordRow[]; uses: RecordRow[] }>(`/quality/sterilization/trace?set=${encodeURIComponent(traceSet)}`).then(setTrace).catch((e) => setError(e instanceof Error ? e.message : "Recherche impossible."))}><Search size={16} /></button></div>
-            {trace && <div className="mt-2 text-sm"><p className="font-semibold">Cycles</p>{trace.cycles.map((c) => <p key={c.id}>{new Date(c.recordedAt).toLocaleString("fr-FR")} · cycle {String(c.data.numeroCycle)} ({String(c.data.autoclave)}) · {c.level}</p>)}<p className="mt-2 font-semibold">Utilisations au bloc</p>{trace.uses.map((u) => <p key={u.id}>{new Date(u.recordedAt).toLocaleString("fr-FR")} · {u.patient ? `${u.patient.lastName} ${u.patient.firstName}` : "—"} · {u.level}</p>)}</div>}
+          <Panel title={tx("Traçabilité d’un set stérilisé")}>
+            <div className="flex gap-2"><input className={input} placeholder={tx("Nom du set (ex. Boîte césarienne 1)")} value={traceSet} onChange={(e) => setTraceSet(e.target.value)} /><button className={ghost} onClick={() => void apiFetch<{ set: string; cycles: RecordRow[]; uses: RecordRow[] }>(`/quality/sterilization/trace?set=${encodeURIComponent(traceSet)}`).then(setTrace).catch((e) => setError(e instanceof Error ? e.message : "Recherche impossible."))}><Search size={16} /></button></div>
+            {trace && <div className="mt-2 text-sm"><p className="font-semibold">{tx("Cycles")}</p>{trace.cycles.map((c) => <p key={c.id}>{txn(new Date(c.recordedAt).toLocaleString(appLocale()))} {tx("· cycle")} {txn(String(c.data.numeroCycle))} ({txn(String(c.data.autoclave))}) · {txn(c.level)}</p>)}<p className="mt-2 font-semibold">{tx("Utilisations au bloc")}</p>{trace.uses.map((u) => <p key={u.id}>{txn(new Date(u.recordedAt).toLocaleString(appLocale()))} · {u.patient ? `${u.patient.lastName} ${u.patient.firstName}` : "—"} · {txn(u.level)}</p>)}</div>}
           </Panel>
-          <Panel title="Régimes des patients hospitalisés (cuisine)">
-            <button className={ghost} onClick={() => void apiFetch<Diet[]>("/quality/diets").then(setDiets).catch((e) => setError(e instanceof Error ? e.message : "Liste indisponible."))}><Utensils size={16} /> Afficher la liste des repas</button>
-            {diets && <table className="mt-2 w-full text-sm"><tbody>{diets.map((row) => <tr key={row.patientId} className="border-t border-slate-100 dark:border-slate-800"><td className="py-1">{row.service} · {row.room ?? ""} {row.bed ?? ""}</td><td>{row.patient.lastName} {row.patient.firstName}</td><td className="font-semibold">{row.diet?.data.regime ?? "NORMAL (non prescrit)"}</td><td className="text-red-700">{row.allergies.join(", ")}</td></tr>)}</tbody></table>}
+          <Panel title={tx("Régimes des patients hospitalisés (cuisine)")}>
+            <button className={ghost} onClick={() => void apiFetch<Diet[]>("/quality/diets").then(setDiets).catch((e) => setError(e instanceof Error ? e.message : "Liste indisponible."))}><Utensils size={16} /> {tx("Afficher la liste des repas")}</button>
+            {diets && <table className="mt-2 w-full text-sm"><tbody>{diets.map((row) => <tr key={row.patientId} className="border-t border-slate-100 dark:border-slate-800"><td className="py-1">{txn(row.service)} · {txn(row.room) ?? ""} {txn(row.bed) ?? ""}</td><td>{txn(row.patient.lastName)} {txn(row.patient.firstName)}</td><td className="font-semibold">{txn(row.diet?.data.regime) ?? tx("NORMAL (non prescrit)")}</td><td className="text-red-700">{txn(row.allergies.join(", "))}</td></tr>)}</tbody></table>}
           </Panel>
         </div>
       </div>
-      <Panel title={kind ? `Historique — ${current?.label ?? kind}` : "Alertes ouvertes"}>
-        <table className="w-full text-sm"><thead><tr className="text-left text-slate-500"><th>Date</th><th>Patient</th><th>Score</th><th>Niveau</th><th>Message</th><th /></tr></thead>
+      <Panel title={kind ? tr("Historique — {0}", current?.label ?? kind) : tx("Alertes ouvertes")}>
+        <table className="w-full text-sm"><thead><tr className="text-left text-slate-500"><th>{tx("Date")}</th><th>{tx("Patient")}</th><th>{tx("Score")}</th><th>{tx("Niveau")}</th><th>{tx("Message")}</th><th /></tr></thead>
           <tbody>{records.map((row) => (
             <tr key={row.id} className={`border-t border-slate-100 dark:border-slate-800 ${row.alert && !row.acknowledgedAt ? "bg-red-50/60 dark:bg-red-950/20" : ""}`}>
-              <td className="py-1">{new Date(row.recordedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td><td>{row.patient ? `${row.patient.lastName} ${row.patient.firstName}` : "—"}</td><td>{row.score ?? ""}</td><td>{row.level}</td><td>{row.message}{row.note ? <span className="block text-xs text-slate-500">{row.note}</span> : null}</td>
-              <td>{row.alert && !row.acknowledgedAt && <button className={ghost} onClick={() => void acknowledge(row)}>Prendre en charge</button>}</td>
+              <td className="py-1">{txn(new Date(row.recordedAt).toLocaleString(appLocale(), { dateStyle: "short", timeStyle: "short" }))}</td><td>{row.patient ? `${row.patient.lastName} ${row.patient.firstName}` : "—"}</td><td>{txn(row.score) ?? ""}</td><td>{txn(row.level)}</td><td>{txn(row.message)}{row.note ? <span className="block text-xs text-slate-500">{txn(row.note)}</span> : null}</td>
+              <td>{row.alert && !row.acknowledgedAt && <button className={ghost} onClick={() => void acknowledge(row)}>{tx("Prendre en charge")}</button>}</td>
             </tr>
           ))}</tbody></table>
       </Panel>

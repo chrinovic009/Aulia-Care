@@ -1,5 +1,6 @@
 import { apiFetch } from "../config/api";
 import { sendOrQueue, type QueuedResult } from "../offline/offlineQueue";
+import { appLocale } from "../i18n";
 
 export type CareUnitKind = "EMERGENCY" | "AMBULANCE" | "SURGERY" | "MATERNITY" | "NEONATAL" | "DIALYSIS" | "HOSPITALIZATION" | "CONSULTATION" | "LABORATORY" | "IMAGING" | "PHARMACY" | "OTHER";
 export type CareUnitRole = "MEMBER" | "LEAD" | "READ_ONLY";
@@ -194,7 +195,7 @@ const GENDER_LABELS: Record<string, string> = { MALE: "Homme", FEMALE: "Femme", 
 export const genderLabel = (gender?: string | null) => (gender ? GENDER_LABELS[gender.toUpperCase()] ?? gender : "");
 export const minutesSince = (iso?: string | null) => (iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000)) : 0);
 export const durationLabel = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`);
-export const timeLabel = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—");
+export const timeLabel = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(appLocale(), { dateStyle: "short", timeStyle: "short" }) : "—");
 
 export const scheduleSpecialtySurgery = (unitId: string, body: { patientId: string; operationId: string; scheduledAt: string; durationMinutes: number; procedure: string; room: string; sourceRequestId?: string; priority?: CarePriority; details?: Record<string, unknown> }) => post<CareEpisode>(`${base}/units/${unitId}/surgeries`, body);
 export const authorizeClinicalDischarge = (patientId: string, careUnitId: string) => post<CareEvent>(`${base}/patients/${patientId}/clinical-discharge`, { careUnitId });

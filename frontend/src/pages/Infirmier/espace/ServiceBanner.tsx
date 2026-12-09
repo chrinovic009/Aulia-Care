@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeftRight, BedDouble, CalendarClock, ClipboardList } from "lucide-react";
 import type { ActiveService, NurseWorkspace, NursingFamily, NursingServiceDefinition } from "../../../api/nursing";
 import { FAMILY_THEME, formatDay, iconFor } from "./nursingTheme";
+import { tx, txn } from "../../../i18n";
 
 const ORIGIN_LABEL: Record<ActiveService["origin"], string> = {
   PRIMARY: "Service principal",
@@ -51,13 +52,13 @@ export default function ServiceBanner({
             <Icon size={30} strokeWidth={1.75} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">{family?.label ?? "Service infirmier"}</p>
-            <h1 className="mt-1 text-2xl font-semibold leading-tight sm:text-3xl">{service.label}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">{service.description}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">{txn(family?.label) ?? tx("Service infirmier")}</p>
+            <h1 className="mt-1 text-2xl font-semibold leading-tight sm:text-3xl">{txn(service.label)}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">{txn(service.description)}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
-              <span className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">{ORIGIN_LABEL[active.origin]}</span>
+              <span className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">{txn(ORIGIN_LABEL[active.origin])}</span>
               {active.origin === "REINFORCEMENT" && active.until && (
-                <span className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">jusqu’au {formatDay(active.until)}</span>
+                <span className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">{tx("jusqu’au")} {txn(formatDay(active.until))}</span>
               )}
             </div>
           </div>
@@ -65,7 +66,7 @@ export default function ServiceBanner({
 
         {services.length > 1 && (
           <div className="flex shrink-0 flex-col gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-white/70"><ArrowLeftRight size={13} /> Mes services</p>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-white/70"><ArrowLeftRight size={13} /> {tx("Mes services")}</p>
             <div className="flex flex-wrap gap-2">
               {services.map((item) => {
                 const definition = catalogueServices.find((entry) => entry.code === item.code);
@@ -74,7 +75,7 @@ export default function ServiceBanner({
                 return (
                   <button key={item.code} type="button" onClick={() => onSwitch(item.code)} aria-pressed={current}
                     className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${current ? "bg-white text-slate-900 shadow-sm" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20"}`}>
-                    <ItemIcon size={15} />{definition?.label ?? item.code}
+                    <ItemIcon size={15} />{txn(definition?.label) ?? txn(item.code)}
                   </button>
                 );
               })}
@@ -86,8 +87,8 @@ export default function ServiceBanner({
       <dl className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className={`rounded-2xl px-4 py-3 ring-1 backdrop-blur ${stat.alert ? "bg-white text-rose-700 ring-white" : "bg-white/10 ring-white/15"}`}>
-            <dt className={`flex items-center gap-1.5 text-xs ${stat.alert ? "text-rose-600" : "text-white/70"}`}><stat.icon size={13} />{stat.label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{stat.value}</dd>
+            <dt className={`flex items-center gap-1.5 text-xs ${stat.alert ? "text-rose-600" : "text-white/70"}`}><stat.icon size={13} />{txn(stat.label)}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{txn(stat.value)}</dd>
           </div>
         ))}
       </dl>

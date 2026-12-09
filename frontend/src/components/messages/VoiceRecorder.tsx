@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, Mic, Send, Square, Trash2 } from "lucide-react";
 import { formatVoiceDuration } from "./message-format";
+import { tx, txn } from "../../i18n";
 
 type VoiceDraft = { blob: Blob; url: string; durationMs: number };
 
@@ -120,8 +121,8 @@ export default function VoiceRecorder({ disabled, onSend }: VoiceRecorderProps) 
             <span key={index} className="w-1 animate-pulse rounded-full bg-red-500" style={{ height, animationDelay: `${index * 120}ms` }} />
           ))}
         </div>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">Écoute… {formatVoiceDuration(elapsedMs)}</span>
-        <button type="button" onClick={stopRecording} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500" aria-label="Terminer l’enregistrement">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{tx("Écoute…")} {txn(formatVoiceDuration(elapsedMs))}</span>
+        <button type="button" onClick={stopRecording} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500" aria-label={tx("Terminer l’enregistrement")}>
           <Square className="h-4 w-4 fill-current" />
         </button>
       </div>
@@ -131,12 +132,12 @@ export default function VoiceRecorder({ disabled, onSend }: VoiceRecorderProps) 
   if (draft) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <audio src={draft.url} controls preload="metadata" className="h-10 min-w-0 flex-1" aria-label="Écouter la note vocale avant l’envoi" />
-        <span className="hidden text-xs font-semibold text-slate-500 sm:inline">{formatVoiceDuration(draft.durationMs)}</span>
-        <button type="button" onClick={discardDraft} disabled={sending} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700" aria-label="Supprimer la note vocale">
+        <audio src={draft.url} controls preload="metadata" className="h-10 min-w-0 flex-1" aria-label={tx("Écouter la note vocale avant l’envoi")} />
+        <span className="hidden text-xs font-semibold text-slate-500 sm:inline">{txn(formatVoiceDuration(draft.durationMs))}</span>
+        <button type="button" onClick={discardDraft} disabled={sending} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700" aria-label={tx("Supprimer la note vocale")}>
           <Trash2 className="h-5 w-5" />
         </button>
-        <button type="button" onClick={sendDraft} disabled={sending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm transition hover:bg-[#008f72] disabled:opacity-60" aria-label="Envoyer la note vocale">
+        <button type="button" onClick={sendDraft} disabled={sending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm transition hover:bg-[#008f72] disabled:opacity-60" aria-label={tx("Envoyer la note vocale")}>
           {sending ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>
       </div>
@@ -145,11 +146,11 @@ export default function VoiceRecorder({ disabled, onSend }: VoiceRecorderProps) 
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {error && <span className="sr-only" role="alert">{error}</span>}
-      <button type="button" onClick={startRecording} disabled={disabled} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-[#00a884] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00a884] disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale">
+      {error && <span className="sr-only" role="alert">{txn(error)}</span>}
+      <button type="button" onClick={startRecording} disabled={disabled} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-[#00a884] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00a884] disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700" aria-label={tx("Enregistrer une note vocale")} title={tx("Enregistrer une note vocale")}>
         <Mic className="h-6 w-6" />
       </button>
-      {error && <p className="absolute bottom-full left-0 right-0 mb-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 shadow-lg dark:bg-red-950 dark:text-red-100" role="alert">{error}</p>}
+      {error && <p className="absolute bottom-full left-0 right-0 mb-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 shadow-lg dark:bg-red-950 dark:text-red-100" role="alert">{txn(error)}</p>}
     </div>
   );
 }

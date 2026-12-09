@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMedicalSpecialties, type SpecialtyGroup } from "../../api/reference";
+import { tx, txn } from "../../i18n";
 
 /** Grouped drop-down of the establishment's medical specialties. A legacy free-text value stays selectable. */
 export function SpecialtySelect({ value, onChange, className, required }: { value: string; onChange: (value: string) => void; className?: string; required?: boolean }) {
@@ -10,15 +11,15 @@ export function SpecialtySelect({ value, onChange, className, required }: { valu
   return (
     <>
       <select className={className} value={value} required={required} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Choisir la spécialité…</option>
-        {value && !known && groups.length > 0 && <option value={value}>{value} (ancienne saisie, à remplacer)</option>}
+        <option value="">{tx("Choisir la spécialité…")}</option>
+        {value && !known && groups.length > 0 && <option value={value}>{txn(value)} {tx("(ancienne saisie, à remplacer)")}</option>}
         {groups.map((group, index) => (
           <optgroup key={group.code} label={`${index + 1}. ${group.label}`}>
-            {group.specialties.map((item) => <option key={`${group.code}-${item.label}`} value={item.label} title={item.domain}>{item.label}</option>)}
+            {group.specialties.map((item) => <option key={`${group.code}-${item.label}`} value={item.label} title={txn(item.domain)}>{txn(item.label)}</option>)}
           </optgroup>
         ))}
       </select>
-      {error && <span className="mt-1 block text-xs text-red-600">La liste des spécialités n’a pas pu être chargée.</span>}
+      {error && <span className="mt-1 block text-xs text-red-600">{tx("La liste des spécialités n’a pas pu être chargée.")}</span>}
     </>
   );
 }

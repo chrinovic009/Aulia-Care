@@ -10,6 +10,7 @@ import {
   CaseList, CaseRow, FormDialog, latest, NoUnit, recordOn, SpecialtyShell, timeLabel, useForm, useTab, useUnitsOfKind, writableRole,
   type FieldDef, type UnitEpisode,
 } from "../Specialites/shared";
+import { tr, tx, txn } from "../../i18n";
 
 const TABS = [
   { id: "dashboard", label: "Tableau de bord" }, { id: "consults", label: "Consultations chirurgicales" }, { id: "program", label: "Programme opératoire" },
@@ -98,9 +99,9 @@ export default function EspaceChirurgie() {
   };
   const open = (episode: UnitEpisode, title: string, fields: FieldDef[], type: string, initial?: Record<string, string>) => setForm({ title: `${title} — ${patientName(episode.patient)}`, fields, type, unitId: episode.unitId, episode, initial });
   const planned = (episode: UnitEpisode) => { const s = scheduleOf(episode); return [s.procedure, s.start ? timeLabel(s.start) : null, s.room].filter(Boolean).join(" · "); };
-  const row = (episode: UnitEpisode, actions?: React.ReactNode, subtitle?: React.ReactNode) => <CaseRow key={episode.id} episode={episode} subtitle={subtitle ?? planned(episode)} onOpen={() => setDossier(episode.id)} actions={writableRole(episode.unitRole) ? actions : undefined} />;
+  const row = (episode: UnitEpisode, actions?: React.ReactNode, subtitle?: React.ReactNode) => <CaseRow key={episode.id} episode={episode} subtitle={txn(subtitle) ?? txn(planned(episode))} onOpen={() => setDossier(episode.id)} actions={writableRole(episode.unitRole) ? actions : undefined} />;
 
-  if (works && !works.length) return <section className="p-6"><PageMeta title="Chirurgie | Aulia Care" description="Espace chirurgie" /><NoUnit kindLabel="Chirurgie / bloc opératoire" /></section>;
+  if (works && !works.length) return <section className="p-6"><PageMeta title={tx("Chirurgie | Aulia Care")} description={tx("Espace chirurgie")} /><NoUnit kindLabel="Chirurgie / bloc opératoire" /></section>;
 
   let content: React.ReactNode = null;
   switch (tab) {
@@ -110,15 +111,15 @@ export default function EspaceChirurgie() {
       content = (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Interventions du jour" value={today.length} /><Stat label="En attente" value={at("SCHEDULED", "PREOP").length} /><Stat label="En cours" value={at(...LIVE).length} />
-            <Stat label="Salles disponibles" value={`${freeRooms.length} / ${rooms.filter((room) => room.kind === "ROOM").length}`} />
-            <Stat label="Urgences chirurgicales" value={episodes.filter((episode) => URGENT.includes(episode.priority)).length} tone={episodes.some((episode) => URGENT.includes(episode.priority)) ? "red" : undefined} />
-            <Stat label="Comptes rendus à rédiger" value={missingReport.length} tone={missingReport.length ? "amber" : undefined} />
+            <Stat label={tx("Interventions du jour")} value={today.length} /><Stat label={tx("En attente")} value={at("SCHEDULED", "PREOP").length} /><Stat label={tx("En cours")} value={at(...LIVE).length} />
+            <Stat label={tx("Salles disponibles")} value={`${freeRooms.length} / ${rooms.filter((room) => room.kind === "ROOM").length}`} />
+            <Stat label={tx("Urgences chirurgicales")} value={episodes.filter((episode) => URGENT.includes(episode.priority)).length} tone={episodes.some((episode) => URGENT.includes(episode.priority)) ? "red" : undefined} />
+            <Stat label={tx("Comptes rendus à rédiger")} value={missingReport.length} tone={missingReport.length ? "amber" : undefined} />
           </div>
-          <CaseList title="Alertes" episodes={[...unprepared, ...missingReport]} empty="Aucune alerte : préparations et comptes rendus à jour." render={(episode) => row(episode,
-            latest(episode, "OPERATIVE_REPORT") || !["OUT_OF_ROOM", "RECOVERY", "POSTOP"].includes(stageOf(episode)) ? <Button small onClick={() => open(episode, "Préparation préopératoire", PREOP_FIELDS, "PREOP_CHECK")}>Préparer</Button> : <Button small onClick={() => openReport(episode)}>Rédiger le CR</Button>,
+          <CaseList title={tx("Alertes")} episodes={[...unprepared, ...missingReport]} empty="Aucune alerte : préparations et comptes rendus à jour." render={(episode) => row(episode,
+            latest(episode, "OPERATIVE_REPORT") || !["OUT_OF_ROOM", "RECOVERY", "POSTOP"].includes(stageOf(episode)) ? <Button small onClick={() => open(episode, "Préparation préopératoire", PREOP_FIELDS, "PREOP_CHECK")}>{tx("Préparer")}</Button> : <Button small onClick={() => openReport(episode)}>{tx("Rédiger le CR")}</Button>,
             `${["OUT_OF_ROOM", "RECOVERY", "POSTOP"].includes(stageOf(episode)) ? "Compte rendu opératoire manquant" : "Préparation du jour non faite"} · ${planned(episode)}`)} />
-          <CaseList title="Interventions du jour" episodes={today} empty="Aucune intervention programmée aujourd’hui." render={(episode) => row(episode, undefined, <>{planned(episode)} · <Badge tone={URGENT.includes(episode.priority) ? "red" : "slate"}>{stageOf(episode)}</Badge></>)} />
+          <CaseList title={tx("Interventions du jour")} episodes={today} empty="Aucune intervention programmée aujourd’hui." render={(episode) => row(episode, undefined, <>{txn(planned(episode))} · <Badge tone={URGENT.includes(episode.priority) ? "red" : "slate"}>{txn(stageOf(episode))}</Badge></>)} />
         </div>
       );
       break;
@@ -129,13 +130,13 @@ export default function EspaceChirurgie() {
     case "program": {
       const sorted = [...episodes].sort((a, b) => String(scheduleOf(a).start ?? a.createdAt).localeCompare(String(scheduleOf(b).start ?? b.createdAt)));
       content = (
-        <Card title="Programme opératoire" actions={units.map((unit) => <Link key={unit.id} to={`/unites/${unit.id}?onglet=schedule`} className="text-sm font-semibold text-aulia-teal">Programmer dans {unit.name} →</Link>)}>
-          {!sorted.length ? <Empty>Aucune intervention.</Empty> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="text-xs uppercase text-slate-500"><tr><th className="py-2">Heure</th><th>Durée</th><th>Patient</th><th>Intervention</th><th>Chirurgien</th><th>Anesthésie</th><th>Salle</th><th>Priorité</th><th>Étape</th></tr></thead>
+        <Card title={tx("Programme opératoire")} actions={units.map((unit) => <Link key={unit.id} to={`/unites/${unit.id}?onglet=schedule`} className="text-sm font-semibold text-aulia-teal">{tx("Programmer dans")} {txn(unit.name)} →</Link>)}>
+          {!sorted.length ? <Empty>{tx("Aucune intervention.")}</Empty> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="text-xs uppercase text-slate-500"><tr><th className="py-2">{tx("Heure")}</th><th>{tx("Durée")}</th><th>{tx("Patient")}</th><th>{tx("Intervention")}</th><th>{tx("Chirurgien")}</th><th>{tx("Anesthésie")}</th><th>{tx("Salle")}</th><th>{tx("Priorité")}</th><th>{tx("Étape")}</th></tr></thead>
             <tbody>{sorted.map((episode) => { const s = scheduleOf(episode); const anesthesia = latest(episode, "ANESTHESIA_PREOP_CONSULT")?.payload; return (
               <tr key={episode.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800" onClick={() => setDossier(episode.id)}>
-                <td className="py-1.5">{s.start ? timeLabel(s.start) : "—"}</td><td>{s.durationMinutes ? `${s.durationMinutes} min` : "—"}</td><td className="font-semibold">{patientName(episode.patient)}</td><td>{s.procedure ?? episode.reason ?? "—"}</td>
-                <td>{s.surgeon ?? "—"}</td><td>{anesthesia ? `${String(anesthesia.technique ?? "")} · ${String(anesthesia.asa ?? "")}` : <Badge tone="amber">non évaluée</Badge>}</td><td>{s.room ?? "—"}</td><td>{episode.priority}</td><td>{stageOf(episode)}</td>
+                <td className="py-1.5">{s.start ? txn(timeLabel(s.start)) : "—"}</td><td>{s.durationMinutes ? tr("{0} min", s.durationMinutes) : "—"}</td><td className="font-semibold">{txn(patientName(episode.patient))}</td><td>{txn(s.procedure) ?? txn(episode.reason) ?? "—"}</td>
+                <td>{txn(s.surgeon) ?? "—"}</td><td>{anesthesia ? `${String(anesthesia.technique ?? "")} · ${String(anesthesia.asa ?? "")}` : <Badge tone="amber">{tx("non évaluée")}</Badge>}</td><td>{txn(s.room) ?? "—"}</td><td>{txn(episode.priority)}</td><td>{txn(stageOf(episode))}</td>
               </tr>); })}</tbody>
           </table></div>}
         </Card>
@@ -143,32 +144,32 @@ export default function EspaceChirurgie() {
       break;
     }
     case "preop":
-      content = <CaseList title="Préparation préopératoire" episodes={at("SCHEDULED", "PREOP")} empty="Aucun patient à préparer." render={(episode) => {
+      content = <CaseList title={tx("Préparation préopératoire")} episodes={at("SCHEDULED", "PREOP")} empty="Aucun patient à préparer." render={(episode) => {
         const check = latest(episode, "PREOP_CHECK");
-        return row(episode, <><Button small tone="secondary" onClick={() => open(episode, "Préparation préopératoire", PREOP_FIELDS, "PREOP_CHECK")}>Checklist</Button>{stageOf(episode) === "SCHEDULED" && <Button small onClick={() => void step(episode, "PREOP", "Préparation")}>→ Préparation</Button>}{stageOf(episode) === "PREOP" && <Button small onClick={() => void step(episode, "IN_ROOM", "Entrée en salle")}>→ Entrée en salle</Button>}</>,
-          <>{planned(episode)} · {check ? <Badge tone="green">checklist faite</Badge> : <Badge tone="amber">checklist à faire</Badge>} {!latest(episode, "ANESTHESIA_PREOP_CONSULT") && <Badge tone="red">pas de consultation d’anesthésie</Badge>}</>);
+        return row(episode, <><Button small tone="secondary" onClick={() => open(episode, "Préparation préopératoire", PREOP_FIELDS, "PREOP_CHECK")}>{tx("Checklist")}</Button>{stageOf(episode) === "SCHEDULED" && <Button small onClick={() => void step(episode, "PREOP", "Préparation")}>{tx("→ Préparation")}</Button>}{stageOf(episode) === "PREOP" && <Button small onClick={() => void step(episode, "IN_ROOM", "Entrée en salle")}>{tx("→ Entrée en salle")}</Button>}</>,
+          <>{txn(planned(episode))} · {check ? <Badge tone="green">{tx("checklist faite")}</Badge> : <Badge tone="amber">{tx("checklist à faire")}</Badge>} {!latest(episode, "ANESTHESIA_PREOP_CONSULT") && <Badge tone="red">{tx("pas de consultation d’anesthésie")}</Badge>}</>);
       }} />;
       break;
     case "live":
-      content = <CaseList title="Interventions en cours" episodes={at(...LIVE)} empty="Aucune intervention en cours." render={(episode) => row(episode, <>
-        <Button small tone="secondary" onClick={() => open(episode, "Équipe opératoire", TEAM_FIELDS, "OPERATIVE_TEAM", { surgeon: scheduleOf(episode).surgeon ?? "" })}>Équipe</Button>
-        <Button small tone="secondary" onClick={() => open(episode, "Incident opératoire", INCIDENT_FIELDS, "OPERATIVE_INCIDENT")}>Incident</Button>
-        {stageOf(episode) === "ANESTHESIA" && <Button small onClick={() => void step(episode, "INCISION", "Incision")}>→ Incision</Button>}
-        {stageOf(episode) === "INCISION" && <Button small onClick={() => void step(episode, "CLOSURE", "Fermeture")}>→ Fermeture</Button>}
-        {stageOf(episode) === "CLOSURE" && <Button small tone="danger" onClick={() => void step(episode, "OUT_OF_ROOM", "Sortie de salle")}>→ Sortie de salle</Button>}
-      </>, <>{planned(episode)} · <strong>{stageOf(episode)}</strong> {latest(episode, "SURGERY_STEP") && `depuis ${timeLabel(latest(episode, "SURGERY_STEP")!.occurredAt)}`}</>)} />;
+      content = <CaseList title={tx("Interventions en cours")} episodes={at(...LIVE)} empty="Aucune intervention en cours." render={(episode) => row(episode, <>
+        <Button small tone="secondary" onClick={() => open(episode, "Équipe opératoire", TEAM_FIELDS, "OPERATIVE_TEAM", { surgeon: scheduleOf(episode).surgeon ?? "" })}>{tx("Équipe")}</Button>
+        <Button small tone="secondary" onClick={() => open(episode, "Incident opératoire", INCIDENT_FIELDS, "OPERATIVE_INCIDENT")}>{tx("Incident")}</Button>
+        {stageOf(episode) === "ANESTHESIA" && <Button small onClick={() => void step(episode, "INCISION", "Incision")}>{tx("→ Incision")}</Button>}
+        {stageOf(episode) === "INCISION" && <Button small onClick={() => void step(episode, "CLOSURE", "Fermeture")}>{tx("→ Fermeture")}</Button>}
+        {stageOf(episode) === "CLOSURE" && <Button small tone="danger" onClick={() => void step(episode, "OUT_OF_ROOM", "Sortie de salle")}>{tx("→ Sortie de salle")}</Button>}
+      </>, <>{txn(planned(episode))} · <strong>{txn(stageOf(episode))}</strong> {latest(episode, "SURGERY_STEP") && tr("depuis {0}", timeLabel(latest(episode, "SURGERY_STEP")!.occurredAt))}</>)} />;
       break;
     case "reports":
-      content = <CaseList title="Comptes rendus opératoires" episodes={at("CLOSURE", "OUT_OF_ROOM", "RECOVERY", "POSTOP")} empty="Aucune intervention terminée en attente." render={(episode) => row(episode,
-        <Button small tone={latest(episode, "OPERATIVE_REPORT") ? "secondary" : "primary"} onClick={() => openReport(episode)}>{latest(episode, "OPERATIVE_REPORT") ? "Compléter (nouvelle version)" : "Rédiger"}</Button>,
-        <>{planned(episode)} · {latest(episode, "OPERATIVE_REPORT") ? <Badge tone="green">rédigé</Badge> : <Badge tone="amber">à rédiger</Badge>}</>)} />;
+      content = <CaseList title={tx("Comptes rendus opératoires")} episodes={at("CLOSURE", "OUT_OF_ROOM", "RECOVERY", "POSTOP")} empty="Aucune intervention terminée en attente." render={(episode) => row(episode,
+        <Button small tone={latest(episode, "OPERATIVE_REPORT") ? "secondary" : "primary"} onClick={() => openReport(episode)}>{latest(episode, "OPERATIVE_REPORT") ? tx("Compléter (nouvelle version)") : tx("Rédiger")}</Button>,
+        <>{txn(planned(episode))} · {latest(episode, "OPERATIVE_REPORT") ? <Badge tone="green">{tx("rédigé")}</Badge> : <Badge tone="amber">{tx("à rédiger")}</Badge>}</>)} />;
       break;
     case "postop":
-      content = <CaseList title="Suivi postopératoire" episodes={at("RECOVERY", "POSTOP")} empty="Aucun patient en suites opératoires." render={(episode) => row(episode, <Button small onClick={() => open(episode, "Suivi postopératoire", POSTOP_FIELDS, "POSTOP_FOLLOWUP")}>Visite</Button>)} />;
+      content = <CaseList title={tx("Suivi postopératoire")} episodes={at("RECOVERY", "POSTOP")} empty="Aucun patient en suites opératoires." render={(episode) => row(episode, <Button small onClick={() => open(episode, "Suivi postopératoire", POSTOP_FIELDS, "POSTOP_FOLLOWUP")}>{tx("Visite")}</Button>)} />;
       break;
     case "material":
       content = <div className="space-y-4">
-        <CaseList title="Traçabilité des dispositifs" episodes={at(...LIVE, "OUT_OF_ROOM", "RECOVERY")} empty="Aucune intervention en cours." render={(episode) => row(episode, <Button small tone="secondary" onClick={() => open(episode, "Dispositif utilisé", IMPLANT_FIELDS, "IMPLANT_USED")}>+ Dispositif</Button>)} />
+        <CaseList title={tx("Traçabilité des dispositifs")} episodes={at(...LIVE, "OUT_OF_ROOM", "RECOVERY")} empty="Aucune intervention en cours." render={(episode) => row(episode, <Button small tone="secondary" onClick={() => open(episode, "Dispositif utilisé", IMPLANT_FIELDS, "IMPLANT_USED")}>{tx("+ Dispositif")}</Button>)} />
         <Equipment units={units} />
       </div>;
       break;
@@ -188,13 +189,13 @@ export default function EspaceChirurgie() {
   }
 
   return (
-    <SpecialtyShell title="Chirurgie" subtitle="Consultations, programme, préparation, interventions, comptes rendus, suites et histologie. Chaque intervention a un dossier opératoire unique, lié au dossier anesthésique sans être confondu avec lui."
+    <SpecialtyShell title={tx("Chirurgie")} subtitle={tx("Consultations, programme, préparation, interventions, comptes rendus, suites et histologie. Chaque intervention a un dossier opératoire unique, lié au dossier anesthésique sans être confondu avec lui.")}
       tabs={TABS.map((item) => ({ ...item, count: item.id === "reports" ? missingReport.length : item.id === "preop" ? unprepared.length : undefined }))} tab={tab} setTab={setTab}>
-      <PageMeta title="Chirurgie | Aulia Care" description="Espace chirurgie" />
-      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
-      {content}
-      {form && <FormDialog title={form.title} fields={form.fields} initial={form.initial} onClose={() => setForm(null)} onSubmit={submit} note={form.type === "OPERATIVE_REPORT" ? "Prérempli avec l’intervention prévue : corrigez ce qui a réellement été fait. Une nouvelle version ne remplace jamais l’ancienne dans l’historique." : undefined} />}
+      <PageMeta title={tx("Chirurgie | Aulia Care")} description={tx("Espace chirurgie")} />
+      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{txn(error)}</p>}
+      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{txn(notice)}</p>}
+      {txn(content)}
+      {form && <FormDialog title={txn(form.title)} fields={form.fields} initial={form.initial} onClose={() => setForm(null)} onSubmit={submit} note={form.type === "OPERATIVE_REPORT" ? tx("Prérempli avec l’intervention prévue : corrigez ce qui a réellement été fait. Une nouvelle version ne remplace jamais l’ancienne dans l’historique.") : undefined} />}
       {dossier && <OperativeDossier episodeId={dossier} onClose={() => setDossier(null)} />}
     </SpecialtyShell>
   );
@@ -212,24 +213,24 @@ function OperativeDossier({ episodeId, onClose }: { episodeId: string; onClose: 
   const team = last("OPERATIVE_TEAM")?.payload as Record<string, unknown> | undefined;
   const anesthesia = last("ANESTHESIA_PREOP_CONSULT")?.payload as Record<string, unknown> | undefined;
   const section = (title: string, ok: boolean, body: React.ReactNode) => (
-    <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><p className="flex items-center justify-between text-sm font-semibold">{title}{ok ? <Badge tone="green">documenté</Badge> : <Badge tone="amber">manquant</Badge>}</p><div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{body}</div></div>
+    <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><p className="flex items-center justify-between text-sm font-semibold">{txn(title)}{ok ? <Badge tone="green">{tx("documenté")}</Badge> : <Badge tone="amber">{tx("manquant")}</Badge>}</p><div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{txn(body)}</div></div>
   );
-  const list = (rows: CareEvent[]) => rows.length ? <ul className="list-disc pl-5">{rows.map((event) => <li key={event.id}>{event.summary}</li>)}</ul> : "—";
+  const list = (rows: CareEvent[]) => rows.length ? <ul className="list-disc pl-5">{rows.map((event) => <li key={event.id}>{txn(event.summary)}</li>)}</ul> : "—";
   return (
-    <Dialog title={detail ? `Dossier opératoire — ${patientName(detail.patient)}` : "Dossier opératoire"} onClose={onClose} wide>
-      {!detail ? <Empty>Chargement…</Empty> : (
+    <Dialog title={detail ? tr("Dossier opératoire — {0}", patientName(detail.patient)) : tx("Dossier opératoire")} onClose={onClose} wide>
+      {!detail ? <Empty>{tx("Chargement…")}</Empty> : (
         <div className="grid gap-2 md:grid-cols-2">
-          {section("Patient", true, `${patientName(detail.patient)} · ${detail.careUnit.name}`)}
-          {section("Chirurgien responsable", Boolean(team?.surgeon || schedule.surgeon), String(team?.surgeon ?? schedule.surgeon ?? "—"))}
-          {section("Équipe opératoire", Boolean(team), team ? [team.assistants && `Aides : ${String(team.assistants)}`, team.anesthesiologist && `Anesthésiste : ${String(team.anesthesiologist)}`, team.scrubNurse && `Instrumentiste : ${String(team.scrubNurse)}`, team.circulatingNurse && `Circulant : ${String(team.circulatingNurse)}`].filter(Boolean).join(" · ") : "—")}
-          {section("Anesthésie associée (dossier distinct)", Boolean(anesthesia), anesthesia ? `${String(anesthesia.technique ?? "")} · ${String(anesthesia.asa ?? "")} · ${all("ANESTHESIA_DRUG").length} médicament(s), ${all("ANESTHESIA_EVENT").filter((event) => event.payload?.kind === "Incident").length} incident(s)` : "Pas de consultation préanesthésique")}
-          {section("Procédure prévue", Boolean(schedule.procedure), `${String(schedule.procedure ?? "—")}${schedule.start ? ` · ${timeLabel(String(schedule.start))}` : ""}`)}
-          {section("Procédure réellement effectuée", Boolean(report?.procedure), String(report?.procedure ?? "—"))}
-          {section("Consommables et dispositifs", all("IMPLANT_USED").length + all("CONSUMABLE_USED").length > 0, list([...all("IMPLANT_USED"), ...all("CONSUMABLE_USED")]))}
-          {section("Prélèvements", all("HISTOLOGY_SAMPLE").length > 0 || Boolean(report?.specimens), all("HISTOLOGY_SAMPLE").length ? list(all("HISTOLOGY_SAMPLE")) : String(report?.specimens ?? "—"))}
-          {section("Incidents", true, all("OPERATIVE_INCIDENT").length ? list(all("OPERATIVE_INCIDENT")) : String(report?.complications ?? "Aucun déclaré"))}
-          {section("Compte rendu opératoire", Boolean(report), report ? `${String(report.diagnosis ?? "")} — ${String(report.findings ?? "")}` : "—")}
-          {section("Consignes postopératoires", Boolean(report?.postopOrders), String(report?.postopOrders ?? "—"))}
+          {txn(section("Patient", true, `${patientName(detail.patient)} · ${detail.careUnit.name}`))}
+          {txn(section("Chirurgien responsable", Boolean(team?.surgeon || schedule.surgeon), String(team?.surgeon ?? schedule.surgeon ?? "—")))}
+          {txn(section("Équipe opératoire", Boolean(team), team ? [team.assistants && `Aides : ${String(team.assistants)}`, team.anesthesiologist && `Anesthésiste : ${String(team.anesthesiologist)}`, team.scrubNurse && `Instrumentiste : ${String(team.scrubNurse)}`, team.circulatingNurse && `Circulant : ${String(team.circulatingNurse)}`].filter(Boolean).join(" · ") : "—"))}
+          {txn(section("Anesthésie associée (dossier distinct)", Boolean(anesthesia), anesthesia ? `${String(anesthesia.technique ?? "")} · ${String(anesthesia.asa ?? "")} · ${all("ANESTHESIA_DRUG").length} médicament(s), ${all("ANESTHESIA_EVENT").filter((event) => event.payload?.kind === "Incident").length} incident(s)` : "Pas de consultation préanesthésique"))}
+          {txn(section("Procédure prévue", Boolean(schedule.procedure), `${String(schedule.procedure ?? "—")}${schedule.start ? ` · ${timeLabel(String(schedule.start))}` : ""}`))}
+          {txn(section("Procédure réellement effectuée", Boolean(report?.procedure), String(report?.procedure ?? "—")))}
+          {txn(section("Consommables et dispositifs", all("IMPLANT_USED").length + all("CONSUMABLE_USED").length > 0, list([...all("IMPLANT_USED"), ...all("CONSUMABLE_USED")])))}
+          {txn(section("Prélèvements", all("HISTOLOGY_SAMPLE").length > 0 || Boolean(report?.specimens), all("HISTOLOGY_SAMPLE").length ? list(all("HISTOLOGY_SAMPLE")) : String(report?.specimens ?? "—")))}
+          {txn(section("Incidents", true, all("OPERATIVE_INCIDENT").length ? list(all("OPERATIVE_INCIDENT")) : String(report?.complications ?? "Aucun déclaré")))}
+          {txn(section("Compte rendu opératoire", Boolean(report), report ? `${String(report.diagnosis ?? "")} — ${String(report.findings ?? "")}` : "—"))}
+          {txn(section("Consignes postopératoires", Boolean(report?.postopOrders), String(report?.postopOrders ?? "—")))}
         </div>
       )}
     </Dialog>
@@ -242,17 +243,17 @@ function Consults({ units, defaultUnit, onConsult, refreshKey }: { units: Array<
   useEffect(() => { if (unitId) void fetchUnitEvents(unitId, { types: ["SURGICAL_CONSULT"], from: new Date(Date.now() - 90 * 86_400_000).toISOString() }).then(setRows).catch(() => setRows([])); }, [unitId, refreshKey]);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Nouvelle consultation">
-        {units.length > 1 && <Field label="Unité"><select className={inputClass} value={unitId} onChange={(e) => setUnitId(e.target.value)}>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></Field>}
+      <Card title={tx("Nouvelle consultation")}>
+        {units.length > 1 && <Field label={tx("Unité")}><select className={inputClass} value={unitId} onChange={(e) => setUnitId(e.target.value)}>{units.map((unit) => <option key={unit.id} value={unit.id}>{txn(unit.name)}</option>)}</select></Field>}
         <PatientSearch onPick={(patient) => onConsult(unitId, patient)} />
-        <p className="mt-2 text-xs text-slate-500">Les antécédents, allergies et traitements du dossier restent visibles dans le dossier du patient ; seule la décision chirurgicale est saisie ici.</p>
+        <p className="mt-2 text-xs text-slate-500">{tx("Les antécédents, allergies et traitements du dossier restent visibles dans le dossier du patient ; seule la décision chirurgicale est saisie ici.")}</p>
       </Card>
-      <Card title={`Consultations des 90 derniers jours (${rows.length})`}>
-        {!rows.length ? <Empty>Aucune consultation.</Empty> : <ul className="space-y-2 text-sm">{[...rows].reverse().map((event) => (
+      <Card title={tr("Consultations des 90 derniers jours ({0})", rows.length)}>
+        {!rows.length ? <Empty>{tx("Aucune consultation.")}</Empty> : <ul className="space-y-2 text-sm">{[...rows].reverse().map((event) => (
           <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800">
-            <p className="font-semibold">{patientName(event.patient)} {event.payload?.indication === "Oui" && <Badge tone="teal">indication opératoire</Badge>}</p>
-            <p className="text-xs text-slate-500">{timeLabel(event.occurredAt)} · {String(event.payload?.diagnosis ?? "")} {event.payload?.plannedProcedure ? `→ ${String(event.payload.plannedProcedure)}` : ""}</p>
-            {event.payload?.indication === "Oui" && <Link to={`/unites/${unitId}?onglet=schedule`} className="text-xs font-semibold text-aulia-teal">Programmer l’intervention →</Link>}
+            <p className="font-semibold">{txn(patientName(event.patient))} {event.payload?.indication === "Oui" && <Badge tone="teal">{tx("indication opératoire")}</Badge>}</p>
+            <p className="text-xs text-slate-500">{txn(timeLabel(event.occurredAt))} · {txn(String(event.payload?.diagnosis ?? ""))} {event.payload?.plannedProcedure ? `→ ${String(event.payload.plannedProcedure)}` : ""}</p>
+            {event.payload?.indication === "Oui" && <Link to={`/unites/${unitId}?onglet=schedule`} className="text-xs font-semibold text-aulia-teal">{tx("Programmer l’intervention →")}</Link>}
           </li>
         ))}</ul>}
       </Card>
@@ -264,7 +265,7 @@ function Equipment({ units }: { units: Array<{ id: string; name: string; role: U
   const [resources, setResources] = useState<Record<string, CareResource[]>>({});
   const load = useCallback(() => { for (const unit of units) void fetchResources(unit.id).then((rows) => setResources((current) => ({ ...current, [unit.id]: rows }))).catch(() => undefined); }, [units]);
   useEffect(() => { load(); }, [load]);
-  return <>{units.map((unit) => <ResourcesBoard key={unit.id} unitId={unit.id} kind="EQUIPMENT" title={`Instruments et équipements — ${unit.name}`} resources={resources[unit.id] ?? []} role={unit.role} reload={load}
+  return <>{units.map((unit) => <ResourcesBoard key={unit.id} unitId={unit.id} kind="EQUIPMENT" title={tr("Instruments et équipements — {0}", unit.name)} resources={resources[unit.id] ?? []} role={unit.role} reload={load}
     detailFields={[{ key: "set", label: "Boîte / set" }, { key: "sterilizedOn", label: "Stérilisé le" }, { key: "cycle", label: "Cycle de stérilisation" }, { key: "expiry", label: "Péremption stérile" }, { key: "nextMaintenance", label: "Prochaine maintenance" }]} />)}</>;
 }
 
@@ -280,12 +281,12 @@ function Histology({ units, episodes, onSample, onResult, refreshKey }: { units:
   const pending = samples.filter((sample) => !resultOf(sample));
   return (
     <div className="space-y-4">
-      <CaseList title="Prélever pendant l’intervention" episodes={episodes.filter((episode) => ["INCISION", "CLOSURE", "OUT_OF_ROOM"].includes(String(latest(episode, "SURGERY_STEP")?.payload?.stage ?? "")))} empty="Aucune intervention en cours." render={(episode) => <CaseRow key={episode.id} episode={episode} actions={<Button small tone="secondary" onClick={() => onSample(episode)}>+ Prélèvement</Button>} />} />
-      <Card title={`Résultats attendus (${pending.length})`}>{!pending.length ? <Empty>Aucun résultat en attente.</Empty> : <ul className="space-y-2 text-sm">{pending.map((sample) => (
-        <li key={sample.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span><strong>{patientName(sample.patient)}</strong> · {String(sample.payload?.nature ?? "")} → {String(sample.payload?.laboratory ?? "")} · envoyé le {timeLabel(sample.occurredAt)}</span><Button small onClick={() => onResult(sample.unitId, sample)}>Rattacher le résultat</Button></li>
+      <CaseList title={tx("Prélever pendant l’intervention")} episodes={episodes.filter((episode) => ["INCISION", "CLOSURE", "OUT_OF_ROOM"].includes(String(latest(episode, "SURGERY_STEP")?.payload?.stage ?? "")))} empty="Aucune intervention en cours." render={(episode) => <CaseRow key={episode.id} episode={episode} actions={<Button small tone="secondary" onClick={() => onSample(episode)}>{tx("+ Prélèvement")}</Button>} />} />
+      <Card title={tr("Résultats attendus ({0})", pending.length)}>{!pending.length ? <Empty>{tx("Aucun résultat en attente.")}</Empty> : <ul className="space-y-2 text-sm">{pending.map((sample) => (
+        <li key={sample.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span><strong>{txn(patientName(sample.patient))}</strong> · {txn(String(sample.payload?.nature ?? ""))} → {txn(String(sample.payload?.laboratory ?? ""))} {tx("· envoyé le")} {txn(timeLabel(sample.occurredAt))}</span><Button small onClick={() => onResult(sample.unitId, sample)}>{tx("Rattacher le résultat")}</Button></li>
       ))}</ul>}</Card>
-      <Card title="Résultats reçus">{!results.length ? <Empty>Aucun.</Empty> : <ul className="space-y-1 text-sm">{results.map((result) => <li key={result.id}>{timeLabel(result.occurredAt)} · <strong>{patientName(result.patient)}</strong> · {String(result.payload?.conclusion ?? "")}</li>)}</ul>}
-        <p className="mt-2 text-xs text-slate-500">Chaque résultat est rattaché au dossier du patient et au prélèvement d’origine.</p></Card>
+      <Card title={tx("Résultats reçus")}>{!results.length ? <Empty>{tx("Aucun.")}</Empty> : <ul className="space-y-1 text-sm">{results.map((result) => <li key={result.id}>{txn(timeLabel(result.occurredAt))} · <strong>{txn(patientName(result.patient))}</strong> · {txn(String(result.payload?.conclusion ?? ""))}</li>)}</ul>}
+        <p className="mt-2 text-xs text-slate-500">{tx("Chaque résultat est rattaché au dossier du patient et au prélèvement d’origine.")}</p></Card>
     </div>
   );
 }
@@ -306,14 +307,14 @@ function Stats({ units }: { units: Array<{ id: string }> }) {
   const median = useMemo(() => { const sorted = [...durations].sort((a, b) => a - b); return sorted.length ? Math.round(sorted[Math.floor(sorted.length / 2)]) : null; }, [durations]);
   return (
     <div className="space-y-4">
-      <Field label="Période"><select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}>{[30, 90, 180, 365].map((value) => <option key={value} value={value}>{value} jours</option>)}</select></Field>
+      <Field label={tx("Période")}><select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}>{[30, 90, 180, 365].map((value) => <option key={value} value={value}>{txn(value)} {tx("jours")}</option>)}</select></Field>
       <div className="grid gap-3 sm:grid-cols-5">
-        <Stat label="Interventions réalisées" value={done.length} /><Stat label="Annulations" value={cancelled.length} />
-        <Stat label="Taux d’annulation" value={done.length + cancelled.length ? `${Math.round((cancelled.length / (done.length + cancelled.length)) * 100)} %` : "—"} tone={cancelled.length ? "amber" : undefined} />
-        <Stat label="Durée médiane du parcours" value={median === null ? "—" : `${Math.floor(median / 60)} h ${String(median % 60).padStart(2, "0")}`} />
-        <Stat label="CR avec complications" value={`${complicated.length} / ${events.length}`} />
+        <Stat label={tx("Interventions réalisées")} value={done.length} /><Stat label={tx("Annulations")} value={cancelled.length} />
+        <Stat label={tx("Taux d’annulation")} value={done.length + cancelled.length ? `${Math.round((cancelled.length / (done.length + cancelled.length)) * 100)} %` : "—"} tone={cancelled.length ? "amber" : undefined} />
+        <Stat label={tx("Durée médiane du parcours")} value={median === null ? "—" : `${Math.floor(median / 60)} h ${String(median % 60).padStart(2, "0")}`} />
+        <Stat label={tx("CR avec complications")} value={`${complicated.length} / ${events.length}`} />
       </div>
-      <p className="text-xs text-slate-500">Durée du parcours : de l’ouverture du dossier opératoire à sa clôture. L’occupation des salles se lit dans l’onglet Programme de l’unité.</p>
+      <p className="text-xs text-slate-500">{tx("Durée du parcours : de l’ouverture du dossier opératoire à sa clôture. L’occupation des salles se lit dans l’onglet Programme de l’unité.")}</p>
     </div>
   );
 }

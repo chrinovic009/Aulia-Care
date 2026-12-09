@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { appLocale, tx, txn } from "../../i18n";
 
 /**
  * Orbe ANIMA — présente sur toutes les interfaces d'AULIA Care, aux couleurs de Care
@@ -178,7 +179,7 @@ export default function AnimaOrb() {
     if (!synth) { finish(); return; }
     synth.cancel();
     const u = new SpeechSynthesisUtterance(MESSAGE);
-    u.lang = "fr-FR"; u.rate = 0.96; u.pitch = 1;
+    u.lang = appLocale(); u.rate = 0.96; u.pitch = 1;
     const v = pickVoice(); if (v) u.voice = v;
     u.onstart = () => { speaking.current = true; setTalking(true); ripples.current.push(performance.now()); };
     u.onboundary = () => { if (Math.random() < 0.35) ripples.current.push(performance.now()); };
@@ -203,16 +204,16 @@ export default function AnimaOrb() {
       >
         {bubble && (
           <>
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[.18em] text-brand-600 dark:text-brand-300">ANIMA · Agent Care</span>
-            {MESSAGE}
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[.18em] text-brand-600 dark:text-brand-300">{tx("ANIMA · Agent Care")}</span>
+            {txn(MESSAGE)}
           </>
         )}
       </div>
       <button
         type="button"
         onClick={onClick}
-        aria-label={talking ? "Arrêter ANIMA" : "ANIMA — agent Care (bientôt)"}
-        title="ANIMA — agent Care (bientôt)"
+        aria-label={talking ? tx("Arrêter ANIMA") : tx("ANIMA — agent Care (bientôt)")}
+        title={tx("ANIMA — agent Care (bientôt)")}
         className="pointer-events-auto rounded-full transition-transform duration-500 hover:scale-[1.07] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
         style={{ background: "none", border: 0, padding: 0, cursor: "pointer", width: SIZE * 1.5, height: SIZE * 1.5, marginRight: -SIZE * 0.25, marginBottom: -SIZE * 0.25, WebkitTapHighlightColor: "transparent" }}
       >

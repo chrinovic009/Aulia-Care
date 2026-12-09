@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { getWorkMode, setWorkMode, subscribeWorkMode, type WorkMode } from "./offDuty";
 import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type HandoverState = {
   applicable: boolean;
@@ -138,7 +139,7 @@ export function ShiftHandoverPrompt() {
   }
 
   const end = handover.plannedEndAt
-    ? new Intl.DateTimeFormat("fr-FR", {
+    ? new Intl.DateTimeFormat(appLocale(), {
         hour: "2-digit",
         minute: "2-digit",
         day: "2-digit",
@@ -158,32 +159,30 @@ export function ShiftHandoverPrompt() {
         className="w-full max-w-lg rounded-3xl border border-aulia-teal/25 bg-white p-6 shadow-2xl dark:bg-slate-950 sm:p-8"
       >
         <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">
-          Relève de poste · Aulia Care
+          {tx("Relève de poste · Aulia Care")}
         </p>
 
         <h2
           id="shift-handover-title"
           className="mt-2 text-xl font-bold text-aulia-navy dark:text-white"
         >
-          Votre heure de sortie est arrivée
+          {tx("Votre heure de sortie est arrivée")}
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
-          Votre poste était prévu jusqu’au {end}. Confirmez votre départ
-          uniquement après avoir transmis les informations nécessaires à votre
-          relève.
+          {tx("Votre poste était prévu jusqu’au")} {txn(end)}{tx(". Confirmez votre départ uniquement après avoir transmis les informations nécessaires à votre relève.")}
         </p>
 
         <label className="mt-5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-          Information de relève{" "}
-          <span className="font-normal text-slate-400">(facultatif)</span>
+          {tx("Information de relève")}{" "}
+          <span className="font-normal text-slate-400">{tx("(facultatif)")}</span>
 
           <textarea
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             maxLength={300}
             rows={3}
-            placeholder="Ex. transmission effectuée, attente du remplaçant…"
+            placeholder={tx("Ex. transmission effectuée, attente du remplaçant…")}
             className="mt-2 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-aulia-teal dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
         </label>
@@ -195,13 +194,11 @@ export function ShiftHandoverPrompt() {
             onClick={() => void decide("LEAVE")}
             className="rounded-xl bg-aulia-teal px-4 py-3 text-sm font-bold text-white transition hover:bg-aulia-teal/90 disabled:opacity-60"
           >
-            Oui, je suis prêt(e) à quitter
+            {tx("Oui, je suis prêt(e) à quitter")}
           </button>
 
           <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-            Votre session restera ouverte en lecture seule : vous pourrez
-            consulter, mais plus rien enregistrer jusqu’à votre prochain poste.
-            Votre remplaçant se connecte avec son propre compte.
+            {tx("Votre session restera ouverte en lecture seule : vous pourrez consulter, mais plus rien enregistrer jusqu’à votre prochain poste. Votre remplaçant se connecte avec son propre compte.")}
           </p>
 
           <div className="grid grid-cols-3 gap-2">
@@ -213,7 +210,7 @@ export function ShiftHandoverPrompt() {
                 onClick={() => void decide("REMIND", minutes)}
                 className="rounded-xl border border-aulia-teal/35 px-2 py-2.5 text-sm font-semibold text-aulia-teal hover:bg-aulia-mist disabled:opacity-60 dark:hover:bg-aulia-teal/10"
               >
-                Rappeler dans {minutes} min
+                {tx("Rappeler dans")} {txn(minutes)} {tx("min")}
               </button>
             ))}
           </div>
@@ -224,11 +221,11 @@ export function ShiftHandoverPrompt() {
 }
 /** Persistent notice of the off-duty read-only session. */
 function OffDutyBanner({ mode }: { mode: WorkMode }) {
-  const since = mode.since ? new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(mode.since)) : null;
+  const since = mode.since ? new Intl.DateTimeFormat(appLocale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(mode.since)) : null;
   return (
     <div role="status" className="aulia-offduty-banner fixed inset-x-3 bottom-3 z-[100050] mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-3 text-sm text-amber-900 shadow-xl backdrop-blur dark:border-amber-500/40 dark:bg-amber-950/90 dark:text-amber-100 sm:bottom-5">
       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg" aria-hidden="true">🔒</span>
-      <p><strong>Poste terminé{since ? ` à ${since}` : ""} — lecture seule.</strong> Vous pouvez consulter les dossiers et vos messages ; les enregistrements reprendront à votre prochain poste.</p>
+      <p><strong>{tx("Poste terminé")}{since ? tr(" à {0}", since) : ""} {tx("— lecture seule.")}</strong> {tx("Vous pouvez consulter les dossiers et vos messages ; les enregistrements reprendront à votre prochain poste.")}</p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { createPatientAdmission, findPatientByEmail, findPatientByPhone, searchP
 import { admitSubscriptionEmployee, fetchAdmissibleSubscriptionEmployees, fetchSubscriptionCompanies, SubscriptionCompany, SubscriptionEmployee } from "../../api/subscriptions";
 import { showActionFeedback } from "../../components/common/ActionFeedbackProvider";
 import { apiFetch } from "../../config/api";
+import { tx, txn } from "../../i18n";
 
 type ModalStep = null | "success";
 
@@ -494,15 +495,15 @@ const Admission: React.FC = () => {
       }
     }
     if (!isVoucherAdmission && !consultationType) {
-      window.alert("Configurez puis choisissez un tarif de fiche d’admission généraliste ou spécialiste avant de poursuivre.");
+      window.alert(tx("Configurez puis choisissez un tarif de fiche d’admission généraliste ou spécialiste avant de poursuivre."));
       return;
     }
     if (isVoucherAdmission && !paramedicalAdmissionServices.some((service) => service.id === form.serviceId)) {
-      window.alert("Choisissez le service paramédical actif indiqué sur le bon avant d'enregistrer l'admission.");
+      window.alert(tx("Choisissez le service paramédical actif indiqué sur le bon avant d'enregistrer l'admission."));
       return;
     }
     if (!isVoucherAdmission && !existingPatient && conflictPatient) {
-      window.alert(`Un patient existe déjà avec le même nom, téléphone ou email. Vérifiez son dossier avant de créer une admission.`);
+      window.alert(tx(`Un patient existe déjà avec le même nom, téléphone ou email. Vérifiez son dossier avant de créer une admission.`));
       return;
     }
 
@@ -542,7 +543,7 @@ const Admission: React.FC = () => {
       setModalStep('success');
       console.log('Admission enregistrée', result);
     } catch (error: any) {
-      window.alert(error?.message || 'Une erreur est survenue lors de l’enregistrement de l’admission.');
+      window.alert(txn(error?.message) || tx('Une erreur est survenue lors de l’enregistrement de l’admission.'));
     }
   };
 
@@ -553,23 +554,23 @@ const Admission: React.FC = () => {
     const serviceName = typeof existingPatient?.service === "string" ? existingPatient.service : existingPatient?.service?.name;
     return (
     <div className="bg-white dark:bg-slate-900 p-5 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700">
-      <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">Patient déjà enregistré</h3>
+      <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">{tx("Patient déjà enregistré")}</h3>
       <div className="grid grid-cols-1 gap-3 text-sm text-gray-700 dark:text-gray-300">
-        <div><span className="font-medium">Nom:</span> {existingPatient.firstName ? `${existingPatient.firstName} ${existingPatient.lastName}` : existingPatient.name}</div>
-        <div><span className="font-medium">Catégorie:</span> {isSubscriber ? "Abonné" : "Particulier"}</div>
-        {isSubscriber ? <div><span className="font-medium">Entreprise:</span> {subscription?.company?.name || existingPatient.insuranceProvider || "—"}</div> : null}
-        <div><span className="font-medium">Téléphone:</span> {existingPatient.phone}</div>
-        <div><span className="font-medium">Email:</span> {existingPatient.email}</div>
-        <div><span className="font-medium">Adresse:</span> {existingPatient.address}</div>
-        <div><span className="font-medium">Service:</span> {orientation.serviceName || serviceName || '—'}</div>
-        <div><span className="font-medium">Médecin:</span> {orientation.physicianName || existingPatient.doctor || '—'}</div>
-        <div><span className="font-medium">Priorité:</span> {existingPatient.priority || '—'}</div>
-        <div><span className="font-medium">Allergies:</span> {(existingPatient.allergies || []).join(", ") || "Aucune"}</div>
+        <div><span className="font-medium">{tx("Nom:")}</span> {existingPatient.firstName ? `${existingPatient.firstName} ${existingPatient.lastName}` : txn(existingPatient.name)}</div>
+        <div><span className="font-medium">{tx("Catégorie:")}</span> {isSubscriber ? tx("Abonné") : tx("Particulier")}</div>
+        {isSubscriber ? <div><span className="font-medium">{tx("Entreprise:")}</span> {txn(subscription?.company?.name) || txn(existingPatient.insuranceProvider) || "—"}</div> : null}
+        <div><span className="font-medium">{tx("Téléphone:")}</span> {txn(existingPatient.phone)}</div>
+        <div><span className="font-medium">{tx("Email:")}</span> {txn(existingPatient.email)}</div>
+        <div><span className="font-medium">{tx("Adresse:")}</span> {txn(existingPatient.address)}</div>
+        <div><span className="font-medium">{tx("Service:")}</span> {txn(orientation.serviceName) || txn(serviceName) || '—'}</div>
+        <div><span className="font-medium">{tx("Médecin:")}</span> {txn(orientation.physicianName) || txn(existingPatient.doctor) || '—'}</div>
+        <div><span className="font-medium">{tx("Priorité:")}</span> {txn(existingPatient.priority) || '—'}</div>
+        <div><span className="font-medium">{tx("Allergies:")}</span> {txn((existingPatient.allergies || []).join(", ")) || tx("Aucune")}</div>
       </div>
       <div className="mt-4 flex flex-col sm:flex-row gap-2">
-        <button onClick={resetForm} className="w-full sm:w-auto rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-3 py-2 text-sm font-medium">Nouvelle admission</button>
-        <button onClick={() => navigate("/reception/patients", { state: { patientId: existingPatient.id } })} className="w-full sm:w-auto rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 px-3 py-2 text-sm font-medium">Ouvrir dossier</button>
-        <button onClick={() => void handleSaveClick()} className="w-full sm:w-auto rounded border border-blue-300 text-blue-700 px-3 py-2 text-sm font-medium">Enregistrer une nouvelle visite</button>
+        <button onClick={resetForm} className="w-full sm:w-auto rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-3 py-2 text-sm font-medium">{tx("Nouvelle admission")}</button>
+        <button onClick={() => navigate("/reception/patients", { state: { patientId: existingPatient.id } })} className="w-full sm:w-auto rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 px-3 py-2 text-sm font-medium">{tx("Ouvrir dossier")}</button>
+        <button onClick={() => void handleSaveClick()} className="w-full sm:w-auto rounded border border-blue-300 text-blue-700 px-3 py-2 text-sm font-medium">{tx("Enregistrer une nouvelle visite")}</button>
       </div>
     </div>
     );
@@ -577,7 +578,7 @@ const Admission: React.FC = () => {
 
   return (
     <div className="p-4 sm:p-6 bg-gray-50 dark:bg-slate-950 min-h-screen">
-      <h2 className="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">Nouvelle admission</h2>
+      <h2 className="text-2xl font-semibold mb-4 text-gray-900 dark:text-white">{tx("Nouvelle admission")}</h2>
       <div className="mb-4 grid gap-3 md:grid-cols-2">
         <button
           type="button"
@@ -588,8 +589,8 @@ const Admission: React.FC = () => {
               : "border-gray-200 bg-white text-gray-700 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300"
           }`}
         >
-          <p className="font-semibold">Admission classique</p>
-          <p className="mt-1 text-sm opacity-80">Patient reçu avec fiche complète, paiement de fiche puis infirmerie.</p>
+          <p className="font-semibold">{tx("Admission classique")}</p>
+          <p className="mt-1 text-sm opacity-80">{tx("Patient reçu avec fiche complète, paiement de fiche puis infirmerie.")}</p>
         </button>
         <button
           type="button"
@@ -607,8 +608,8 @@ const Admission: React.FC = () => {
               : "border-gray-200 bg-white text-gray-700 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300"
           }`}
         >
-          <p className="font-semibold">Bon paramédical externe</p>
-          <p className="mt-1 text-sm opacity-80">Patient orienté directement vers un service paramédical, avec paiement et traçabilité.</p>
+          <p className="font-semibold">{tx("Bon paramédical externe")}</p>
+          <p className="mt-1 text-sm opacity-80">{tx("Patient orienté directement vers un service paramédical, avec paiement et traçabilité.")}</p>
         </button>
       </div>
       <div className="grid grid-cols-12 gap-4 sm:gap-6">
@@ -618,45 +619,45 @@ const Admission: React.FC = () => {
           ) : (
             <>
               <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700">
-                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">1. Informations personnelles</h3>
+                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("1. Informations personnelles")}</h3>
                 {contactMatchPatient && !existingPatient ? (
                   <div className="mb-3 rounded-lg border border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/40 p-3 text-sm text-red-800 dark:text-red-100">
-                    Ce contact correspond déjà à un patient existant : <strong>{contactMatchPatient.name}</strong>. Vous pouvez confirmer la relation avant de continuer.
+                    {tx("Ce contact correspond déjà à un patient existant :")} <strong>{txn(contactMatchPatient.name)}</strong>{tx(". Vous pouvez confirmer la relation avant de continuer.")}
                   </div>
                 ) : null}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
                   <select value={form.category} onChange={(event) => { setSubscriptionCompanyId(""); setSubscriptionEmployeeId(""); setAdmissibleEmployees([]); setForm((current: any) => ({ ...current, category: event.target.value, insurance: event.target.value === "S" ? current.insurance : { ...current.insurance, company: "", policy: "" } })); }} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200">
-                    <option value="P">Particulier</option>
-                    <option value="S">Abonné entreprise</option>
+                    <option value="P">{tx("Particulier")}</option>
+                    <option value="S">{tx("Abonné entreprise")}</option>
                   </select>
-                  <input placeholder="Nom complet" value={form.name} readOnly={subscriberIdentityIsSelected} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
+                  <input placeholder={tx("Nom complet")} value={form.name} readOnly={subscriberIdentityIsSelected} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
                   {suggestions.length > 0 && (
                     <div className="absolute bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded mt-1 max-h-48 overflow-auto z-50 w-full">
                       {suggestions.slice(0, 8).map((s) => (
                         <div key={s.id} onClick={() => { setExistingPatient(s); setForm((f:any) => ({ ...f, name: [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" ") || s.name || f.name, phone: s.phone || f.phone, email: s.email || f.email, gender: s.gender || f.gender, dob: s.dateOfBirth ? String(s.dateOfBirth).slice(0, 10) : f.dob, address: s.address || f.address, profession: s.profession || f.profession, nationality: s.nationality || f.nationality })); setSuggestions([]); }} className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer text-sm">
-                          <div className="font-medium text-gray-900 dark:text-white">{s.firstName} {s.lastName}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">{s.phone || s.email || ''}</div>
+                          <div className="font-medium text-gray-900 dark:text-white">{txn(s.firstName)} {txn(s.lastName)}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">{txn(s.phone) || txn(s.email) || ''}</div>
                         </div>
                       ))}
                     </div>
                   )}
                   <select value={form.gender} disabled={Boolean(selectedSubscriptionEmployee?.gender)} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50 dark:disabled:bg-slate-700">
-                    <option value="F">Femme</option>
-                    <option value="M">Homme</option>
-                    <option value="O">Autre</option>
+                    <option value="F">{tx("Femme")}</option>
+                    <option value="M">{tx("Homme")}</option>
+                    <option value="O">{tx("Autre")}</option>
                   </select>
                   <input type="date" value={form.dob} readOnly={Boolean(selectedSubscriptionEmployee?.dateOfBirth)} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
-                  <div className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">Âge: {age}</div>
+                  <div className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">{tx("Âge:")} {txn(age)}</div>
                   <div className="space-y-1">
-                    <input placeholder="Téléphone" value={form.phone} readOnly={Boolean(selectedSubscriptionEmployee?.phone)} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
+                    <input placeholder={tx("Téléphone")} value={form.phone} readOnly={Boolean(selectedSubscriptionEmployee?.phone)} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
                     {phoneMatchPatient && !existingPatient ? (
-                      <p className="text-xs text-red-600 dark:text-red-400">Ce téléphone correspond déjà à : {phoneMatchPatient.name}</p>
+                      <p className="text-xs text-red-600 dark:text-red-400">{tx("Ce téléphone correspond déjà à :")} {txn(phoneMatchPatient.name)}</p>
                     ) : null}
                   </div>
                   <div className="space-y-1">
                     <div className="flex overflow-hidden rounded-md border border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-800">
                       <input
-                        placeholder="email patient"
+                        placeholder={tx("email patient")}
                         value={emailLocalPart}
                         readOnly={Boolean(selectedSubscriptionEmployee?.email)}
                         onChange={(e) => updateEmailFromParts(e.target.value)}
@@ -672,66 +673,66 @@ const Admission: React.FC = () => {
                         className="border-l border-gray-300 bg-gray-50 px-2 text-sm text-gray-700 outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-gray-200"
                       >
                         {EMAIL_DOMAINS.map((domain) => (
-                          <option key={domain} value={domain}>{domain}</option>
+                          <option key={domain} value={domain}>{txn(domain)}</option>
                         ))}
                       </select>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Vide: l'email sera genere en prenomnom@gmail.com.</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Vide: l'email sera genere en prenomnom@gmail.com.")}</p>
                     {emailMatchPatient && !existingPatient ? (
-                      <p className="text-xs text-red-600 dark:text-red-400">Cet email correspond déjà à : {emailMatchPatient.name}</p>
+                      <p className="text-xs text-red-600 dark:text-red-400">{tx("Cet email correspond déjà à :")} {txn(emailMatchPatient.name)}</p>
                     ) : null}
                   </div>
-                  <input placeholder="Adresse" value={form.address} readOnly={Boolean(selectedSubscriptionEmployee?.address)} onChange={(e) => setForm({ ...form, address: e.target.value })} className="col-span-1 sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
+                  <input placeholder={tx("Adresse")} value={form.address} readOnly={Boolean(selectedSubscriptionEmployee?.address)} onChange={(e) => setForm({ ...form, address: e.target.value })} className="col-span-1 sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
                   <div className="relative">
-                    <input placeholder="Profession" value={form.profession} readOnly={Boolean(selectedSubscriptionEmployee?.profession)} onChange={(e) => setForm({ ...form, profession: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full read-only:bg-gray-50 dark:read-only:bg-slate-700" />
+                    <input placeholder={tx("Profession")} value={form.profession} readOnly={Boolean(selectedSubscriptionEmployee?.profession)} onChange={(e) => setForm({ ...form, profession: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full read-only:bg-gray-50 dark:read-only:bg-slate-700" />
                     {professionSuggestions.length > 0 && (
                       <div className="absolute z-50 left-0 right-0 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded mt-1 max-h-40 overflow-auto">
                         {professionSuggestions.map((p) => (
                           <div key={p} onClick={() => setForm((f:any) => ({ ...f, profession: p }))} className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer text-sm">
-                            {p}
+                            {txn(p)}
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-                  <input placeholder="Nationalité" value={form.nationality} readOnly={Boolean(selectedSubscriptionEmployee?.nationality)} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
+                  <input placeholder={tx("Nationalité")} value={form.nationality} readOnly={Boolean(selectedSubscriptionEmployee?.nationality)} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-gray-50 dark:read-only:bg-slate-700" />
                   {form.category === "S" ? (
                     <>
                       <select value={subscriptionCompanyId} onChange={(event) => { setSubscriptionEmployeeId(""); setSubscriptionCompanyId(event.target.value); }} className="rounded-md border border-gray-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
-                        <option value="">Choisir une entreprise</option>
-                        {subscriptionCompanies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+                        <option value="">{tx("Choisir une entreprise")}</option>
+                        {subscriptionCompanies.map((company) => <option key={company.id} value={company.id}>{txn(company.name)}</option>)}
                       </select>
                       <select value={subscriptionEmployeeId} disabled={!subscriptionCompanyId || !admissibleEmployees.length} onChange={(event) => setSubscriptionEmployeeId(event.target.value)} className="rounded-md border border-gray-300 px-3 py-2 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
-                        <option value="">{subscriptionCompanyId && !admissibleEmployees.length ? "Aucun employé admissible" : "Choisir l’employé"}</option>
-                        {admissibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.firstName} {employee.lastName} — {employee.policyNumber}</option>)}
+                        <option value="">{subscriptionCompanyId && !admissibleEmployees.length ? tx("Aucun employé admissible") : tx("Choisir l’employé")}</option>
+                        {admissibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{txn(employee.firstName)} {txn(employee.lastName)} — {txn(employee.policyNumber)}</option>)}
                       </select>
-                      {!subscriptionCompanies.length ? <p className="sm:col-span-2 text-sm text-amber-700">Créez d’abord une entreprise et ses employés dans Abonnements entreprises.</p> : null}
-                      {subscriptionCompanyId && !admissibleEmployees.length ? <p className="sm:col-span-2 text-sm text-amber-700">Ajoutez d’abord un employé actif à cette entreprise avant son admission.</p> : null}
-                      {subscriptionCompanyId && admissibleEmployees.length && !subscriptionEmployeeId ? <p className="sm:col-span-2 text-sm text-amber-700">Choisissez obligatoirement l’employé à admettre. Ses informations seront ensuite chargées automatiquement.</p> : null}
+                      {!subscriptionCompanies.length ? <p className="sm:col-span-2 text-sm text-amber-700">{tx("Créez d’abord une entreprise et ses employés dans Abonnements entreprises.")}</p> : null}
+                      {subscriptionCompanyId && !admissibleEmployees.length ? <p className="sm:col-span-2 text-sm text-amber-700">{tx("Ajoutez d’abord un employé actif à cette entreprise avant son admission.")}</p> : null}
+                      {subscriptionCompanyId && admissibleEmployees.length && !subscriptionEmployeeId ? <p className="sm:col-span-2 text-sm text-amber-700">{tx("Choisissez obligatoirement l’employé à admettre. Ses informations seront ensuite chargées automatiquement.")}</p> : null}
                     </>
                   ) : (
-                    <div className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">Particulier : aucune entreprise exigée.</div>
+                    <div className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">{tx("Particulier : aucune entreprise exigée.")}</div>
                   )}
                 </div>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
-                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">2. Informations administratives</h3>
+                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("2. Informations administratives")}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-                  <div className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">N° dossier: {form.dossierNumber}</div>
+                  <div className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white text-sm">{tx("N° dossier:")} {txn(form.dossierNumber)}</div>
                   <input type="hidden" value={form.admissionType} />
                   <input type="datetime-local" value={form.arrival} onChange={(e) => setForm({ ...form, arrival: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  <input placeholder="Réceptionniste" value={form.receptionist} readOnly className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input placeholder={tx("Réceptionniste")} value={form.receptionist} readOnly className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
               </div>
 
               {/* NOUVEAU : Sélection du Type de Consultation et du Tarif (Fiche) */}
               {form.admissionMode !== "PARAMEDICAL_VOUCHER" && (
                 <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-blue-200 dark:border-slate-700 mt-4">
-                  <h3 className="font-medium mb-3 text-blue-900 dark:text-blue-400 text-sm sm:text-base">3. Type de Consultation & Tarif Fiche</h3>
+                  <h3 className="font-medium mb-3 text-blue-900 dark:text-blue-400 text-sm sm:text-base">{tx("3. Type de Consultation & Tarif Fiche")}</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col">
-                      <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Sélectionner la consultation</label>
+                      <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">{tx("Sélectionner la consultation")}</label>
                       <select
                         value={consultationType}
                         onChange={(e) => setConsultationType(e.target.value)}
@@ -739,16 +740,16 @@ const Admission: React.FC = () => {
                       >
                         {consultationTypes.length > 0 ? (
                           consultationTypes.map((ct) => (
-                            <option key={ct.id} value={ct.id}>{ct.label} — {Number(ct.price || 0).toLocaleString()} CDF</option>
+                            <option key={ct.id} value={ct.id}>{txn(ct.label)} — {txn(Number(ct.price || 0).toLocaleString())} {tx("CDF")}</option>
                           ))
                         ) : (
-                          <option value="">Chargement...</option>
+                          <option value="">{tx("Chargement...")}</option>
                         )}
                       </select>
                     </div>
                     <div className="flex flex-col justify-end">
                       <div className="rounded-md border border-blue-300 dark:border-slate-600 px-3 py-2 bg-blue-50 dark:bg-slate-800 text-blue-900 dark:text-white text-base font-bold">
-                        Tarif appliqué : {form.amountDue.toLocaleString()} CDF
+                        {tx("Tarif appliqué :")} {txn(form.amountDue.toLocaleString())} {tx("CDF")}
                       </div>
                     </div>
                   </div>
@@ -757,55 +758,55 @@ const Admission: React.FC = () => {
 
               {form.admissionMode === "PARAMEDICAL_VOUCHER" ? (
                 <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-emerald-200 dark:border-emerald-800 mt-4">
-                  <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">3. Bon paramédical</h3>
+                  <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("3. Bon paramédical")}</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-                    <input placeholder="Numero du bon" value={form.voucherNumber} onChange={(e) => setForm({ ...form, voucherNumber: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                    <input placeholder="Institution / medecin emetteur" value={form.voucherIssuer} onChange={(e) => setForm({ ...form, voucherIssuer: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                    <textarea placeholder="Besoin inscrit sur le bon / notes" value={form.voucherNotes} onChange={(e) => setForm({ ...form, voucherNotes: e.target.value })} rows={3} className="sm:col-span-2 lg:col-span-3 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input placeholder={tx("Numero du bon")} value={form.voucherNumber} onChange={(e) => setForm({ ...form, voucherNumber: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input placeholder={tx("Institution / medecin emetteur")} value={form.voucherIssuer} onChange={(e) => setForm({ ...form, voucherIssuer: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <textarea placeholder={tx("Besoin inscrit sur le bon / notes")} value={form.voucherNotes} onChange={(e) => setForm({ ...form, voucherNotes: e.target.value })} rows={3} className="sm:col-span-2 lg:col-span-3 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                 </div>
               ) : null}
 
               {form.admissionMode === "PARAMEDICAL_VOUCHER" ? (
                 <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
-                  <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">4. Orientation médicale</h3>
+                  <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("4. Orientation médicale")}</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
                     <select value={form.serviceId} onChange={(e) => setForm({ ...form, serviceId: e.target.value })} className="sm:col-span-2 lg:col-span-2 rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option value="">Choisir le service indiqué sur le bon</option>
-                      {paramedicalAdmissionServices.map((s) => (<option key={s.id} value={s.id} disabled={serviceStaffing[s.id]?.available === false}>{s.name}{serviceStaffing[s.id]?.available === false ? ` — ${serviceStaffing[s.id]?.reason}` : ""}</option>))}
+                      <option value="">{tx("Choisir le service indiqué sur le bon")}</option>
+                      {paramedicalAdmissionServices.map((s) => (<option key={s.id} value={s.id} disabled={serviceStaffing[s.id]?.available === false}>{txn(s.name)}{serviceStaffing[s.id]?.available === false ? ` — ${serviceStaffing[s.id]?.reason}` : ""}</option>))}
                     </select>
-                    {form.serviceId && serviceStaffing[form.serviceId]?.address ? <p className="sm:col-span-2 lg:col-span-3 text-xs text-slate-600 dark:text-slate-300"><span className="font-semibold">Où envoyer le patient :</span> {serviceStaffing[form.serviceId]?.address}</p> : null}
+                    {form.serviceId && serviceStaffing[form.serviceId]?.address ? <p className="sm:col-span-2 lg:col-span-3 text-xs text-slate-600 dark:text-slate-300"><span className="font-semibold">{tx("Où envoyer le patient :")}</span> {txn(serviceStaffing[form.serviceId]?.address)}</p> : null}
                     <select value={form.doctor} onChange={(e) => setForm({ ...form, doctor: e.target.value })} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      {orientationResponsables.map((r: any) => (<option key={r.id} value={r.user?.displayName || r.user?.username}>{r.user?.displayName || r.user?.username}</option>))}
+                      {orientationResponsables.map((r: any) => (<option key={r.id} value={r.user?.displayName || r.user?.username}>{txn(r.user?.displayName) || txn(r.user?.username)}</option>))}
                     </select>
                   </div>
                 </div>
               ) : null}
 
               <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
-                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">5. Niveau priorité</h3>
+                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("5. Niveau priorité")}</h3>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                  <button onClick={() => setForm({ ...form, priority: "Normal" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Normal" ? "bg-green-100 dark:bg-green-900 text-green-900 dark:text-green-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>🟢 Normal</button>
-                  <button onClick={() => setForm({ ...form, priority: "Prioritaire" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Prioritaire" ? "bg-yellow-100 dark:bg-yellow-900 text-yellow-900 dark:text-yellow-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>🟡 Prioritaire</button>
-                  <button onClick={() => setForm({ ...form, priority: "Urgence" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Urgence" ? "bg-red-100 dark:bg-red-900 text-red-900 dark:text-red-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>🔴 Urgence critique</button>
+                  <button onClick={() => setForm({ ...form, priority: "Normal" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Normal" ? "bg-green-100 dark:bg-green-900 text-green-900 dark:text-green-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>{tx("🟢 Normal")}</button>
+                  <button onClick={() => setForm({ ...form, priority: "Prioritaire" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Prioritaire" ? "bg-yellow-100 dark:bg-yellow-900 text-yellow-900 dark:text-yellow-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>{tx("🟡 Prioritaire")}</button>
+                  <button onClick={() => setForm({ ...form, priority: "Urgence" })} className={`px-3 py-1 rounded-full text-sm font-medium transition ${form.priority === "Urgence" ? "bg-red-100 dark:bg-red-900 text-red-900 dark:text-red-100" : "border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"}`}>{tx("🔴 Urgence critique")}</button>
                 </div>
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{form.priority === "Urgence" ? "Orienté vers l’infirmerie des urgences." : "Orienté vers l’infirmerie générale (les CPN vont à la maternité par leur propre parcours)."}</p>
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{form.priority === "Urgence" ? tx("Orienté vers l’infirmerie des urgences.") : tx("Orienté vers l’infirmerie générale (les CPN vont à la maternité par leur propre parcours).")}</p>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
-                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">7. Contacts famille / urgence</h3>
+                <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("7. Contacts famille / urgence")}</h3>
                 {form.contacts.map((c: any, i: number) => (
                   <div key={i} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
-                    <input placeholder="Nom" value={c.name} onChange={(e) => updateContact(i, "name", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input placeholder={tx("Nom")} value={c.name} onChange={(e) => updateContact(i, "name", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     <select value={c.relation} onChange={(e) => updateContact(i, "relation", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option value="">Sélectionner relation</option>
-                      {relationOptions.map((opt) => (<option key={opt} value={opt}>{opt}</option>))}
+                      <option value="">{tx("Sélectionner relation")}</option>
+                      {relationOptions.map((opt) => (<option key={opt} value={opt}>{txn(opt)}</option>))}
                     </select>
-                    <input placeholder="Téléphone" value={c.phone} onChange={(e) => updateContact(i, "phone", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                    <input placeholder="Adresse" value={c.address} onChange={(e) => updateContact(i, "address", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input placeholder={tx("Téléphone")} value={c.phone} onChange={(e) => updateContact(i, "phone", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input placeholder={tx("Adresse")} value={c.address} onChange={(e) => updateContact(i, "address", e.target.value)} className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                 ))}
-                <button onClick={addContact} className="px-3 py-1 rounded bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-white border border-gray-300 dark:border-slate-600 hover:bg-gray-200 dark:hover:bg-slate-700 text-sm font-medium">+ Ajouter contact</button>
+                <button onClick={addContact} className="px-3 py-1 rounded bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-white border border-gray-300 dark:border-slate-600 hover:bg-gray-200 dark:hover:bg-slate-700 text-sm font-medium">{tx("+ Ajouter contact")}</button>
               </div>
 
             </>
@@ -814,17 +815,17 @@ const Admission: React.FC = () => {
 
         <aside className="col-span-12 lg:col-span-4">
           <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700">
-            <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">Résumé admission</h3>
+            <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("Résumé admission")}</h3>
             <div className="mt-3 text-sm space-y-2">
-              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">Patient:</span> {form.name || (existingPatient ? existingPatient.name : '—')}</div>
-              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">Service:</span> {existingPatient ? (existingPatient.service || (existingPatient.serviceId ? servicesList.find((s)=>s.id===existingPatient.serviceId)?.name : '—')) : (selectedService?.name || servicesList.find((s)=>s.id===form.serviceId)?.name || '—')}</div>
+              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">{tx("Patient:")}</span> {txn(form.name) || (existingPatient ? txn(existingPatient.name) : '—')}</div>
+              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">{tx("Service:")}</span> {existingPatient ? (txn(existingPatient.service) || (existingPatient.serviceId ? txn(servicesList.find((s)=>s.id===existingPatient.serviceId)?.name) : '—')) : (txn(selectedService?.name) || txn(servicesList.find((s)=>s.id===form.serviceId)?.name) || '—')}</div>
               
               {/* Affichage mis à jour en CDF */}
               <div className="text-gray-700 dark:text-gray-300">
-                <span className="font-medium">Frais de fiche:</span> {effectiveAmountDue.toLocaleString()} CDF
+                <span className="font-medium">{tx("Frais de fiche:")}</span> {txn(effectiveAmountDue.toLocaleString())} {tx("CDF")}
               </div>
               
-              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">Priorité:</span> {existingPatient ? existingPatient.priority : form.priority}</div>
+              <div className="text-gray-700 dark:text-gray-300"><span className="font-medium">{tx("Priorité:")}</span> {existingPatient ? txn(existingPatient.priority) : txn(form.priority)}</div>
             </div>
 
             <div className="mt-4 space-y-2">
@@ -832,26 +833,26 @@ const Admission: React.FC = () => {
                 onClick={handleSaveClick}
                 className="w-full rounded bg-aulia-teal px-3 py-2 font-medium text-sm text-white transition hover:bg-aulia-teal/90 focus:outline-none focus:ring-2 focus:ring-aulia-teal focus:ring-offset-2 dark:focus:ring-offset-slate-900"
               >
-                {existingPatient ? "Enregistrer la réadmission" : "Enregistrer & Envoyer"}
+                {existingPatient ? tx("Enregistrer la réadmission") : tx("Enregistrer & Envoyer")}
               </button>
-              <button onClick={resetForm} className="w-full rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 px-3 py-2 font-medium hover:bg-gray-50 dark:hover:bg-slate-800 transition text-sm">Annuler</button>
+              <button onClick={resetForm} className="w-full rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 px-3 py-2 font-medium hover:bg-gray-50 dark:hover:bg-slate-800 transition text-sm">{tx("Annuler")}</button>
             </div>
           </div>
 
           <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow dark:shadow-lg border border-gray-200 dark:border-slate-700 mt-4">
-            <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">Détection auto</h3>
+            <h3 className="font-medium mb-3 text-gray-900 dark:text-white text-sm sm:text-base">{tx("Détection auto")}</h3>
             {existingPatient ? (
               <div className="p-3 border border-gray-300 dark:border-slate-600 rounded bg-blue-50 dark:bg-slate-800">
-                <div className="font-medium text-gray-900 dark:text-white">{existingPatient.name}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">{existingPatient.phone}</div>
-                <div className="mt-3 text-sm text-gray-700 dark:text-gray-300">Patient trouvé. Tous les champs sont remplacés par ses détails.</div>
+                <div className="font-medium text-gray-900 dark:text-white">{txn(existingPatient.name)}</div>
+                <div className="text-xs text-gray-600 dark:text-gray-400">{txn(existingPatient.phone)}</div>
+                <div className="mt-3 text-sm text-gray-700 dark:text-gray-300">{tx("Patient trouvé. Tous les champs sont remplacés par ses détails.")}</div>
                 <div className="mt-3 flex flex-col sm:flex-row gap-2">
-                  <button onClick={resetForm} className="px-2 py-1 rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-medium">Nouvelle admission</button>
-                  <button onClick={() => void handleSaveClick()} className="px-2 py-1 rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-medium">Enregistrer une nouvelle visite</button>
+                  <button onClick={resetForm} className="px-2 py-1 rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-medium">{tx("Nouvelle admission")}</button>
+                  <button onClick={() => void handleSaveClick()} className="px-2 py-1 rounded border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-medium">{tx("Enregistrer une nouvelle visite")}</button>
                 </div>
               </div>
             ) : (
-              <div className="text-sm text-gray-500 dark:text-gray-400">Tapez le nom complet (casse non sensible) ou le téléphone pour détecter un patient existant.</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">{tx("Tapez le nom complet (casse non sensible) ou le téléphone pour détecter un patient existant.")}</div>
             )}
           </div>
         </aside>
@@ -862,10 +863,10 @@ const Admission: React.FC = () => {
           <div className="w-full max-w-xl rounded-xl bg-white dark:bg-slate-900 p-6 shadow-xl border border-gray-200 dark:border-slate-700">
             {modalStep === "success" && (
               <>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Admission enregistrée</h3>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">La fiche de {form.name || 'ce patient'} a été enregistrée. Une notification de paiement a été envoyée au caissier.</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tx("Admission enregistrée")}</h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{tx("La fiche de")} {txn(form.name) || tx('ce patient')} {tx("a été enregistrée. Une notification de paiement a été envoyée au caissier.")}</p>
                 <div className="mt-4 flex gap-3">
-                  <button onClick={() => { setModalStep(null); resetForm(); }} className="rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2 text-sm">Fermer</button>
+                  <button onClick={() => { setModalStep(null); resetForm(); }} className="rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2 text-sm">{tx("Fermer")}</button>
                 </div>
               </>
             )}

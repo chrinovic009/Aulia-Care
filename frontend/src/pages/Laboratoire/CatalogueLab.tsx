@@ -5,8 +5,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { AdminPageShell, DataTable, Panel, StatCard } from "../Administration/adminUi";
 import {
-  fetchLaboratoryCatalogue,
-  LabCataloguePayload,
+  fetchLaboratoryCatalogue, LabCataloguePayload,
   createLabCategory,
   createLabConsumable,
   createLabConsumableStock,
@@ -25,6 +24,7 @@ import {
 } from "../../api/laboratory";
 import { ClipboardList, FlaskConical, Layers, Microscope, Package, Pencil } from "lucide-react";
 import { documentIdentityLine, documentLegalLine, documentLogoUrl, getClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tr, tx, txn } from "../../i18n";
 const NFS_PARAMETERS: Array<{ code: string; name: string; unit: string; reference: string }> = [
   { code: 'GB', name: 'Globules Blancs', reference: '4000-12000', unit: '10^3/µL' },
   { code: 'NEUT', name: 'Neutrophiles', reference: '50-70', unit: '%' },
@@ -304,7 +304,7 @@ const stockRows = useMemo(() => {
                   <div class="title">${clinic.name}</div>
                   <div class="subtitle"><span style="color:#0D9488;font-weight:800">ÉTAT DE STOCK DU LABORATOIRE</span></div>
                   ${clinicContact ? `<div class="subtitle">${clinicContact}</div>` : ""}
-                  <div class="subtitle">Imprimé le ${new Date().toLocaleDateString('fr-FR')}</div>
+                  <div class="subtitle">Imprimé le ${new Date().toLocaleDateString(appLocale())}</div>
                 </div>
               </div>
               <div style="text-align:right; font-size:12px; color:#4b5563;">
@@ -968,15 +968,15 @@ const stockRows = useMemo(() => {
 
   return (
     <AdminPageShell
-      title="Catalogue laboratoire"
-      subtitle="Supervision complète du catalogue de services et des définitions d'examens."
+      title={tx("Catalogue laboratoire")}
+      subtitle={tx("Supervision complète du catalogue de services et des définitions d'examens.")}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={loadCatalogue}
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
           >
-            Actualiser
+            {tx("Actualiser")}
           </button>
           {activeTab === "Stock" ? (
             <button
@@ -984,49 +984,49 @@ const stockRows = useMemo(() => {
               onClick={printStockReport}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
             >
-              Imprimer état de stock
+              {tx("Imprimer état de stock")}
             </button>
           ) : null}
         </div>
       }
     >
 
-      {catalogueMessage && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{catalogueMessage}</div>}
+      {catalogueMessage && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{txn(catalogueMessage)}</div>}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard icon={<Layers size={20} />} label="Sections actives" value={totalSections} tone="blue" />
-        <StatCard icon={<ClipboardList size={20} />} label="Catégories actives" value={totalCategories} tone="slate" />
-        <StatCard icon={<Microscope size={20} />} label="Examens actifs" value={totalTests} tone="green" />
-        <StatCard icon={<FlaskConical size={20} />} label="Types d'échantillons" value={totalSampleTypes} tone="amber" />
-        <StatCard icon={<Package size={20} />} label="Consommables référencés" value={totalConsumables} tone="violet" />
+        <StatCard icon={<Layers size={20} />} label={tx("Sections actives")} value={totalSections} tone="blue" />
+        <StatCard icon={<ClipboardList size={20} />} label={tx("Catégories actives")} value={totalCategories} tone="slate" />
+        <StatCard icon={<Microscope size={20} />} label={tx("Examens actifs")} value={totalTests} tone="green" />
+        <StatCard icon={<FlaskConical size={20} />} label={tx("Types d'échantillons")} value={totalSampleTypes} tone="amber" />
+        <StatCard icon={<Package size={20} />} label={tx("Consommables référencés")} value={totalConsumables} tone="violet" />
       </div>
 
-      <Panel title="Politique de validation" subtitle="Le responsable laboratoire decide si les techniciens peuvent publier directement les resultats.">
+      <Panel title={tx("Politique de validation")} subtitle={tx("Le responsable laboratoire decide si les techniciens peuvent publier directement les resultats.")}>
         <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              {technicianDirectRelease ? "Envoi direct technicien autorise" : "Validation responsable obligatoire"}
+              {technicianDirectRelease ? tx("Envoi direct technicien autorise") : tx("Validation responsable obligatoire")}
             </p>
             <p className="mt-1 text-sm text-slate-500">
               {technicianDirectRelease
-                ? "Un resultat saisi par un technicien peut etre transmis au medecin demandeur sans attente de validation biologique."
-                : "Chaque resultat technique est transmis au responsable laboratoire pour validation, correction ou refus avant publication."}
+                ? tx("Un resultat saisi par un technicien peut etre transmis au medecin demandeur sans attente de validation biologique.")
+                : tx("Chaque resultat technique est transmis au responsable laboratoire pour validation, correction ou refus avant publication.")}
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <span>Validation responsable</span>
+            <span>{tx("Validation responsable")}</span>
             <input
               type="checkbox"
               checked={technicianDirectRelease}
               onChange={(event) => handleToggleTechnicianDirectRelease(event.target.checked)}
               className="h-5 w-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span>Envoi direct</span>
+            <span>{tx("Envoi direct")}</span>
           </label>
         </div>
       </Panel>
 
-      <Panel title="Sections du catalogue" subtitle="Naviguez par domaine et inspectez la structure du catalogue." >
+      <Panel title={tx("Sections du catalogue")} subtitle={tx("Naviguez par domaine et inspectez la structure du catalogue.")} >
         <div className="space-y-4">
           <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
             <div className="flex flex-wrap gap-2">
@@ -1037,7 +1037,7 @@ const stockRows = useMemo(() => {
                   onClick={() => setActiveTab(tab)}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${activeTab === tab ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}
                 >
-                  {tab}
+                  {txn(tab)}
                 </button>
               ))}
             </div>
@@ -1045,16 +1045,16 @@ const stockRows = useMemo(() => {
               <input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Rechercher sections, examens, consommables, échantillons..."
+                placeholder={tx("Rechercher sections, examens, consommables, échantillons...")}
                 className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </label>
           </div>
 
           {isLoading ? (
-            <p className="text-sm text-slate-500">Chargement du catalogue...</p>
+            <p className="text-sm text-slate-500">{tx("Chargement du catalogue...")}</p>
           ) : !catalogue ? (
-            <p className="text-sm text-red-600">Impossible de récupérer les données du catalogue.</p>
+            <p className="text-sm text-red-600">{tx("Impossible de récupérer les données du catalogue.")}</p>
           ) : (
             <div className="space-y-6">
               {activeTab === "Sections" && (
@@ -1067,7 +1067,7 @@ const stockRows = useMemo(() => {
                       section.categories.length,
                       section.tests.length,
                       section.active ? "Active" : "Inactive",
-                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('sections', section, section.name)} className="text-xs text-blue-700">{section.active ? "Désactiver" : "Activer"}</button><ActionButtons onEdit={() => handleEditSection(section)} onDelete={() => setDeleteTarget({ kind: 'sections', id: section.id, label: section.name })} /></div> : "—",
+                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('sections', section, section.name)} className="text-xs text-blue-700">{section.active ? tx("Désactiver") : tx("Activer")}</button><ActionButtons onEdit={() => handleEditSection(section)} onDelete={() => setDeleteTarget({ kind: 'sections', id: section.id, label: section.name })} /></div> : "—",
                     ])}
                   />
 
@@ -1076,32 +1076,32 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowSectionForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showSectionForm ? 'Masquer le formulaire de section' : 'Ajouter une section'}
+                    {showSectionForm ? tx('Masquer le formulaire de section') : tx('Ajouter une section')}
                   </button>
                   {showSectionForm && (
-                    <Panel title="Ajouter une section">
+                    <Panel title={tx("Ajouter une section")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Nom</span>
+                          <span className="block text-slate-700">{tx("Nom")}</span>
                           <input
                             required
                             value={sectionForm.name}
                             onChange={(event) => setSectionForm((current) => ({ ...current, name: event.target.value }))}
-                            placeholder="Ex: Biochimie"
+                            placeholder={tx("Ex: Biochimie")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Description</span>
+                          <span className="block text-slate-700">{tx("Description")}</span>
                           <input
                             value={sectionForm.description}
                             onChange={(event) => setSectionForm((current) => ({ ...current, description: event.target.value }))}
-                            placeholder="Description (optionnel)"
+                            placeholder={tx("Description (optionnel)")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Ordre</span>
+                          <span className="block text-slate-700">{tx("Ordre")}</span>
                           <input
                             required
                             value={sectionForm.order}
@@ -1118,7 +1118,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateSection}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1137,7 +1137,7 @@ const stockRows = useMemo(() => {
                       category.code || "-",
                       category.tests.length,
                       category.active ? "Active" : "Inactive",
-                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('categories', category, category.name)} className="text-xs text-blue-700">{category.active ? "Désactiver" : "Activer"}</button><ActionButtons onEdit={() => handleEditCategory(category)} onDelete={() => setDeleteTarget({ kind: 'categories', id: category.id, label: category.name })} /></div> : "—",
+                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('categories', category, category.name)} className="text-xs text-blue-700">{category.active ? tx("Désactiver") : tx("Activer")}</button><ActionButtons onEdit={() => handleEditCategory(category)} onDelete={() => setDeleteTarget({ kind: 'categories', id: category.id, label: category.name })} /></div> : "—",
                     ])}
                   />
 
@@ -1146,57 +1146,57 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowCategoryForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showCategoryForm ? 'Masquer le formulaire de catégorie' : 'Ajouter une catégorie'}
+                    {showCategoryForm ? tx('Masquer le formulaire de catégorie') : tx('Ajouter une catégorie')}
                   </button>
 
                   {showCategoryForm && (
-                    <Panel title="Ajouter une catégorie">
+                    <Panel title={tx("Ajouter une catégorie")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Section</span>
+                          <span className="block text-slate-700">{tx("Section")}</span>
                           <select
                             required
                             value={categoryForm.sectionId}
                             onChange={(event) => setCategoryForm((current) => ({ ...current, sectionId: event.target.value }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.sections.map((section) => (
-                              <option key={section.id} value={section.id}>{section.name}</option>
+                              <option key={section.id} value={section.id}>{txn(section.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Nom</span>
+                          <span className="block text-slate-700">{tx("Nom")}</span>
                           <input
                             required
                             value={categoryForm.name}
                             onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))}
-                            placeholder="Ex: Chimie clinique"
+                            placeholder={tx("Ex: Chimie clinique")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Code</span>
+                          <span className="block text-slate-700">{tx("Code")}</span>
                           <input
                             required
                             value={categoryForm.code}
                             onChange={(event) => setCategoryForm((current) => ({ ...current, code: event.target.value }))}
-                            placeholder="Ex: BIO"
+                            placeholder={tx("Ex: BIO")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Description</span>
+                          <span className="block text-slate-700">{tx("Description")}</span>
                           <input
                             value={categoryForm.description}
                             onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))}
-                            placeholder="Description (optionnel)"
+                            placeholder={tx("Description (optionnel)")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Ordre</span>
+                          <span className="block text-slate-700">{tx("Ordre")}</span>
                           <input
                             required
                             value={categoryForm.order}
@@ -1213,7 +1213,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateCategory}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1232,10 +1232,10 @@ const stockRows = useMemo(() => {
                       test.section?.name || "-",
                       test.category?.name || "-",
                       test.resultType,
-                      `${Number(test.price || "0").toLocaleString("fr-FR", { style: "currency", currency: "CDF" })}`,
+                      `${Number(test.price || "0").toLocaleString(appLocale(), { style: "currency", currency: "CDF" })}`,
                       test.turnaroundTimeMinutes ? formatDuration(test.turnaroundTimeMinutes) : "-",
                       test.active ? "Oui" : "Non",
-                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('tests', test, test.name)} className="text-xs text-blue-700">{test.active ? "Désactiver" : "Activer"}</button><ActionButtons onEdit={() => handleEditTest(test)} onDelete={() => setDeleteTarget({ kind: 'tests', id: test.id, label: test.name })} /></div> : "—",
+                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('tests', test, test.name)} className="text-xs text-blue-700">{test.active ? tx("Désactiver") : tx("Activer")}</button><ActionButtons onEdit={() => handleEditTest(test)} onDelete={() => setDeleteTarget({ kind: 'tests', id: test.id, label: test.name })} /></div> : "—",
                     ])}
                   />
 
@@ -1244,30 +1244,30 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowTestForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showTestForm ? 'Masquer le formulaire d examen' : 'Ajouter un examen'}
+                    {showTestForm ? tx('Masquer le formulaire d examen') : tx('Ajouter un examen')}
                   </button>
 
                   {showTestForm && (
-                    <Panel title="Ajouter un examen">
+                    <Panel title={tx("Ajouter un examen")}>
 
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Section</span>
+                          <span className="block text-slate-700">{tx("Section")}</span>
                           <select
                             required
                             value={testForm.sectionId}
                             onChange={(event) => setTestForm((current) => ({ ...current, sectionId: event.target.value, categoryId: '' }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.sections.map((section) => (
-                              <option key={section.id} value={section.id}>{section.name}</option>
+                              <option key={section.id} value={section.id}>{txn(section.name)}</option>
                             ))}
                           </select>
                         </label>
 
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Catégorie</span>
+                          <span className="block text-slate-700">{tx("Catégorie")}</span>
                           <select
                             required
                             value={testForm.categoryId}
@@ -1275,26 +1275,26 @@ const stockRows = useMemo(() => {
                             disabled={!testForm.sectionId}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {filteredCategoriesBySection.map((category) => (
-                              <option key={category.id} value={category.id}>{category.name}</option>
+                              <option key={category.id} value={category.id}>{txn(category.name)}</option>
                             ))}
                           </select>
                         </label>
 
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Code</span>
+                          <span className="block text-slate-700">{tx("Code")}</span>
                           <input
                             required
                             value={testForm.code}
                             onChange={(event) => setTestForm((current) => ({ ...current, code: event.target.value }))}
-                            placeholder="Ex: BIO001"
+                            placeholder={tx("Ex: BIO001")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
 
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Nom</span>
+                          <span className="block text-slate-700">{tx("Nom")}</span>
                           <input
                             required
                             value={testForm.name}
@@ -1304,31 +1304,31 @@ const stockRows = useMemo(() => {
                               const isNfs = /(^|\s)(nfs|h[eé]mogramme|num[eé]ration formule sanguine)(\s|$)/i.test(value);
                               setParameterSuggestions(isNfs ? NFS_PARAMETERS : []);
                             }}
-                            placeholder="Ex: Dosage de glucose"
+                            placeholder={tx("Ex: Dosage de glucose")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         {parameterSuggestions.length > 0 ? (
                           <div className="md:col-span-2 mt-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-                            <p className="font-medium text-slate-800">NFS détectée — paramètres pré-remplis :</p>
+                            <p className="font-medium text-slate-800">{tx("NFS détectée — paramètres pré-remplis :")}</p>
                             <ul className="mt-2 grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
                               {parameterSuggestions.map((p) => (
                                 <li key={p.code} className="rounded-md bg-white p-2 shadow-sm">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="font-semibold">{p.code}</span>
-                                    <span className="text-slate-500">{p.unit}</span>
+                                    <span className="font-semibold">{txn(p.code)}</span>
+                                    <span className="text-slate-500">{txn(p.unit)}</span>
                                   </div>
-                                  <div className="mt-1 text-slate-800">{p.name}</div>
-                                  <div className="mt-1 text-xs text-slate-500">Réf: {p.reference}</div>
+                                  <div className="mt-1 text-slate-800">{txn(p.name)}</div>
+                                  <div className="mt-1 text-xs text-slate-500">{tx("Réf:")} {txn(p.reference)}</div>
                                 </li>
                               ))}
                             </ul>
-                            <p className="mt-2 text-xs text-slate-500">Remarque: l examen NFS est facturé comme un examen unique; les paramètres seront créés automatiquement côté serveur.</p>
+                            <p className="mt-2 text-xs text-slate-500">{tx("Remarque: l examen NFS est facturé comme un examen unique; les paramètres seront créés automatiquement côté serveur.")}</p>
                           </div>
                         ) : null}
 
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Prix</span>
+                          <span className="block text-slate-700">{tx("Prix")}</span>
                           <input
                             required
                             value={testForm.price}
@@ -1341,7 +1341,7 @@ const stockRows = useMemo(() => {
                         </label>
 
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Délai (min)</span>
+                          <span className="block text-slate-700">{tx("Délai (min)")}</span>
                           <input
                             required
                             value={testForm.turnaroundTimeMinutes}
@@ -1355,55 +1355,55 @@ const stockRows = useMemo(() => {
                         {!isNfsTest ? (
                           <>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Type résultat</span>
+                              <span className="block text-slate-700">{tx("Type résultat")}</span>
                               <select
                                 required
                                 value={testForm.resultType}
                                 onChange={(event) => setTestForm((current) => ({ ...current, resultType: event.target.value }))}
                                 className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                               >
-                                <option value="NUMERIC">NUMERIC</option>
-                                <option value="TEXT">TEXT</option>
-                                <option value="SIMPLE">SIMPLE</option>
-                                <option value="MULTI_PARAMETER">MULTI_PARAMETER</option>
+                                <option value="NUMERIC">{tx("NUMERIC")}</option>
+                                <option value="TEXT">{tx("TEXT")}</option>
+                                <option value="SIMPLE">{tx("SIMPLE")}</option>
+                                <option value="MULTI_PARAMETER">{tx("MULTI_PARAMETER")}</option>
                               </select>
                             </label>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Genre</span>
+                              <span className="block text-slate-700">{tx("Genre")}</span>
                               <select
                                 required
                                 value={testForm.genderRestriction}
                                 onChange={(event) => setTestForm((current) => ({ ...current, genderRestriction: event.target.value }))}
                                 className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                               >
-                                <option value="ALL">ALL</option>
-                                <option value="MALE">MALE</option>
-                                <option value="FEMALE">FEMALE</option>
-                                <option value="UNSPECIFIED">UNSPECIFIED</option>
+                                <option value="ALL">{tx("ALL")}</option>
+                                <option value="MALE">{tx("MALE")}</option>
+                                <option value="FEMALE">{tx("FEMALE")}</option>
+                                <option value="UNSPECIFIED">{tx("UNSPECIFIED")}</option>
                               </select>
                             </label>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Unité</span>
+                              <span className="block text-slate-700">{tx("Unité")}</span>
                               <input
                                 required
                                 value={testForm.unit}
                                 onChange={(event) => setTestForm((current) => ({ ...current, unit: event.target.value }))}
-                                placeholder="mg/dL"
+                                placeholder={tx("mg/dL")}
                                 className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                               />
                             </label>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Référence</span>
+                              <span className="block text-slate-700">{tx("Référence")}</span>
                               <input
                                 required
                                 value={testForm.referenceRange}
                                 onChange={(event) => setTestForm((current) => ({ ...current, referenceRange: event.target.value }))}
-                                placeholder="Ex: 70-100"
+                                placeholder={tx("Ex: 70-100")}
                                 className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                               />
                             </label>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Âge minimum</span>
+                              <span className="block text-slate-700">{tx("Âge minimum")}</span>
                               <input
                                 required
                                 value={testForm.minAge}
@@ -1414,7 +1414,7 @@ const stockRows = useMemo(() => {
                               />
                             </label>
                             <label className="block text-sm">
-                              <span className="block text-slate-700">Âge maximum</span>
+                              <span className="block text-slate-700">{tx("Âge maximum")}</span>
                               <input
                                 required
                                 value={testForm.maxAge}
@@ -1428,11 +1428,11 @@ const stockRows = useMemo(() => {
                         ) : null}
 
                         <label className="block text-sm md:col-span-2">
-                          <span className="block text-slate-700">Description</span>
+                          <span className="block text-slate-700">{tx("Description")}</span>
                           <input
                             value={testForm.description}
                             onChange={(event) => setTestForm((current) => ({ ...current, description: event.target.value }))}
-                            placeholder="Description (optionnel)"
+                            placeholder={tx("Description (optionnel)")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -1444,7 +1444,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateTest}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                         
@@ -1475,82 +1475,82 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowParameterForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showParameterForm ? 'Masquer le formulaire de paramètre' : 'Ajouter un paramètre'}
+                    {showParameterForm ? tx('Masquer le formulaire de paramètre') : tx('Ajouter un paramètre')}
                   </button>
 
                   {showParameterForm && (
-                    <Panel title="Ajouter un paramètre">
+                    <Panel title={tx("Ajouter un paramètre")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Examen</span>
+                          <span className="block text-slate-700">{tx("Examen")}</span>
                           <select
                             required
                             value={parameterForm.labTestId}
                             onChange={(event) => setParameterForm((current) => ({ ...current, labTestId: event.target.value }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.tests.map((test) => (
-                              <option key={test.id} value={test.id}>{test.name}</option>
+                              <option key={test.id} value={test.id}>{txn(test.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Code</span>
+                          <span className="block text-slate-700">{tx("Code")}</span>
                           <input
                             required
                             value={parameterForm.code}
                             onChange={(event) => setParameterForm((current) => ({ ...current, code: event.target.value }))}
-                            placeholder="Ex: GLU"
+                            placeholder={tx("Ex: GLU")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Nom</span>
+                          <span className="block text-slate-700">{tx("Nom")}</span>
                           <input
                             required
                             value={parameterForm.name}
                             onChange={(event) => setParameterForm((current) => ({ ...current, name: event.target.value }))}
-                            placeholder="Ex: Glucose"
+                            placeholder={tx("Ex: Glucose")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Type résultat</span>
+                          <span className="block text-slate-700">{tx("Type résultat")}</span>
                           <select
                             required
                             value={parameterForm.resultType}
                             onChange={(event) => setParameterForm((current) => ({ ...current, resultType: event.target.value }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="NUMERIC">NUMERIC</option>
-                            <option value="TEXT">TEXT</option>
-                            <option value="SIMPLE">SIMPLE</option>
-                            <option value="MULTI_PARAMETER">MULTI_PARAMETER</option>
+                            <option value="NUMERIC">{tx("NUMERIC")}</option>
+                            <option value="TEXT">{tx("TEXT")}</option>
+                            <option value="SIMPLE">{tx("SIMPLE")}</option>
+                            <option value="MULTI_PARAMETER">{tx("MULTI_PARAMETER")}</option>
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Unité</span>
+                          <span className="block text-slate-700">{tx("Unité")}</span>
                           <input
                             required
                             value={parameterForm.unit}
                             onChange={(event) => setParameterForm((current) => ({ ...current, unit: event.target.value }))}
-                            placeholder="mg/dL"
+                            placeholder={tx("mg/dL")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Référence</span>
+                          <span className="block text-slate-700">{tx("Référence")}</span>
                           <input
                             required
                             value={parameterForm.referenceRange}
                             onChange={(event) => setParameterForm((current) => ({ ...current, referenceRange: event.target.value }))}
-                            placeholder="Ex: 70-100"
+                            placeholder={tx("Ex: 70-100")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Min</span>
+                          <span className="block text-slate-700">{tx("Min")}</span>
                           <input
                             required
                             value={parameterForm.minValue}
@@ -1561,7 +1561,7 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Max</span>
+                          <span className="block text-slate-700">{tx("Max")}</span>
                           <input
                             required
                             value={parameterForm.maxValue}
@@ -1572,7 +1572,7 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Ordre</span>
+                          <span className="block text-slate-700">{tx("Ordre")}</span>
                           <input
                             required
                             value={parameterForm.order}
@@ -1589,7 +1589,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateParameter}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1607,7 +1607,7 @@ const stockRows = useMemo(() => {
                       sampleType.description || "-",
                       sampleType.active ? "Oui" : "Non",
                       sampleType.sampleRequirements.length,
-                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('sample-types', sampleType, sampleType.name)} className="text-xs text-blue-700">{sampleType.active ? "Désactiver" : "Activer"}</button><ActionButtons onEdit={() => handleEditSampleType(sampleType)} onDelete={() => setDeleteTarget({ kind: 'sample-types', id: sampleType.id, label: sampleType.name })} /></div> : "—",
+                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('sample-types', sampleType, sampleType.name)} className="text-xs text-blue-700">{sampleType.active ? tx("Désactiver") : tx("Activer")}</button><ActionButtons onEdit={() => handleEditSampleType(sampleType)} onDelete={() => setDeleteTarget({ kind: 'sample-types', id: sampleType.id, label: sampleType.name })} /></div> : "—",
                     ])}
                   />
 
@@ -1616,32 +1616,32 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowSampleTypeForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showSampleTypeForm ? 'Masquer le formulaire de type d échantillon' : 'Ajouter un type d échantillon'}
+                    {showSampleTypeForm ? tx('Masquer le formulaire de type d échantillon') : tx('Ajouter un type d échantillon')}
                   </button>
 
                   {showSampleTypeForm && (
-                    <Panel title="Ajouter un type d'échantillon">
+                    <Panel title={tx("Ajouter un type d'échantillon")}>
                       <div className="space-y-4">
                         <p className="text-sm text-slate-600 dark:text-slate-300">
-                          Un échantillon est un type réutilisable. Il est ensuite relié à un ou plusieurs examens depuis l’onglet Exigences.
+                          {tx("Un échantillon est un type réutilisable. Il est ensuite relié à un ou plusieurs examens depuis l’onglet Exigences.")}
                         </p>
                         <div className="grid gap-4 md:grid-cols-2">
                           <label className="block text-sm md:col-span-2">
-                            <span className="block text-slate-700">Nom</span>
+                            <span className="block text-slate-700">{tx("Nom")}</span>
                             <input
                               required
                               value={sampleTypeForm.name}
                               onChange={(event) => setSampleTypeForm((current) => ({ ...current, name: event.target.value }))}
-                              placeholder="Ex: Sang veineux"
+                              placeholder={tx("Ex: Sang veineux")}
                               className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                             />
                           </label>
                           <label className="block text-sm md:col-span-2">
-                            <span className="block text-slate-700">Description</span>
+                            <span className="block text-slate-700">{tx("Description")}</span>
                             <input
                               value={sampleTypeForm.description}
                               onChange={(event) => setSampleTypeForm((current) => ({ ...current, description: event.target.value }))}
-                              placeholder="Description (optionnel)"
+                              placeholder={tx("Description (optionnel)")}
                               className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                             />
                           </label>
@@ -1652,7 +1652,7 @@ const stockRows = useMemo(() => {
                               onClick={handleCreateSampleType}
                               className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              Enregistrer
+                              {tx("Enregistrer")}
                             </button>
                           </div>
                         </div>
@@ -1669,7 +1669,7 @@ const stockRows = useMemo(() => {
                     rows={filteredSampleRequirements.map((requirement) => [
                       requirement.labTest?.name || "-",
                       requirement.labSampleType?.name || "-",
-                      requirement.volumeRequired ? `${Number(requirement.volumeRequired).toLocaleString("fr-FR")} ${requirement.volumeUnit || "mL"}` : "-",
+                      requirement.volumeRequired ? `${Number(requirement.volumeRequired).toLocaleString(appLocale())} ${requirement.volumeUnit || "mL"}` : "-",
                       requirement.storageCondition || "-",
                       requirement.maxAgeMinutes ? formatDuration(requirement.maxAgeMinutes) : "-",
                       requirement.instructions || "-",
@@ -1682,28 +1682,28 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowSampleRequirementForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showSampleRequirementForm ? 'Masquer le formulaire d exigence' : 'Ajouter une exigence d échantillon'}
+                    {showSampleRequirementForm ? tx('Masquer le formulaire d exigence') : tx('Ajouter une exigence d échantillon')}
                   </button>
 
                   {showSampleRequirementForm && (
-                    <Panel title="Ajouter une exigence d'échantillon">
+                    <Panel title={tx("Ajouter une exigence d'échantillon")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Examen</span>
+                          <span className="block text-slate-700">{tx("Examen")}</span>
                           <select
                             required
                             value={sampleRequirementForm.labTestId}
                             onChange={(event) => setSampleRequirementForm((current) => ({ ...current, labTestId: event.target.value, labSampleTypeId: '' }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.tests.map((test) => (
-                              <option key={test.id} value={test.id}>{test.name}</option>
+                              <option key={test.id} value={test.id}>{txn(test.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Type d'échantillon</span>
+                          <span className="block text-slate-700">{tx("Type d'échantillon")}</span>
                           <select
                             required
                             value={sampleRequirementForm.labSampleTypeId}
@@ -1711,14 +1711,14 @@ const stockRows = useMemo(() => {
                             disabled={!sampleRequirementForm.labTestId}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {filteredSampleTypesBySelectedTest.map((sampleType) => (
-                              <option key={sampleType.id} value={sampleType.id}>{sampleType.name}</option>
+                              <option key={sampleType.id} value={sampleType.id}>{txn(sampleType.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Volume requis</span>
+                          <span className="block text-slate-700">{tx("Volume requis")}</span>
                           <input
                             required
                             value={sampleRequirementForm.volumeRequired}
@@ -1730,27 +1730,27 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Unité</span>
+                          <span className="block text-slate-700">{tx("Unité")}</span>
                           <input
                             required
                             value={sampleRequirementForm.volumeUnit}
                             onChange={(event) => setSampleRequirementForm((current) => ({ ...current, volumeUnit: event.target.value }))}
-                            placeholder="mL"
+                            placeholder={tx("mL")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Condition stockage</span>
+                          <span className="block text-slate-700">{tx("Condition stockage")}</span>
                           <input
                             required
                             value={sampleRequirementForm.storageCondition}
                             onChange={(event) => setSampleRequirementForm((current) => ({ ...current, storageCondition: event.target.value }))}
-                            placeholder="Refrigerer"
+                            placeholder={tx("Refrigerer")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Temps maximum (min)</span>
+                          <span className="block text-slate-700">{tx("Temps maximum (min)")}</span>
                           <input
                             required
                             value={sampleRequirementForm.maxAgeMinutes}
@@ -1761,12 +1761,12 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm md:col-span-2">
-                          <span className="block text-slate-700">Instructions</span>
+                          <span className="block text-slate-700">{tx("Instructions")}</span>
                           <input
                             required
                             value={sampleRequirementForm.instructions}
                             onChange={(event) => setSampleRequirementForm((current) => ({ ...current, instructions: event.target.value }))}
-                            placeholder="Ex: Prelever le matin"
+                            placeholder={tx("Ex: Prelever le matin")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -1777,7 +1777,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateSampleRequirement}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1799,13 +1799,13 @@ const stockRows = useMemo(() => {
                           (sum, stockLine) => sum + Number(stockLine.quantity || 0),
                           0,
                         )
-                        .toLocaleString("fr-FR"),
+                        .toLocaleString(appLocale()),
                       catalogue.tests.filter((test) =>
                         (test.consumableRequirements ?? []).some(
                           (requirement) => requirement.labConsumableId === consumable.id
                         ),
                       ).length,
-                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('consumables', consumable, consumable.name)} className="text-xs text-blue-700">{consumable.active ? "Désactiver" : "Activer"}</button><ActionButtons onEdit={() => handleEditConsumable(consumable)} onDelete={() => setDeleteTarget({ kind: 'consumables', id: consumable.id, label: consumable.name })} /></div> : "—",
+                      isLabManager ? <div className="flex gap-2"><button onClick={() => toggleCatalogueItem('consumables', consumable, consumable.name)} className="text-xs text-blue-700">{consumable.active ? tx("Désactiver") : tx("Activer")}</button><ActionButtons onEdit={() => handleEditConsumable(consumable)} onDelete={() => setDeleteTarget({ kind: 'consumables', id: consumable.id, label: consumable.name })} /></div> : "—",
                     ])}
                   />
 
@@ -1814,48 +1814,48 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowConsumableForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showConsumableForm ? 'Masquer le formulaire consommable' : 'Ajouter un consommable'}
+                    {showConsumableForm ? tx('Masquer le formulaire consommable') : tx('Ajouter un consommable')}
                   </button>
 
                   {showConsumableForm && (
-                    <Panel title="Ajouter un consommable">
+                    <Panel title={tx("Ajouter un consommable")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Nom</span>
+                          <span className="block text-slate-700">{tx("Nom")}</span>
                           <input
                             required
                             value={consumableForm.name}
                             onChange={(event) => setConsumableForm((current) => ({ ...current, name: event.target.value }))}
-                            placeholder="Ex: Tubes EDTA"
+                            placeholder={tx("Ex: Tubes EDTA")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Code</span>
+                          <span className="block text-slate-700">{tx("Code")}</span>
                           <input
                             required
                             value={consumableForm.code}
                             onChange={(event) => setConsumableForm((current) => ({ ...current, code: event.target.value }))}
-                            placeholder="Ex: TUBE_EDTA"
+                            placeholder={tx("Ex: TUBE_EDTA")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Unité</span>
+                          <span className="block text-slate-700">{tx("Unité")}</span>
                           <input
                             required
                             value={consumableForm.unit}
                             onChange={(event) => setConsumableForm((current) => ({ ...current, unit: event.target.value }))}
-                            placeholder="Ex: pièce"
+                            placeholder={tx("Ex: pièce")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
                         <label className="block text-sm md:col-span-2">
-                          <span className="block text-slate-700">Description</span>
+                          <span className="block text-slate-700">{tx("Description")}</span>
                           <input
                             value={consumableForm.description}
                             onChange={(event) => setConsumableForm((current) => ({ ...current, description: event.target.value }))}
-                            placeholder="Description (optionnel)"
+                            placeholder={tx("Description (optionnel)")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -1866,7 +1866,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateConsumable}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1891,54 +1891,54 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowConsumableRequirementForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showConsumableRequirementForm ? 'Masquer le formulaire d association de consommable' : 'Associer consommable à une section'}
+                    {showConsumableRequirementForm ? tx('Masquer le formulaire d association de consommable') : tx('Associer consommable à une section')}
                   </button>
 
                   {showConsumableRequirementForm && (
-                    <Panel title="Associer consommable à une section">
+                    <Panel title={tx("Associer consommable à une section")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Section</span>
+                          <span className="block text-slate-700">{tx("Section")}</span>
                           <select
                             value={consumableRequirementForm.sectionId}
                             onChange={(event) => setConsumableRequirementForm((current) => ({ ...current, sectionId: event.target.value, labTestId: '' }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Sélectionner une section</option>
+                            <option value="">{tx("Sélectionner une section")}</option>
                             {catalogue.sections.map((section) => (
-                              <option key={section.id} value={section.id}>{section.name}</option>
+                              <option key={section.id} value={section.id}>{txn(section.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Examen (optionnel)</span>
+                          <span className="block text-slate-700">{tx("Examen (optionnel)")}</span>
                           <select
                             value={consumableRequirementForm.labTestId}
                             onChange={(event) => setConsumableRequirementForm((current) => ({ ...current, labTestId: event.target.value, sectionId: '' }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Sélectionner un examen</option>
+                            <option value="">{tx("Sélectionner un examen")}</option>
                             {catalogue.tests.map((test) => (
-                              <option key={test.id} value={test.id}>{test.name}</option>
+                              <option key={test.id} value={test.id}>{txn(test.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Consommable</span>
+                          <span className="block text-slate-700">{tx("Consommable")}</span>
                           <select
                             required
                             value={consumableRequirementForm.labConsumableId}
                             onChange={(event) => setConsumableRequirementForm((current) => ({ ...current, labConsumableId: event.target.value }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.consumables.map((consumable) => (
-                              <option key={consumable.id} value={consumable.id}>{consumable.name}</option>
+                              <option key={consumable.id} value={consumable.id}>{txn(consumable.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Quantité</span>
+                          <span className="block text-slate-700">{tx("Quantité")}</span>
                           <input
                             required
                             value={consumableRequirementForm.quantity}
@@ -1950,12 +1950,12 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Unité</span>
+                          <span className="block text-slate-700">{tx("Unité")}</span>
                           <input
                             required
                             value={consumableRequirementForm.unit}
                             onChange={(event) => setConsumableRequirementForm((current) => ({ ...current, unit: event.target.value }))}
-                            placeholder="Ex: pièce"
+                            placeholder={tx("Ex: pièce")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -1966,7 +1966,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateConsumableRequirement}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -1977,9 +1977,9 @@ const stockRows = useMemo(() => {
 
               {activeTab === "Stock" && (
                 <div className="space-y-6">
-                  <Panel title="Consommables proches du seuil critique">
+                  <Panel title={tx("Consommables proches du seuil critique")}>
                     {lowStockConsumables.length === 0 ? (
-                      <p className="text-sm text-slate-500">Aucun consommable en dessous du seuil défini.</p>
+                      <p className="text-sm text-slate-500">{tx("Aucun consommable en dessous du seuil défini.")}</p>
                     ) : (
                       <DataTable
                         headers={["Consommable", "Stock total", "Minimum", "Critique", "Localisations"]}
@@ -1990,7 +1990,7 @@ const stockRows = useMemo(() => {
                               (sum, line) => sum + Number(line.quantity || 0),
                               0,
                             )
-                            .toLocaleString("fr-FR"),
+                            .toLocaleString(appLocale()),
 
                           (consumable.stock ?? [])
                             .map((line) => line.minimumLevel ?? "-")
@@ -2029,7 +2029,7 @@ const stockRows = useMemo(() => {
                             })
                           }
                           className="rounded-lg border border-slate-200 p-2 text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                          title="Modifier le stock"
+                          title={tx("Modifier le stock")}
                         >
                           <Pencil size={16} />
                         </button>
@@ -2042,28 +2042,28 @@ const stockRows = useMemo(() => {
                     onClick={() => setShowStockForm((current) => !current)}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {showStockForm ? 'Masquer le formulaire de stock' : 'Ajouter un stock consommable'}
+                    {showStockForm ? tx('Masquer le formulaire de stock') : tx('Ajouter un stock consommable')}
                   </button>
 
                   {showStockForm && (
-                    <Panel title="Ajouter un stock consommable">
+                    <Panel title={tx("Ajouter un stock consommable")}>
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Consommable</span>
+                          <span className="block text-slate-700">{tx("Consommable")}</span>
                           <select
                             required
                             value={stockForm.labConsumableId}
                             onChange={(event) => setStockForm((current) => ({ ...current, labConsumableId: event.target.value }))}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Selectionner</option>
+                            <option value="">{tx("Selectionner")}</option>
                             {catalogue.consumables.map((consumable) => (
-                              <option key={consumable.id} value={consumable.id}>{consumable.name}</option>
+                              <option key={consumable.id} value={consumable.id}>{txn(consumable.name)}</option>
                             ))}
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Quantité</span>
+                          <span className="block text-slate-700">{tx("Quantité")}</span>
                           <input
                             required
                             value={stockForm.quantity}
@@ -2075,7 +2075,7 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Seuil minimum</span>
+                          <span className="block text-slate-700">{tx("Seuil minimum")}</span>
                           <input
                             required
                             value={stockForm.minimumLevel}
@@ -2087,7 +2087,7 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="block text-slate-700">Seuil critique</span>
+                          <span className="block text-slate-700">{tx("Seuil critique")}</span>
                           <input
                             required
                             value={stockForm.criticalLevel}
@@ -2099,12 +2099,12 @@ const stockRows = useMemo(() => {
                           />
                         </label>
                         <label className="block text-sm md:col-span-2">
-                          <span className="block text-slate-700">Localisation</span>
+                          <span className="block text-slate-700">{tx("Localisation")}</span>
                           <input
                             required
                             value={stockForm.location}
                             onChange={(event) => setStockForm((current) => ({ ...current, location: event.target.value }))}
-                            placeholder="Ex: Stock principal"
+                            placeholder={tx("Ex: Stock principal")}
                             className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -2115,7 +2115,7 @@ const stockRows = useMemo(() => {
                             onClick={handleCreateStock}
                             className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Enregistrer
+                            {tx("Enregistrer")}
                           </button>
                         </div>
                       </div>
@@ -2148,14 +2148,14 @@ const stockRows = useMemo(() => {
 
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
-        title="Supprimer cet élément ?"
-        description={`Cette action supprimera définitivement ${deleteTarget?.label || 'l’élément sélectionné'} du catalogue.`}
+        title={tx("Supprimer cet élément ?")}
+        description={tr("Cette action supprimera définitivement {0} du catalogue.", deleteTarget?.label || 'l’élément sélectionné')}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         isDeleting={isSaving}
       />
 
-      <ErrorModal open={Boolean(errorModal)} error={errorModal} onClose={() => setErrorModal(null)} />
+      <ErrorModal open={Boolean(errorModal)} error={txn(errorModal)} onClose={() => setErrorModal(null)} />
     </AdminPageShell>
   );
 }

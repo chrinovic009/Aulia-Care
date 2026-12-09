@@ -1,4 +1,5 @@
 import { apiFetch } from "../config/api";
+import { appLocale } from "../i18n";
 
 export type Money = { CDF: number; USD: number };
 export type Rate = { usdToCdf: number; day: string; isToday: boolean } | null;
@@ -29,4 +30,4 @@ export const cashApi = {
   receivables: () => apiFetch<Receivables>("/cash/receivables"),
 };
 
-export const money = (value: number, currency: "CDF" | "USD" = "CDF") => `${value.toLocaleString("fr-FR", { minimumFractionDigits: currency === "USD" ? 2 : 0, maximumFractionDigits: 2 })} ${currency === "USD" ? "$" : "FC"}`;
+export const money = (value: number, currency: "CDF" | "USD" = "CDF") => `${value.toLocaleString(appLocale(), { minimumFractionDigits: currency === "USD" ? 2 : 0, maximumFractionDigits: 2 })} ${currency === "USD" ? "$" : "FC"}`;

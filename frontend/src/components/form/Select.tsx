@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { txn } from "../../i18n";
 
 interface Option {
   value: string;
@@ -45,7 +46,7 @@ const Select: React.FC<SelectProps> = ({
         disabled
         className="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
       >
-        {placeholder}
+        {txn(placeholder)}
       </option>
       {/* Map over options */}
       {options.map((option) => (
@@ -54,7 +55,7 @@ const Select: React.FC<SelectProps> = ({
           value={option.value}
           className="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
         >
-          {option.label}
+          {txn(option.label)}
         </option>
       ))}
     </select>

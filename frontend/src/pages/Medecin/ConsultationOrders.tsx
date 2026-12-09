@@ -9,14 +9,15 @@ import { PatientAllergiesCard } from "../../components/clinical/PatientAllergies
 import { PrescriptionSafetyDialog } from "../../components/clinical/PrescriptionSafetyDialog";
 import { fetchImagingCatalogue, type ImagingCatalogueItem } from "../../api/imaging";
 import { fetchLaboratoryCatalogue, type LabCataloguePayload } from "../../api/laboratory";
+import { tr, tx, txn } from "../../i18n";
 
 type Ensure = () => Promise<string | null>;
 type Notice = { error?: boolean; text: string } | null;
 type Exam = { id: string; kind: "LAB" | "IMAGING"; name: string; price: string; priority: string; indication: string };
 type Rx = { medicationId: string; dosage: string; quantity: string; route: string; frequency: string; durationDays: string; notes: string };
 const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-aulia-teal dark:border-slate-700 dark:bg-slate-900 dark:text-white";
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">{label}</span>{children}</label>;
-const Alert = ({ value }: { value: Notice }) => value ? <p className={`rounded-lg p-3 text-sm ${value.error ? "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-200" : "bg-aulia-mist text-aulia-navy dark:bg-aulia-teal/15 dark:text-aulia-mist"}`}>{value.text}</p> : null;
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">{txn(label)}</span>{children}</label>;
+const Alert = ({ value }: { value: Notice }) => value ? <p className={`rounded-lg p-3 text-sm ${value.error ? "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-200" : "bg-aulia-mist text-aulia-navy dark:bg-aulia-teal/15 dark:text-aulia-mist"}`}>{txn(value.text)}</p> : null;
 
 export type ConsultationOrderedExam = {
   category: "LABORATORY" | "IMAGING";
@@ -140,18 +141,18 @@ export function ConsultationExamOrder({
     return (
       <div className="space-y-4">
         <div className="grid gap-3 md:grid-cols-3">
-          <Field label="Type">
+          <Field label={tx("Type")}>
             <select
               className={input}
               value={kind}
               onChange={(e) => setKind(e.target.value as Exam["kind"])}
             >
-              <option value="LAB">Laboratoire</option>
-              <option value="IMAGING">Imagerie</option>
+              <option value="LAB">{tx("Laboratoire")}</option>
+              <option value="IMAGING">{tx("Imagerie")}</option>
             </select>
           </Field>
 
-          <Field label="Examen">
+          <Field label={tx("Examen")}>
             <select
               className={input}
               value={itemId}
@@ -159,31 +160,31 @@ export function ConsultationExamOrder({
             >
               {choices.map((choice) => (
                 <option key={choice.id} value={choice.id}>
-                  {choice.name} · {choice.price} CDF
+                  {txn(choice.name)} · {txn(choice.price)} {tx("CDF")}
                 </option>
               ))}
             </select>
           </Field>
 
-          <Field label="Priorité">
+          <Field label={tx("Priorité")}>
             <select
               className={input}
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
             >
-              <option value="NORMAL">Routine</option>
-              <option value="URGENT">Urgent</option>
+              <option value="NORMAL">{tx("Routine")}</option>
+              <option value="URGENT">{tx("Urgent")}</option>
             </select>
           </Field>
         </div>
 
-        <Field label="Indication clinique">
+        <Field label={tx("Indication clinique")}>
           <textarea
             className={input}
             rows={2}
             value={indication}
             onChange={(e) => setIndication(e.target.value)}
-            placeholder="Contexte et justification"
+            placeholder={tx("Contexte et justification")}
           />
         </Field>
 
@@ -193,7 +194,7 @@ export function ConsultationExamOrder({
           className="rounded-lg border border-aulia-teal/30 px-4 py-2 text-sm font-bold text-aulia-teal disabled:opacity-50"
           onClick={add}
         >
-          Ajouter à la consultation
+          {tx("Ajouter à la consultation")}
         </button>
 
         {orderedExams.length > 0 && (
@@ -201,9 +202,9 @@ export function ConsultationExamOrder({
             <table className="min-w-[700px] w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900">
                 <tr>
-                  <th className="p-3">Examen</th>
-                  <th className="p-3">Priorité</th>
-                  <th className="p-3">Indication</th>
+                  <th className="p-3">{tx("Examen")}</th>
+                  <th className="p-3">{tx("Priorité")}</th>
+                  <th className="p-3">{tx("Indication")}</th>
                   <th className="p-3" />
                 </tr>
               </thead>
@@ -215,11 +216,11 @@ export function ConsultationExamOrder({
                     className="border-t border-slate-100 dark:border-slate-800"
                   >
                     <td className="p-3 font-semibold text-slate-800 dark:text-white">
-                      {exam.testName}
+                      {txn(exam.testName)}
                       <span className="block text-xs font-normal text-slate-500">
                         {exam.category === "LABORATORY"
-                          ? "Laboratoire"
-                          : "Imagerie"}
+                          ? tx("Laboratoire")
+                          : tx("Imagerie")}
                       </span>
                     </td>
 
@@ -233,8 +234,8 @@ export function ConsultationExamOrder({
                           })
                         }
                       >
-                        <option value="ROUTINE">Routine</option>
-                        <option value="URGENT">Urgent</option>
+                        <option value="ROUTINE">{tx("Routine")}</option>
+                        <option value="URGENT">{tx("Urgent")}</option>
                       </select>
                     </td>
 
@@ -256,7 +257,7 @@ export function ConsultationExamOrder({
                         className="font-semibold text-red-600"
                         onClick={() => remove(index)}
                       >
-                        Retirer
+                        {tx("Retirer")}
                       </button>
                     </td>
                   </tr>
@@ -283,5 +284,5 @@ export function ConsultationPrescriptionOrder({ ensureConsultation, patientId }:
   // The server always re-checks; this pre-check only lets the prescriber see every alert, blocking or not, before signing.
   const send = async (safetyOverrideReason?: string) => { setSaving(true); setNotice(null); try { const id = await ensureConsultation(); if (!id) throw new Error("Impossible d’ouvrir la consultation."); await createPrescription(id, { ...payload(), ...(safetyOverrideReason ? { safetyOverrideReason } : {}) }); setLines([]); setInstruction(""); setSafetyAlerts(null); setNotice({ text: "L’ordonnance complète est enregistrée avec les médicaments et tarifs officiels." }); } catch (e) { const alerts = safetyAlertsOf(e); if (alerts) setSafetyAlerts(alerts); else setNotice({ error: true, text: e instanceof Error ? e.message : "L’ordonnance n’a pas été enregistrée." }); } finally { setSaving(false); } };
   const submit = async () => { if (!lines.length || saving) return; if (patientId) { try { const evaluation = await checkPrescription(patientId, lines.map((x) => x.medicationId)); if (evaluation.alerts.length) { setSafetyAlerts(evaluation.alerts); return; } } catch { setNotice({ error: true, text: "La vérification de sécurité (allergies, interactions) n’a pas pu être faite. Réessayez." }); return; } } await send(); };
-  return <div className="space-y-4">{patientId && <PatientAllergiesCard patientId={patientId} />}{safetyAlerts && <PrescriptionSafetyDialog alerts={safetyAlerts} onCancel={() => setSafetyAlerts(null)} onConfirm={(reason) => void send(reason || "Alertes non bloquantes prises en compte.")} />}<div className="grid gap-3 md:grid-cols-2"><Field label="Rechercher un médicament"><input className={input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom, code, section ou catégorie…" /></Field><Field label="Médicament"><select className={input} value={draft.medicationId} onChange={(e) => changeDraft({ medicationId: e.target.value })}>{filtered.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.category?.section?.name || "Sans section"} / {x.category?.name || "Sans catégorie"}</option>)}</select></Field><Field label="Dosage et unité"><input className={input} value={draft.dosage} onChange={(e) => changeDraft({ dosage: e.target.value })} placeholder="Ex. 500 mg" /></Field><Field label="Quantité totale"><input className={input} type="number" min="1" value={draft.quantity} onChange={(e) => changeDraft({ quantity: e.target.value })}/></Field><Field label="Voie"><select className={input} value={draft.route} onChange={(e) => changeDraft({ route: e.target.value })}><option value="ORAL">Orale</option><option value="INTRAVENOUS">Intraveineuse</option><option value="INTRAMUSCULAR">Intramusculaire</option><option value="SUBCUTANEOUS">Sous-cutanée</option><option value="TOPICAL">Cutanée</option><option value="INHALATION">Inhalation</option></select></Field><Field label="Fréquence"><select className={input} value={draft.frequency} onChange={(e) => changeDraft({ frequency: e.target.value })}><option value="ONCE">Une seule prise</option><option value="DAILY">Une fois par jour</option><option value="BID">Deux fois par jour</option><option value="TID">Trois fois par jour</option><option value="QID">Quatre fois par jour</option><option value="PRN">Si besoin</option></select></Field><Field label="Durée (jours)"><input className={input} type="number" min="1" value={draft.durationDays} onChange={(e) => changeDraft({ durationDays: e.target.value })}/></Field><Field label="Précautions"><input className={input} value={draft.notes} onChange={(e) => changeDraft({ notes: e.target.value })} placeholder="Après repas, contre-indication…" /></Field></div><button type="button" className="rounded-lg border border-aulia-teal/30 px-4 py-2 text-sm font-bold text-aulia-teal disabled:opacity-50" disabled={!draft.medicationId || !draft.dosage.trim()} onClick={add}>Ajouter à l’ordonnance</button>{lines.length > 0 && <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table className="min-w-[900px] w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900"><tr><th className="p-3">Médicament</th><th className="p-3">Dosage</th><th className="p-3">Qté</th><th className="p-3">Voie / fréquence</th><th className="p-3">Durée</th><th className="p-3">Précautions</th><th className="p-3" /></tr></thead><tbody>{lines.map((x, i) => <tr key={x.medicationId} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-semibold text-slate-800 dark:text-white">{name(x.medicationId)}</td><td className="p-3"><input className={input} value={x.dosage} onChange={(e) => update(i, { dosage: e.target.value })}/></td><td className="p-3"><input className={input} type="number" min="1" value={x.quantity} onChange={(e) => update(i, { quantity: e.target.value })}/></td><td className="p-3"><div className="grid gap-2"><select className={input} value={x.route} onChange={(e) => update(i, { route: e.target.value })}><option value="ORAL">Orale</option><option value="INTRAVENOUS">IV</option><option value="INTRAMUSCULAR">IM</option><option value="SUBCUTANEOUS">SC</option><option value="TOPICAL">Cutanée</option></select><select className={input} value={x.frequency} onChange={(e) => update(i, { frequency: e.target.value })}><option value="DAILY">1×/jour</option><option value="BID">2×/jour</option><option value="TID">3×/jour</option><option value="QID">4×/jour</option><option value="PRN">Si besoin</option></select></div></td><td className="p-3"><input className={input} type="number" min="1" value={x.durationDays} onChange={(e) => update(i, { durationDays: e.target.value })}/></td><td className="p-3"><input className={input} value={x.notes} onChange={(e) => update(i, { notes: e.target.value })}/></td><td className="p-3"><button type="button" className="font-semibold text-red-600" onClick={() => setLines((current) => current.filter((_, index) => index !== i))}>Retirer</button></td></tr>)}</tbody></table></div>}<Field label="Instructions générales de l’ordonnance"><textarea className={input} rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="Conseils généraux remis au patient"/></Field><Alert value={notice}/><button type="button" disabled={!lines.length || saving} onClick={() => void submit()} className="rounded-lg bg-aulia-teal px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? "Enregistrement…" : `Enregistrer l’ordonnance (${lines.length} médicament(s))`}</button></div>;
+  return <div className="space-y-4">{patientId && <PatientAllergiesCard patientId={patientId} />}{safetyAlerts && <PrescriptionSafetyDialog alerts={safetyAlerts} onCancel={() => setSafetyAlerts(null)} onConfirm={(reason) => void send(reason || "Alertes non bloquantes prises en compte.")} />}<div className="grid gap-3 md:grid-cols-2"><Field label={tx("Rechercher un médicament")}><input className={input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tx("Nom, code, section ou catégorie…")} /></Field><Field label={tx("Médicament")}><select className={input} value={draft.medicationId} onChange={(e) => changeDraft({ medicationId: e.target.value })}>{filtered.map((x) => <option key={x.id} value={x.id}>{txn(x.name)} · {txn(x.category?.section?.name) || tx("Sans section")} / {txn(x.category?.name) || tx("Sans catégorie")}</option>)}</select></Field><Field label={tx("Dosage et unité")}><input className={input} value={draft.dosage} onChange={(e) => changeDraft({ dosage: e.target.value })} placeholder={tx("Ex. 500 mg")} /></Field><Field label={tx("Quantité totale")}><input className={input} type="number" min="1" value={draft.quantity} onChange={(e) => changeDraft({ quantity: e.target.value })}/></Field><Field label={tx("Voie")}><select className={input} value={draft.route} onChange={(e) => changeDraft({ route: e.target.value })}><option value="ORAL">{tx("Orale")}</option><option value="INTRAVENOUS">{tx("Intraveineuse")}</option><option value="INTRAMUSCULAR">{tx("Intramusculaire")}</option><option value="SUBCUTANEOUS">{tx("Sous-cutanée")}</option><option value="TOPICAL">{tx("Cutanée")}</option><option value="INHALATION">{tx("Inhalation")}</option></select></Field><Field label={tx("Fréquence")}><select className={input} value={draft.frequency} onChange={(e) => changeDraft({ frequency: e.target.value })}><option value="ONCE">{tx("Une seule prise")}</option><option value="DAILY">{tx("Une fois par jour")}</option><option value="BID">{tx("Deux fois par jour")}</option><option value="TID">{tx("Trois fois par jour")}</option><option value="QID">{tx("Quatre fois par jour")}</option><option value="PRN">{tx("Si besoin")}</option></select></Field><Field label={tx("Durée (jours)")}><input className={input} type="number" min="1" value={draft.durationDays} onChange={(e) => changeDraft({ durationDays: e.target.value })}/></Field><Field label={tx("Précautions")}><input className={input} value={draft.notes} onChange={(e) => changeDraft({ notes: e.target.value })} placeholder={tx("Après repas, contre-indication…")} /></Field></div><button type="button" className="rounded-lg border border-aulia-teal/30 px-4 py-2 text-sm font-bold text-aulia-teal disabled:opacity-50" disabled={!draft.medicationId || !draft.dosage.trim()} onClick={add}>{tx("Ajouter à l’ordonnance")}</button>{lines.length > 0 && <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table className="min-w-[900px] w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900"><tr><th className="p-3">{tx("Médicament")}</th><th className="p-3">{tx("Dosage")}</th><th className="p-3">{tx("Qté")}</th><th className="p-3">{tx("Voie / fréquence")}</th><th className="p-3">{tx("Durée")}</th><th className="p-3">{tx("Précautions")}</th><th className="p-3" /></tr></thead><tbody>{lines.map((x, i) => <tr key={x.medicationId} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-semibold text-slate-800 dark:text-white">{txn(name(x.medicationId))}</td><td className="p-3"><input className={input} value={x.dosage} onChange={(e) => update(i, { dosage: e.target.value })}/></td><td className="p-3"><input className={input} type="number" min="1" value={x.quantity} onChange={(e) => update(i, { quantity: e.target.value })}/></td><td className="p-3"><div className="grid gap-2"><select className={input} value={x.route} onChange={(e) => update(i, { route: e.target.value })}><option value="ORAL">{tx("Orale")}</option><option value="INTRAVENOUS">{tx("IV")}</option><option value="INTRAMUSCULAR">{tx("IM")}</option><option value="SUBCUTANEOUS">{tx("SC")}</option><option value="TOPICAL">{tx("Cutanée")}</option></select><select className={input} value={x.frequency} onChange={(e) => update(i, { frequency: e.target.value })}><option value="DAILY">{tx("1×/jour")}</option><option value="BID">{tx("2×/jour")}</option><option value="TID">{tx("3×/jour")}</option><option value="QID">{tx("4×/jour")}</option><option value="PRN">{tx("Si besoin")}</option></select></div></td><td className="p-3"><input className={input} type="number" min="1" value={x.durationDays} onChange={(e) => update(i, { durationDays: e.target.value })}/></td><td className="p-3"><input className={input} value={x.notes} onChange={(e) => update(i, { notes: e.target.value })}/></td><td className="p-3"><button type="button" className="font-semibold text-red-600" onClick={() => setLines((current) => current.filter((_, index) => index !== i))}>{tx("Retirer")}</button></td></tr>)}</tbody></table></div>}<Field label={tx("Instructions générales de l’ordonnance")}><textarea className={input} rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder={tx("Conseils généraux remis au patient")}/></Field><Alert value={notice}/><button type="button" disabled={!lines.length || saving} onClick={() => void submit()} className="rounded-lg bg-aulia-teal px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? tx("Enregistrement…") : tr("Enregistrer l’ordonnance ({0} médicament(s))", lines.length)}</button></div>;
 }

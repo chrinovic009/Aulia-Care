@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { txn } from "../../../i18n";
 
 interface AlertProps {
   variant: "success" | "error" | "warning" | "info"; // Alert type
@@ -117,22 +118,22 @@ const Alert: React.FC<AlertProps> = ({
     >
       <div className="flex items-start gap-3">
         <div className={`-mt-0.5 ${variantClasses[variant].icon}`}>
-          {icons[variant]}
+          {txn(icons[variant])}
         </div>
 
         <div>
           <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-white/90">
-            {title}
+            {txn(title)}
           </h4>
 
-          <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{txn(message)}</p>
 
           {showLink && (
             <Link
               to={linkHref}
               className="inline-block mt-3 text-sm font-medium text-gray-500 underline dark:text-gray-400"
             >
-              {linkText}
+              {txn(linkText)}
             </Link>
           )}
         </div>

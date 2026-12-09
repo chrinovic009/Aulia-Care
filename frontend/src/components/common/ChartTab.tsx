@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tx } from "../../i18n";
 
 const ChartTab: React.FC = () => {
   const [selected, setSelected] = useState<
@@ -18,7 +19,7 @@ const ChartTab: React.FC = () => {
           "optionOne"
         )}`}
       >
-        Monthly
+        {tx("Monthly")}
       </button>
 
       <button
@@ -27,7 +28,7 @@ const ChartTab: React.FC = () => {
           "optionTwo"
         )}`}
       >
-        Quarterly
+        {tx("Quarterly")}
       </button>
 
       <button
@@ -36,7 +37,7 @@ const ChartTab: React.FC = () => {
           "optionThree"
         )}`}
       >
-        Annually
+        {tx("Annually")}
       </button>
     </div>
   );

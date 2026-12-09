@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { txn } from "../../../i18n";
 
 interface SwitchProps {
   label: string;
@@ -64,7 +65,7 @@ const Switch: React.FC<SwitchProps> = ({
           className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow-theme-sm duration-150 ease-linear transform ${switchColors.knob}`}
         ></div>
       </div>
-      {label}
+      {txn(label)}
     </label>
   );
 };

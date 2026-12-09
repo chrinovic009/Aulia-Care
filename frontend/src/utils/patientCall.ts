@@ -1,3 +1,4 @@
+import { appLocale } from "../i18n";
 type PatientCallOptions = {
   patientName: string;
   destination: string;
@@ -19,7 +20,7 @@ export function callPatientToWaitingRoom({ patientName, destination, staffName }
 
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(message);
-  utterance.lang = "fr-FR";
+  utterance.lang = appLocale();
   utterance.rate = 0.92;
   utterance.pitch = 1;
   utterance.volume = 1;

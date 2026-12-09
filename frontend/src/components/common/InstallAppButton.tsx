@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MonitorDown } from "lucide-react";
+import { tx } from "../../i18n";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -32,9 +33,9 @@ export function InstallAppButton() {
       type="button"
       onClick={async () => { await prompt.prompt(); await prompt.userChoice.catch(() => undefined); setPrompt(null); }}
       className="hidden h-11 items-center gap-2 rounded-full border border-aulia-teal/30 bg-aulia-mist px-4 text-sm font-semibold text-aulia-navy transition hover:bg-aulia-teal hover:text-white sm:inline-flex dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-100"
-      title="Installer Aulia Care comme une application, dans sa propre fenêtre"
+      title={tx("Installer Aulia Care comme une application, dans sa propre fenêtre")}
     >
-      <MonitorDown size={17} /> Installer l’application
+      <MonitorDown size={17} /> {tx("Installer l’application")}
     </button>
   );
 }

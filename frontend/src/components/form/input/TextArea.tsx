@@ -1,4 +1,5 @@
 import React from "react";
+import { txn } from "../../../i18n";
 
 interface TextareaProps {
   placeholder?: string; // Placeholder text
@@ -40,7 +41,7 @@ const TextArea: React.FC<TextareaProps> = ({
   return (
     <div className="relative">
       <textarea
-        placeholder={placeholder}
+        placeholder={txn(placeholder)}
         rows={rows}
         value={value}
         onChange={handleChange}
@@ -53,7 +54,7 @@ const TextArea: React.FC<TextareaProps> = ({
             error ? "text-error-500" : "text-gray-500 dark:text-gray-400"
           }`}
         >
-          {hint}
+          {txn(hint)}
         </p>
       )}
     </div>

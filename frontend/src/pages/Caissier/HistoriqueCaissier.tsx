@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { fetchAllPayments, fetchAllInvoices } from "../../api/cashier";
 import { HistoryPrintTemplate } from "./HistoryPrintTemplate";
 import { getClinicDocumentBranding, type ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tx, txn } from "../../i18n";
 
 interface HistoryRecord {
   id: string;
@@ -158,7 +159,7 @@ const HistoriqueCaissier: React.FC = () => {
   if (loading) {
     return (
       <div className="p-4 sm:p-6 flex items-center justify-center h-screen">
-        <div className="text-lg text-gray-600">Chargement de l'historique...</div>
+        <div className="text-lg text-gray-600">{tx("Chargement de l'historique...")}</div>
       </div>
     );
   }
@@ -180,43 +181,43 @@ const HistoriqueCaissier: React.FC = () => {
     <div id="main-content">
       <div className="p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-semibold">Historique financier</h1>
+          <h1 className="text-2xl font-semibold">{tx("Historique financier")}</h1>
         <button
           onClick={handlePrintHistory}
           className="px-4 py-2 bg-slate-900 text-white rounded hover:bg-slate-800 text-sm"
         >
-          📄 Imprimer l'historique
+          {tx("📄 Imprimer l'historique")}
         </button>
       </div>
 
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-          {error}
+          {txn(error)}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Paiements</div>
-          <div className="text-xl font-bold text-green-600">{totals.paymentsCount}</div>
-          <div className="text-sm text-gray-700">{totals.paymentsTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF</div>
+          <div className="text-sm text-gray-500">{tx("Paiements")}</div>
+          <div className="text-xl font-bold text-green-600">{txn(totals.paymentsCount)}</div>
+          <div className="text-sm text-gray-700">{txn(totals.paymentsTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Factures</div>
-          <div className="text-xl font-bold text-orange-600">{totals.invoicesCount}</div>
-          <div className="text-sm text-gray-700">{totals.invoicesTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF</div>
+          <div className="text-sm text-gray-500">{tx("Factures")}</div>
+          <div className="text-xl font-bold text-orange-600">{txn(totals.invoicesCount)}</div>
+          <div className="text-sm text-gray-700">{txn(totals.invoicesTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Total</div>
-          <div className="text-xl font-bold">{totals.totalRecords}</div>
+          <div className="text-sm text-gray-500">{tx("Total")}</div>
+          <div className="text-xl font-bold">{txn(totals.totalRecords)}</div>
           <div className="text-sm text-gray-700">
-            {(totals.paymentsTotalAmount + totals.invoicesTotalAmount).toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF
+            {txn((totals.paymentsTotalAmount + totals.invoicesTotalAmount).toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}
           </div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Solde net</div>
+          <div className="text-sm text-gray-500">{tx("Solde net")}</div>
           <div className={`text-xl font-bold ${totals.paymentsTotalAmount >= totals.invoicesTotalAmount ? "text-green-600" : "text-red-600"}`}>
-            {(totals.paymentsTotalAmount - totals.invoicesTotalAmount).toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF
+            {txn((totals.paymentsTotalAmount - totals.invoicesTotalAmount).toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}
           </div>
         </div>
       </div>
@@ -224,13 +225,13 @@ const HistoriqueCaissier: React.FC = () => {
       <div className="mb-4 space-y-3">
         <div className="grid gap-2 lg:grid-cols-[1.5fr_1fr]">
           <input
-            placeholder="Rechercher transaction, patient, référence, ID..."
+            placeholder={tx("Rechercher transaction, patient, référence, ID...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full px-3 py-2 border rounded"
           />
           <input
-            placeholder="Filtrer par entreprise / assurance"
+            placeholder={tx("Filtrer par entreprise / assurance")}
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
             className="w-full px-3 py-2 border rounded"
@@ -243,19 +244,19 @@ const HistoriqueCaissier: React.FC = () => {
               onClick={() => setFilterType("ALL")}
               className={`px-4 py-2 rounded text-sm ${filterType === "ALL" ? "bg-slate-900 text-white" : "bg-white border"}`}
             >
-              Tous
+              {tx("Tous")}
             </button>
             <button
               onClick={() => setFilterType("PAYMENT")}
               className={`px-4 py-2 rounded text-sm ${filterType === "PAYMENT" ? "bg-green-600 text-white" : "bg-white border"}`}
             >
-              Paiements ({payments.length})
+              {tx("Paiements (")}{payments.length})
             </button>
             <button
               onClick={() => setFilterType("INVOICE")}
               className={`px-4 py-2 rounded text-sm ${filterType === "INVOICE" ? "bg-orange-600 text-white" : "bg-white border"}`}
             >
-              Factures ({invoices.length})
+              {tx("Factures (")}{invoices.length})
             </button>
           </div>
 
@@ -264,25 +265,25 @@ const HistoriqueCaissier: React.FC = () => {
               onClick={() => setDateRange("TODAY")}
               className={`px-4 py-2 rounded text-sm ${dateRange === "TODAY" ? "bg-blue-600 text-white" : "bg-white border"}`}
             >
-              Aujourd'hui
+              {tx("Aujourd'hui")}
             </button>
             <button
               onClick={() => setDateRange("WEEK")}
               className={`px-4 py-2 rounded text-sm ${dateRange === "WEEK" ? "bg-blue-600 text-white" : "bg-white border"}`}
             >
-              Cette semaine
+              {tx("Cette semaine")}
             </button>
             <button
               onClick={() => setDateRange("MONTH")}
               className={`px-4 py-2 rounded text-sm ${dateRange === "MONTH" ? "bg-blue-600 text-white" : "bg-white border"}`}
             >
-              Ce mois
+              {tx("Ce mois")}
             </button>
             <button
               onClick={() => setDateRange("ALL")}
               className={`px-4 py-2 rounded text-sm ${dateRange === "ALL" ? "bg-blue-600 text-white" : "bg-white border"}`}
             >
-              Tous les temps
+              {tx("Tous les temps")}
             </button>
           </div>
         </div>
@@ -292,29 +293,29 @@ const HistoriqueCaissier: React.FC = () => {
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="p-3 text-left">Date & Heure</th>
-              <th className="p-3 text-left">Type</th>
-              <th className="p-3 text-left">Patient</th>
-              <th className="p-3 text-left">Entreprise</th>
-              <th className="p-3 text-left">Téléphone</th>
-              <th className="p-3 text-left">Méthode/Type</th>
-              <th className="p-3 text-left">Référence</th>
-              <th className="p-3 text-right">Montant (CDF)</th>
+              <th className="p-3 text-left">{tx("Date & Heure")}</th>
+              <th className="p-3 text-left">{tx("Type")}</th>
+              <th className="p-3 text-left">{tx("Patient")}</th>
+              <th className="p-3 text-left">{tx("Entreprise")}</th>
+              <th className="p-3 text-left">{tx("Téléphone")}</th>
+              <th className="p-3 text-left">{tx("Méthode/Type")}</th>
+              <th className="p-3 text-left">{tx("Référence")}</th>
+              <th className="p-3 text-right">{tx("Montant (CDF)")}</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={8} className="p-4 text-sm text-gray-600 text-center">
-                  Aucun historique trouvé.
+                  {tx("Aucun historique trouvé.")}
                 </td>
               </tr>
             ) : (
               filtered.map((record) => (
                 <tr key={record.id} className="border-t hover:bg-gray-50">
                   <td className="p-3 text-sm">
-                    <div>{new Date(record.createdAt).toLocaleDateString("fr-FR")}</div>
-                    <div className="text-xs text-gray-500">{new Date(record.createdAt).toLocaleTimeString("fr-FR")}</div>
+                    <div>{txn(new Date(record.createdAt).toLocaleDateString(appLocale()))}</div>
+                    <div className="text-xs text-gray-500">{txn(new Date(record.createdAt).toLocaleTimeString(appLocale()))}</div>
                   </td>
                   <td className="p-3">
                     <span
@@ -324,16 +325,16 @@ const HistoriqueCaissier: React.FC = () => {
                           : "bg-orange-100 text-orange-800"
                       }`}
                     >
-                      {record.type === "payment" ? "PAIEMENT" : "FACTURE"}
+                      {record.type === "payment" ? tx("PAIEMENT") : tx("FACTURE")}
                     </span>
                   </td>
-                  <td className="p-3 font-medium">{record.patientName}</td>
-                  <td className="p-3 text-sm">{record.patientCompany || "—"}</td>
-                  <td className="p-3 text-sm">{record.patientPhone || "—"}</td>
-                  <td className="p-3 text-sm">{record.method || record.invoiceType || "—"}</td>
-                  <td className="p-3 text-sm">{record.reference || "—"}</td>
+                  <td className="p-3 font-medium">{txn(record.patientName)}</td>
+                  <td className="p-3 text-sm">{txn(record.patientCompany) || "—"}</td>
+                  <td className="p-3 text-sm">{txn(record.patientPhone) || "—"}</td>
+                  <td className="p-3 text-sm">{txn(record.method) || txn(record.invoiceType) || "—"}</td>
+                  <td className="p-3 text-sm">{txn(record.reference) || "—"}</td>
                   <td className="p-3 text-right font-medium">
-                    {record.amount.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF
+                    {txn(record.amount.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}
                   </td>
                 </tr>
               ))

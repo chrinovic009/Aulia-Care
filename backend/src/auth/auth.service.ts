@@ -438,6 +438,7 @@ export class AuthService {
         linkedinUrl: true,
         bio: true,
         profilePhotoUrl: true,
+        preferredLanguage: true,
         status: true,
         mustChangePassword: true,
         createdAt: true,
@@ -516,6 +517,7 @@ export class AuthService {
       'facebookUrl',
       'instagramUrl',
       'linkedinUrl',
+      'preferredLanguage',
     ]) {
       const value = dto[key as keyof UpdateUserDto];
       if (value !== undefined) {

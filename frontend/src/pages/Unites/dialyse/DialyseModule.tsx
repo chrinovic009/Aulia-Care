@@ -11,6 +11,7 @@ import { canWrite, PatientSearch } from "../shared";
 import { Badge, Button, Card, Dialog, Empty, Field, inputClass, Stat } from "../ui";
 import { finishWorkflow, startWorkflow } from "../../../config/workflowTimer";
 import { ACCESS_FIELDS, AssessmentBoard, BIOLOGY_FIELDS, Longitudinal, VascularAccess } from "./DialysisFollowUp";
+import { appLocale, tr, tx, txn } from "../../../i18n";
 
 export const DIALYSIS_TABS = [
   { id: "overview", label: "Tableau de bord" }, { id: "patients", label: "Patients dialysés" }, { id: "longitudinal", label: "Suivi longitudinal" },
@@ -93,21 +94,21 @@ const CONSUMABLE_FIELDS: FieldDef[] = [
 function EventForm({ title, fields, onSubmit, onClose, initial }: { title: string; fields: FieldDef[]; onSubmit: (values: Record<string, string>) => Promise<void>; onClose: () => void; initial?: Record<string, string> }) {
   const [values, setValues] = useState<Record<string, string>>(initial ?? {});
   return (
-    <Dialog title={title} onClose={onClose} wide>
+    <Dialog title={txn(title)} onClose={onClose} wide>
       <div className="grid gap-3 md:grid-cols-3">
         {fields.map((field) => (
           <div key={field.key} className={field.long ? "md:col-span-3" : ""}>
-            <Field label={field.label}>
-              {field.options ? <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options.map((o) => <option key={o}>{o}</option>)}</select>
+            <Field label={txn(field.label)}>
+              {field.options ? <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}><option value="">—</option>{field.options.map((o) => <option key={o}>{txn(o)}</option>)}</select>
                 : field.long ? <textarea className={inputClass} rows={2} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} />
                 : <input className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })} />}
             </Field>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Valeurs relevées et saisies par l’équipe. Aulia Care ne pilote jamais le générateur. Disponible hors ligne.</p>
-      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>Annuler</Button>
-        <Button disabled={!Object.values(values).some((v) => v.trim())} onClick={() => void onSubmit(Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])))}>Enregistrer</Button></div>
+      <p className="mt-2 text-xs text-slate-500">{tx("Valeurs relevées et saisies par l’équipe. Aulia Care ne pilote jamais le générateur. Disponible hors ligne.")}</p>
+      <div className="mt-4 flex justify-end gap-2"><Button tone="ghost" onClick={onClose}>{tx("Annuler")}</Button>
+        <Button disabled={!Object.values(values).some((v) => v.trim())} onClick={() => void onSubmit(Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])))}>{tx("Enregistrer")}</Button></div>
     </Dialog>
   );
 }
@@ -175,9 +176,9 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
     };
     return (
       <>
-        {forms[stage] && <Button small tone="secondary" onClick={forms[stage]}>Saisir</Button>}
-        {["START", "MONITORING"].includes(stage) && <Button small tone="secondary" onClick={() => setForm({ kind: "mon", title: `Surveillance — ${patientName(episode.patient)}`, fields: MONITORING_FIELDS, type: "DIALYSIS_MONITORING", episode })}>Relevé</Button>}
-        {next && <Button small tone={next.code === "CLOSURE" ? "danger" : "primary"} onClick={() => void step(episode, next.code)}>→ {next.label}</Button>}
+        {forms[stage] && <Button small tone="secondary" onClick={forms[stage]}>{tx("Saisir")}</Button>}
+        {["START", "MONITORING"].includes(stage) && <Button small tone="secondary" onClick={() => setForm({ kind: "mon", title: `Surveillance — ${patientName(episode.patient)}`, fields: MONITORING_FIELDS, type: "DIALYSIS_MONITORING", episode })}>{tx("Relevé")}</Button>}
+        {next && <Button small tone={next.code === "CLOSURE" ? "danger" : "primary"} onClick={() => void step(episode, next.code)}>→ {txn(next.label)}</Button>}
       </>
     );
   };
@@ -187,13 +188,13 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
       <li key={episode.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="text-left" onClick={() => openDossier(episode.id)}>
-            <p className="font-semibold">{patientName(episode.patient)} <span className="text-xs font-normal text-slate-500">{[genderLabel(episode.patient.gender), ageLabel(episode.patient)].filter(Boolean).join(" · ")}</span></p>
-            <p className="text-xs text-slate-500">{DIALYSIS_STAGE_LABELS[stageOf(episode)] ?? stageOf(episode)} · arrivée {timeLabel(episode.startedAt ?? episode.createdAt)}{machine ? ` · ${machine.code}` : ""}</p>
+            <p className="font-semibold">{txn(patientName(episode.patient))} <span className="text-xs font-normal text-slate-500">{txn([genderLabel(episode.patient.gender), ageLabel(episode.patient)].filter(Boolean).join(" · "))}</span></p>
+            <p className="text-xs text-slate-500">{txn(DIALYSIS_STAGE_LABELS[stageOf(episode)]) ?? txn(stageOf(episode))} {tx("· arrivée")} {txn(timeLabel(episode.startedAt ?? episode.createdAt))}{machine ? ` · ${machine.code}` : ""}</p>
           </button>
-          {writable && <div className="flex flex-wrap gap-1">{actions}</div>}
+          {writable && <div className="flex flex-wrap gap-1">{txn(actions)}</div>}
         </div>
         <ol className="mt-2 flex flex-wrap gap-1 text-xs">{DIALYSIS_STEPS.map((item, index) => (
-          <li key={item.code} className={`rounded px-1.5 py-0.5 ${index <= DIALYSIS_STEPS.findIndex((s) => s.code === stageOf(episode)) ? "bg-aulia-teal/15 text-aulia-navy dark:text-aulia-mist" : "bg-slate-100 text-slate-400 dark:bg-slate-800"}`}>{index + 1}. {item.label}</li>
+          <li key={item.code} className={`rounded px-1.5 py-0.5 ${index <= DIALYSIS_STEPS.findIndex((s) => s.code === stageOf(episode)) ? "bg-aulia-teal/15 text-aulia-navy dark:text-aulia-mist" : "bg-slate-100 text-slate-400 dark:bg-slate-800"}`}>{txn(index + 1)}. {txn(item.label)}</li>
         ))}</ol>
       </li>
     );
@@ -201,11 +202,11 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
   const patientRow = (item: Prescription, actions?: React.ReactNode) => (
     <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800">
       <div>
-        <p className="font-semibold">{patientName(item.patient)} {item.payload?.status && item.payload.status !== "En cours" ? <Badge tone="amber">{String(item.payload.status)}</Badge> : null}</p>
-        <p className="text-xs text-slate-500">{[item.payload?.modality, item.payload?.days, item.payload?.slot, item.payload?.durationMinutes ? `${item.payload.durationMinutes} min` : null, item.payload?.dryWeight ? `poids sec ${item.payload.dryWeight} kg` : null, item.payload?.access].filter(Boolean).join(" · ")}</p>
-        <p className="text-xs text-slate-400">Prescription du {timeLabel(item.occurredAt)} · {personName(item.author)}</p>
+        <p className="font-semibold">{txn(patientName(item.patient))} {item.payload?.status && item.payload.status !== "En cours" ? <Badge tone="amber">{txn(String(item.payload.status))}</Badge> : null}</p>
+        <p className="text-xs text-slate-500">{txn([item.payload?.modality, item.payload?.days, item.payload?.slot, item.payload?.durationMinutes ? `${item.payload.durationMinutes} min` : null, item.payload?.dryWeight ? `poids sec ${item.payload.dryWeight} kg` : null, item.payload?.access].filter(Boolean).join(" · "))}</p>
+        <p className="text-xs text-slate-400">{tx("Prescription du")} {txn(timeLabel(item.occurredAt))} · {txn(personName(item.author))}</p>
       </div>
-      {writable && <div className="flex flex-wrap gap-1">{actions}</div>}
+      {writable && <div className="flex flex-wrap gap-1">{txn(actions)}</div>}
     </li>
   );
 
@@ -215,23 +216,23 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
       content = (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Patients suivis" value={active.length} />
-            <Stat label="Séances ouvertes" value={sessions.length} />
-            <Stat label="En cours de dialyse" value={inProgress.length} />
-            <Stat label="Générateurs disponibles" value={`${machines.filter((m) => m.status === "AVAILABLE").length} / ${machines.length}`} />
-            <Stat label="En maintenance" value={machines.filter((m) => m.status === "MAINTENANCE").length} tone={machines.some((m) => m.status === "MAINTENANCE") ? "amber" : undefined} />
-            <Stat label="Prévus aujourd’hui" value={active.filter((item) => planned(item, new Date())).length} />
+            <Stat label={tx("Patients suivis")} value={active.length} />
+            <Stat label={tx("Séances ouvertes")} value={sessions.length} />
+            <Stat label={tx("En cours de dialyse")} value={inProgress.length} />
+            <Stat label={tx("Générateurs disponibles")} value={`${machines.filter((m) => m.status === "AVAILABLE").length} / ${machines.length}`} />
+            <Stat label={tx("En maintenance")} value={machines.filter((m) => m.status === "MAINTENANCE").length} tone={machines.some((m) => m.status === "MAINTENANCE") ? "amber" : undefined} />
+            <Stat label={tx("Prévus aujourd’hui")} value={active.filter((item) => planned(item, new Date())).length} />
           </div>
-          <Card title="Séances du jour">{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, nextAction(episode)))}</ul> : <Empty>Aucune séance ouverte.</Empty>}</Card>
+          <Card title={tx("Séances du jour")}>{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, nextAction(episode)))}</ul> : <Empty>{tx("Aucune séance ouverte.")}</Empty>}</Card>
         </div>
       );
       break;
     case "patients":
       content = (
-        <Card title={`Patients en dialyse (${active.length})`} actions={writable ? <Button small onClick={() => setNewPatient(true)}>Inscrire un patient</Button> : undefined}>
-          {!current.length ? <Empty>Aucun patient. Inscrivez un patient avec sa prescription.</Empty> : (
+        <Card title={tr("Patients en dialyse ({0})", active.length)} actions={writable ? <Button small onClick={() => setNewPatient(true)}>{tx("Inscrire un patient")}</Button> : undefined}>
+          {!current.length ? <Empty>{tx("Aucun patient. Inscrivez un patient avec sa prescription.")}</Empty> : (
             <ul className="space-y-2">{current.map((item) => patientRow(item, <>
-              {item.payload?.status === "En cours" && !sessions.some((episode) => episode.patientId === item.patientId) && <Button small onClick={() => void startSession(item.patientId!)}>Ouvrir la séance</Button>}
+              {item.payload?.status === "En cours" && !sessions.some((episode) => episode.patientId === item.patientId) && <Button small onClick={() => void startSession(item.patientId!)}>{tx("Ouvrir la séance")}</Button>}
             </>))}</ul>
           )}
         </Card>
@@ -242,41 +243,41 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
       break;
     case "pre":
     case "post":
-      content = <AssessmentBoard kind={tab} sessions={sessions} prescriptions={current} renderRow={(id, note) => { const episode = sessions.find((item) => item.id === id)!; return <div key={id}>{note && <p className="mb-1 text-xs text-slate-500">{note}</p>}{sessionRow(episode, <>
-        <Button small tone="secondary" onClick={() => setForm(tab === "pre" ? { kind: "pre", title: `Évaluation avant séance — ${patientName(episode.patient)}`, fields: PRE_FIELDS, type: "DIALYSIS_PRE_ASSESSMENT", episode } : { kind: "post", title: `Évaluation après séance — ${patientName(episode.patient)}`, fields: POST_FIELDS, type: "DIALYSIS_POST_ASSESSMENT", episode })}>{tab === "pre" ? "Évaluer" : "Bilan"}</Button>{nextAction(episode)}</>)}</div>; }} />;
+      content = <AssessmentBoard kind={tab} sessions={sessions} prescriptions={current} renderRow={(id, note) => { const episode = sessions.find((item) => item.id === id)!; return <div key={id}>{note && <p className="mb-1 text-xs text-slate-500">{txn(note)}</p>}{txn(sessionRow(episode, <>
+        <Button small tone="secondary" onClick={() => setForm(tab === "pre" ? { kind: "pre", title: `Évaluation avant séance — ${patientName(episode.patient)}`, fields: PRE_FIELDS, type: "DIALYSIS_PRE_ASSESSMENT", episode } : { kind: "post", title: `Évaluation après séance — ${patientName(episode.patient)}`, fields: POST_FIELDS, type: "DIALYSIS_POST_ASSESSMENT", episode })}>{tab === "pre" ? tx("Évaluer") : tx("Bilan")}</Button>{txn(nextAction(episode))}</>))}</div>; }} />;
       break;
     case "access":
       content = <VascularAccess unitId={unit.id} patients={current} writable={writable} refreshKey={worklist.generatedAt} onDocument={(item) => setForm({ kind: "access", title: `Accès vasculaire — ${patientName(item.patient)}`, fields: ACCESS_FIELDS, type: "DIALYSIS_ACCESS", patientId: item.patientId! })} />;
       break;
     case "biology":
-      content = <Card title="Analyses biologiques">{!current.length ? <Empty>Aucun patient.</Empty> : <ul className="space-y-2">{current.map((item) => patientRow(item, <Button small tone="secondary" onClick={() => setForm({ kind: "bio", title: `Bilan biologique — ${patientName(item.patient)}`, fields: BIOLOGY_FIELDS, type: "DIALYSIS_BIOLOGY", patientId: item.patientId! })}>Saisir un bilan</Button>))}</ul>}
-        <p className="mt-2 text-xs text-slate-500">Les résultats et leur évolution (réduction de l’urée calculée) s’affichent dans « Suivi longitudinal ». Les analyses demandées au laboratoire restent dans le dossier du patient.</p></Card>;
+      content = <Card title={tx("Analyses biologiques")}>{!current.length ? <Empty>{tx("Aucun patient.")}</Empty> : <ul className="space-y-2">{current.map((item) => patientRow(item, <Button small tone="secondary" onClick={() => setForm({ kind: "bio", title: `Bilan biologique — ${patientName(item.patient)}`, fields: BIOLOGY_FIELDS, type: "DIALYSIS_BIOLOGY", patientId: item.patientId! })}>{tx("Saisir un bilan")}</Button>))}</ul>}
+        <p className="mt-2 text-xs text-slate-500">{tx("Les résultats et leur évolution (réduction de l’urée calculée) s’affichent dans « Suivi longitudinal ». Les analyses demandées au laboratoire restent dans le dossier du patient.")}</p></Card>;
       break;
     case "planning":
       content = <Planning patients={active} />;
       break;
     case "sessions":
-      content = <Card title="Séances en cours">{notice && <p className="mb-2 text-sm">{notice}</p>}{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, <>
-        {nextAction(episode)}
-        {["CONNECTION", "START", "MONITORING", "END"].includes(stageOf(episode)) && <Button small tone="secondary" onClick={() => setCurveOf(episode)}>Courbes</Button>}
+      content = <Card title={tx("Séances en cours")}>{notice && <p className="mb-2 text-sm">{txn(notice)}</p>}{sessions.length ? <ul className="space-y-2">{sessions.map((episode) => sessionRow(episode, <>
+        {txn(nextAction(episode))}
+        {["CONNECTION", "START", "MONITORING", "END"].includes(stageOf(episode)) && <Button small tone="secondary" onClick={() => setCurveOf(episode)}>{tx("Courbes")}</Button>}
         {!episode.resources?.some((item) => item.kind === "MACHINE") && machines.some((m) => m.status === "AVAILABLE") && (
           <select className={`${inputClass} w-auto`} value="" onChange={(e) => { const machine = machines.find((m) => m.id === e.target.value); if (machine) void updateResource(machine.id, { version: machine.version, assignedEpisodeId: episode.id }).then(refresh).catch(() => undefined); }}>
-            <option value="">Générateur…</option>{machines.filter((m) => m.status === "AVAILABLE").map((m) => <option key={m.id} value={m.id}>{m.code} · {m.label}</option>)}
+            <option value="">{tx("Générateur…")}</option>{machines.filter((m) => m.status === "AVAILABLE").map((m) => <option key={m.id} value={m.id}>{txn(m.code)} · {txn(m.label)}</option>)}
           </select>
         )}
-      </>))}</ul> : <Empty>Aucune séance ouverte. Ouvrez-la depuis l’onglet Patients ou Planning.</Empty>}
-        <p className="mt-2 text-xs text-slate-500">La clôture est refusée tant que l’évaluation avant séance, les paramètres appliqués et l’évaluation après séance ne sont pas documentés.</p></Card>;
+      </>))}</ul> : <Empty>{tx("Aucune séance ouverte. Ouvrez-la depuis l’onglet Patients ou Planning.")}</Empty>}
+        <p className="mt-2 text-xs text-slate-500">{tx("La clôture est refusée tant que l’évaluation avant séance, les paramètres appliqués et l’évaluation après séance ne sont pas documentés.")}</p></Card>;
       break;
     case "prescriptions":
-      content = <Card title="Prescriptions de dialyse (la plus récente fait foi)">{!current.length ? <Empty>Aucune prescription.</Empty> : (
+      content = <Card title={tx("Prescriptions de dialyse (la plus récente fait foi)")}>{!current.length ? <Empty>{tx("Aucune prescription.")}</Empty> : (
         <ul className="space-y-2">{current.map((item) => patientRow(item, <Button small tone="secondary" onClick={() => setForm({
           kind: "rx", title: `Nouvelle prescription — ${patientName(item.patient)}`, fields: PRESCRIPTION_FIELDS, type: "DIALYSIS_PRESCRIPTION", patientId: item.patientId!,
           initial: Object.fromEntries(Object.entries(item.payload ?? {}).map(([k, v]) => [k, String(v ?? "")])),
-        })}>Modifier (nouvelle version)</Button>))}</ul>
+        })}>{tx("Modifier (nouvelle version)")}</Button>))}</ul>
       )}</Card>;
       break;
     case "machines":
-      content = <div className="space-y-4"><ResourcesBoard unitId={unit.id} kind="MACHINE" title="Générateurs de dialyse" resources={resources} role={unitRole} reload={loadAux} detailFields={[{ key: "serial", label: "N° de série" }, { key: "model", label: "Modèle" }, { key: "lastDisinfection", label: "Dernière désinfection" }]} />
+      content = <div className="space-y-4"><ResourcesBoard unitId={unit.id} kind="MACHINE" title={tx("Générateurs de dialyse")} resources={resources} role={unitRole} reload={loadAux} detailFields={[{ key: "serial", label: "N° de série" }, { key: "model", label: "Modèle" }, { key: "lastDisinfection", label: "Dernière désinfection" }]} />
         <Consumables unitId={unit.id} sessions={sessions} writable={writable} onUse={(episode) => setForm({ kind: "cons", title: `Consommables — ${patientName(episode.patient)}`, fields: CONSUMABLE_FIELDS, type: "CONSUMABLE_USED", episode })} />
         <Maintenance unitId={unit.id} writable={writable} onLog={() => setForm({ kind: "maint", title: "Maintenance d’un générateur", fields: MAINTENANCE_FIELDS, type: "MACHINE_MAINTENANCE" })} /></div>;
       break;
@@ -290,8 +291,8 @@ export function DialyseModule({ worklist, tab, reload, openDossier }: Props) {
 
   return (
     <>
-      {content}
-      {form && <EventForm title={form.title} fields={form.fields} initial={form.initial} onClose={() => setForm(null)}
+      {txn(content)}
+      {form && <EventForm title={txn(form.title)} fields={form.fields} initial={form.initial} onClose={() => setForm(null)}
         onSubmit={(values) => documentEvent(form.episode ? { episodeId: form.episode.id } : form.patientId ? { patientId: form.patientId } : {}, form.type, form.title.split(" — ")[0], form.fields, values)} />}
       {newPatient && <EnrolDialog onClose={() => setNewPatient(false)} onPick={(patient) => { setNewPatient(false); setForm({ kind: "rx", title: `Prescription — ${patientName(patient)}`, fields: PRESCRIPTION_FIELDS, type: "DIALYSIS_PRESCRIPTION", patientId: patient.id, initial: { status: "En cours" } }); }} />}
       {curveOf && <CurvesDialog episode={curveOf} onClose={() => setCurveOf(null)} />}
@@ -307,17 +308,17 @@ function planned(item: Prescription, date: Date) {
 
 function Planning({ patients }: { patients: Prescription[] }) {
   return (
-    <Card title="Planning hebdomadaire (selon les jours et créneaux prescrits)">
+    <Card title={tx("Planning hebdomadaire (selon les jours et créneaux prescrits)")}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[800px] text-left text-sm">
-          <thead className="text-xs uppercase text-slate-500"><tr><th className="p-2">Créneau</th>{DAYS.map(([code, label]) => <th key={code} className="p-2">{label}</th>)}</tr></thead>
+          <thead className="text-xs uppercase text-slate-500"><tr><th className="p-2">{tx("Créneau")}</th>{DAYS.map(([code, label]) => <th key={code} className="p-2">{txn(label)}</th>)}</tr></thead>
           <tbody>{SLOTS.map((slot) => (
             <tr key={slot} className="border-t border-slate-100 align-top dark:border-slate-800">
-              <td className="p-2 font-semibold">{slot}</td>
+              <td className="p-2 font-semibold">{txn(slot)}</td>
               {DAYS.map(([code, label]) => (
                 <td key={code} className="p-2">
                   {patients.filter((item) => String(item.payload?.slot ?? "") === slot && String(item.payload?.days ?? "").toLowerCase().includes(label.toLowerCase())).map((item) => (
-                    <p key={item.id} className="mb-1 rounded bg-aulia-mist px-1.5 py-0.5 text-xs dark:bg-aulia-teal/10">{patientName(item.patient)}</p>
+                    <p key={item.id} className="mb-1 rounded bg-aulia-mist px-1.5 py-0.5 text-xs dark:bg-aulia-teal/10">{txn(patientName(item.patient))}</p>
                   ))}
                 </td>
               ))}
@@ -325,13 +326,13 @@ function Planning({ patients }: { patients: Prescription[] }) {
           ))}</tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-slate-500">Le planning se met à jour avec chaque nouvelle prescription (jours, créneau). Les patients sans créneau n’apparaissent pas.</p>
+      <p className="mt-2 text-xs text-slate-500">{tx("Le planning se met à jour avec chaque nouvelle prescription (jours, créneau). Les patients sans créneau n’apparaissent pas.")}</p>
     </Card>
   );
 }
 
 function EnrolDialog({ onClose, onPick }: { onClose: () => void; onPick: (patient: PatientSummary) => void }) {
-  return <Dialog title="Inscrire un patient en dialyse" onClose={onClose}><Field label="Dossier du patient"><PatientSearch onPick={onPick} /></Field><p className="mt-2 text-xs text-slate-500">La prescription initiale est saisie à l’étape suivante par le néphrologue.</p></Dialog>;
+  return <Dialog title={tx("Inscrire un patient en dialyse")} onClose={onClose}><Field label={tx("Dossier du patient")}><PatientSearch onPick={onPick} /></Field><p className="mt-2 text-xs text-slate-500">{tx("La prescription initiale est saisie à l’étape suivante par le néphrologue.")}</p></Dialog>;
 }
 
 function PatientRecords({ unitId, patients }: { unitId: string; patients: Prescription[] }) {
@@ -342,10 +343,10 @@ function PatientRecords({ unitId, patients }: { unitId: string; patients: Prescr
     void fetchUnitEvents(unitId, { types: ["DIALYSIS_PRESCRIPTION", "DIALYSIS_MONITORING", "DIALYSIS_INCIDENT", "CONSUMABLE_USED", "RESULT_REPORTED"], patientId, from: new Date(Date.now() - 365 * 86_400_000).toISOString() }).then(setEvents).catch(() => setEvents([]));
   }, [unitId, patientId]);
   return (
-    <Card title="Dossier de dialyse">
-      <Field label="Patient"><select className={inputClass} value={patientId} onChange={(e) => setPatientId(e.target.value)}><option value="">Choisir…</option>{patients.map((item) => <option key={item.id} value={item.patientId ?? ""}>{patientName(item.patient)}</option>)}</select></Field>
-      {patientId && (events.length ? <ol className="mt-3 space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{timeLabel(event.occurredAt)} · {event.type === "DIALYSIS_PRESCRIPTION" ? "Prescription" : event.type === "DIALYSIS_INCIDENT" ? "Incident" : event.type === "CONSUMABLE_USED" ? "Consommables" : event.type === "RESULT_REPORTED" ? "Résultat" : "Surveillance"}</span><p>{event.summary}</p></li>)}</ol> : <p className="mt-2 text-sm text-slate-500">Aucune donnée sur 12 mois.</p>)}
-      <p className="mt-2 text-xs text-slate-500">Chaque séance a aussi son dossier complet (cliquer sur le patient dans l’onglet Séances ou Historique).</p>
+    <Card title={tx("Dossier de dialyse")}>
+      <Field label={tx("Patient")}><select className={inputClass} value={patientId} onChange={(e) => setPatientId(e.target.value)}><option value="">{tx("Choisir…")}</option>{patients.map((item) => <option key={item.id} value={item.patientId ?? ""}>{txn(patientName(item.patient))}</option>)}</select></Field>
+      {patientId && (events.length ? <ol className="mt-3 space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{txn(timeLabel(event.occurredAt))} · {event.type === "DIALYSIS_PRESCRIPTION" ? tx("Prescription") : event.type === "DIALYSIS_INCIDENT" ? tx("Incident") : event.type === "CONSUMABLE_USED" ? tx("Consommables") : event.type === "RESULT_REPORTED" ? tx("Résultat") : tx("Surveillance")}</span><p>{txn(event.summary)}</p></li>)}</ol> : <p className="mt-2 text-sm text-slate-500">{tx("Aucune donnée sur 12 mois.")}</p>)}
+      <p className="mt-2 text-xs text-slate-500">{tx("Chaque séance a aussi son dossier complet (cliquer sur le patient dans l’onglet Séances ou Historique).")}</p>
     </Card>
   );
 }
@@ -358,21 +359,21 @@ function CurvesDialog({ episode, onClose }: { episode: CareEpisode; onClose: () 
   const flow = series("bloodFlow", num);
   const venous = series("venousPressure", num);
   const chart = (title: string, points: Array<{ at: number; value: number }>, color: string) => {
-    if (points.length < 1) return <p key={title} className="text-xs text-slate-500">{title} : aucune valeur.</p>;
+    if (points.length < 1) return <p key={title} className="text-xs text-slate-500">{txn(title)} {tx(": aucune valeur.")}</p>;
     const W = 620, H = 120, min = Math.min(...points.map((p) => p.value)), max = Math.max(...points.map((p) => p.value)), t0 = points[0].at, t1 = Math.max(points[points.length - 1].at, t0 + 60_000);
     const x = (t: number) => 40 + ((t - t0) / (t1 - t0)) * (W - 50), y = (v: number) => 10 + (1 - (v - min) / (max - min || 1)) * (H - 30);
     return (
-      <svg key={title} viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950" role="img" aria-label={title}>
-        <text x="40" y="12" fontSize="11" fill="#0A1D3A">{title} ({min}–{max})</text>
+      <svg key={title} viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950" role="img" aria-label={txn(title)}>
+        <text x="40" y="12" fontSize="11" fill="#0A1D3A">{txn(title)} ({txn(min)}–{txn(max)})</text>
         <polyline fill="none" stroke={color} strokeWidth="2" points={points.map((p) => `${x(p.at)},${y(p.value)}`).join(" ")} />
-        {points.map((p, i) => <g key={i}><circle cx={x(p.at)} cy={y(p.value)} r="3" fill={color} /><text x={x(p.at)} y={H - 6} fontSize="9" textAnchor="middle" fill="#64748b">{new Date(p.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</text></g>)}
+        {points.map((p, i) => <g key={i}><circle cx={x(p.at)} cy={y(p.value)} r="3" fill={color} /><text x={x(p.at)} y={H - 6} fontSize="9" textAnchor="middle" fill="#64748b">{txn(new Date(p.at).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" }))}</text></g>)}
       </svg>
     );
   };
   return (
-    <Dialog title={`Courbes de séance — ${patientName(episode.patient)}`} onClose={onClose} wide>
-      {!entries ? <p className="text-sm text-slate-500">Chargement…</p> : <div className="space-y-2">{chart("TA systolique", systolic, "#dc2626")}{chart("Débit sang (ml/min)", flow, "#0d9488")}{chart("Pression veineuse", venous, "#2563eb")}</div>}
-      <p className="mt-2 text-xs text-slate-500">Courbes tracées à partir des relevés saisis. Aucune consigne n’est envoyée au générateur.</p>
+    <Dialog title={tr("Courbes de séance — {0}", patientName(episode.patient))} onClose={onClose} wide>
+      {!entries ? <p className="text-sm text-slate-500">{tx("Chargement…")}</p> : <div className="space-y-2">{txn(chart("TA systolique", systolic, "#dc2626"))}{txn(chart("Débit sang (ml/min)", flow, "#0d9488"))}{txn(chart("Pression veineuse", venous, "#2563eb"))}</div>}
+      <p className="mt-2 text-xs text-slate-500">{tx("Courbes tracées à partir des relevés saisis. Aucune consigne n’est envoyée au générateur.")}</p>
     </Dialog>
   );
 }
@@ -395,19 +396,19 @@ function Consumables({ unitId, sessions, writable, onUse }: { unitId: string; se
   };
   return (
     <div className="space-y-4">
-      <Card title="Consommables par séance">{sessions.length ? <ul className="space-y-1 text-sm">{sessions.map((episode) => <li key={episode.id} className="flex justify-between gap-2"><span>{patientName(episode.patient)}</span>{writable && <Button small tone="secondary" onClick={() => onUse(episode)}>Déclarer les consommables</Button>}</li>)}</ul> : <Empty>Aucune séance ouverte.</Empty>}</Card>
-      <Card title="Réapprovisionnement (lien avec la pharmacie)">
-        {!pharmacy ? <Empty>Aucune unité « Pharmacie » n’est déclarée : créez-la dans Administration › Unités de soins pour envoyer les demandes de stock.</Empty> : (
+      <Card title={tx("Consommables par séance")}>{sessions.length ? <ul className="space-y-1 text-sm">{sessions.map((episode) => <li key={episode.id} className="flex justify-between gap-2"><span>{txn(patientName(episode.patient))}</span>{writable && <Button small tone="secondary" onClick={() => onUse(episode)}>{tx("Déclarer les consommables")}</Button>}</li>)}</ul> : <Empty>{tx("Aucune séance ouverte.")}</Empty>}</Card>
+      <Card title={tx("Réapprovisionnement (lien avec la pharmacie)")}>
+        {!pharmacy ? <Empty>{tx("Aucune unité « Pharmacie » n’est déclarée : créez-la dans Administration › Unités de soins pour envoyer les demandes de stock.")}</Empty> : (
           <div className="grid gap-2 md:grid-cols-[2fr_2fr_auto]">
-            <input className={inputClass} placeholder="Articles et quantités (ex. 20 dialyseurs F8)" value={request.label} onChange={(e) => setRequest({ ...request, label: e.target.value })} />
-            <input className={inputClass} placeholder="Motif (stock bas, rupture…)" value={request.reason} onChange={(e) => setRequest({ ...request, reason: e.target.value })} />
-            <Button disabled={!writable || request.label.trim().length < 2 || !sessions.length} onClick={() => void ask()}>Envoyer</Button>
+            <input className={inputClass} placeholder={tx("Articles et quantités (ex. 20 dialyseurs F8)")} value={request.label} onChange={(e) => setRequest({ ...request, label: e.target.value })} />
+            <input className={inputClass} placeholder={tx("Motif (stock bas, rupture…)")} value={request.reason} onChange={(e) => setRequest({ ...request, reason: e.target.value })} />
+            <Button disabled={!writable || request.label.trim().length < 2 || !sessions.length} onClick={() => void ask()}>{tx("Envoyer")}</Button>
           </div>
         )}
-        {sent && <p className="mt-2 text-sm">{sent}</p>}
-        <p className="mt-2 text-xs text-slate-500">La demande est suivie par la pharmacie dans ses unités (acceptée → en cours → terminée). Le stock officiel reste géré dans le module Pharmacie.</p>
+        {sent && <p className="mt-2 text-sm">{txn(sent)}</p>}
+        <p className="mt-2 text-xs text-slate-500">{tx("La demande est suivie par la pharmacie dans ses unités (acceptée → en cours → terminée). Le stock officiel reste géré dans le module Pharmacie.")}</p>
       </Card>
-      <Card title="Consommés sur 30 jours">{events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id}><span className="text-xs text-slate-500">{timeLabel(event.occurredAt)}</span> {event.summary}</li>)}</ul> : <Empty>Aucune déclaration.</Empty>}</Card>
+      <Card title={tx("Consommés sur 30 jours")}>{events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id}><span className="text-xs text-slate-500">{txn(timeLabel(event.occurredAt))}</span> {txn(event.summary)}</li>)}</ul> : <Empty>{tx("Aucune déclaration.")}</Empty>}</Card>
     </div>
   );
 }
@@ -417,8 +418,8 @@ function Incidents({ unitId, sessions, writable, onDeclare }: { unitId: string; 
   useEffect(() => { void fetchUnitEvents(unitId, { types: ["DIALYSIS_INCIDENT"], from: new Date(Date.now() - 90 * 86_400_000).toISOString() }).then(setEvents).catch(() => undefined); }, [unitId]);
   return (
     <div className="space-y-4">
-      <Card title="Déclarer un incident">{sessions.length ? <ul className="space-y-1 text-sm">{sessions.map((episode) => <li key={episode.id} className="flex justify-between gap-2"><span>{patientName(episode.patient)}</span>{writable && <Button small tone="danger" onClick={() => onDeclare(episode)}>Incident</Button>}</li>)}</ul> : <Empty>Aucune séance ouverte.</Empty>}</Card>
-      <Card title={`Incidents sur 90 jours (${events.length})`}>{events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{timeLabel(event.occurredAt)} · {personName(event.author)}</span><p>{event.summary}</p></li>)}</ul> : <Empty>Aucun incident déclaré.</Empty>}</Card>
+      <Card title={tx("Déclarer un incident")}>{sessions.length ? <ul className="space-y-1 text-sm">{sessions.map((episode) => <li key={episode.id} className="flex justify-between gap-2"><span>{txn(patientName(episode.patient))}</span>{writable && <Button small tone="danger" onClick={() => onDeclare(episode)}>{tx("Incident")}</Button>}</li>)}</ul> : <Empty>{tx("Aucune séance ouverte.")}</Empty>}</Card>
+      <Card title={tr("Incidents sur 90 jours ({0})", events.length)}>{events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{txn(timeLabel(event.occurredAt))} · {txn(personName(event.author))}</span><p>{txn(event.summary)}</p></li>)}</ul> : <Empty>{tx("Aucun incident déclaré.")}</Empty>}</Card>
     </div>
   );
 }
@@ -427,9 +428,9 @@ function Maintenance({ unitId, writable, onLog }: { unitId: string; writable: bo
   const [events, setEvents] = useState<CareEvent[]>([]);
   useEffect(() => { void fetchUnitEvents(unitId, { types: ["MACHINE_MAINTENANCE"], from: new Date(Date.now() - 180 * 86_400_000).toISOString() }).then(setEvents).catch(() => undefined); }, [unitId]);
   return (
-    <Card title="Journal de maintenance des générateurs" actions={writable ? <Button small onClick={onLog}>Consigner une intervention</Button> : undefined}>
-      {events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{timeLabel(event.occurredAt)} · {personName(event.author)}</span><p>{event.summary}</p></li>)}</ul> : <Empty>Aucune intervention consignée sur 6 mois.</Empty>}
-      <p className="mt-2 text-xs text-slate-500">Pour retirer un générateur du service, passez-le « En maintenance » dans l’onglet Machines (motif obligatoire).</p>
+    <Card title={tx("Journal de maintenance des générateurs")} actions={writable ? <Button small onClick={onLog}>{tx("Consigner une intervention")}</Button> : undefined}>
+      {events.length ? <ul className="space-y-1 text-sm">{[...events].reverse().map((event) => <li key={event.id} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800"><span className="text-xs text-slate-500">{txn(timeLabel(event.occurredAt))} · {txn(personName(event.author))}</span><p>{txn(event.summary)}</p></li>)}</ul> : <Empty>{tx("Aucune intervention consignée sur 6 mois.")}</Empty>}
+      <p className="mt-2 text-xs text-slate-500">{tx("Pour retirer un générateur du service, passez-le « En maintenance » dans l’onglet Machines (motif obligatoire).")}</p>
     </Card>
   );
 }
@@ -446,12 +447,12 @@ function Reports({ unitId }: { unitId: string }) {
   const patients = new Set(sessions.map((item) => item.patientId)).size;
   const byType = incidents.reduce<Record<string, number>>((acc, event) => { const key = String(event.payload?.type ?? "Autre"); acc[key] = (acc[key] ?? 0) + 1; return acc; }, {});
   return (
-    <Card title="Activité" actions={<select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>7 jours</option><option value={30}>30 jours</option><option value={90}>90 jours</option></select>}>
+    <Card title={tx("Activité")} actions={<select className={`${inputClass} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>{tx("7 jours")}</option><option value={30}>{tx("30 jours")}</option><option value={90}>{tx("90 jours")}</option></select>}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label="Séances réalisées" value={completed} /><Stat label="Patients dialysés" value={patients} />
-        <Stat label="Incidents déclarés" value={incidents.length} /><Stat label="Incidents / séance" value={completed ? (incidents.length / completed).toFixed(2) : "—"} />
+        <Stat label={tx("Séances réalisées")} value={completed} /><Stat label={tx("Patients dialysés")} value={patients} />
+        <Stat label={tx("Incidents déclarés")} value={incidents.length} /><Stat label={tx("Incidents / séance")} value={completed ? (incidents.length / completed).toFixed(2) : "—"} />
       </div>
-      {Object.keys(byType).length > 0 && <ul className="mt-3 text-sm">{Object.entries(byType).map(([type, count]) => <li key={type}>{type} : {count}</li>)}</ul>}
+      {Object.keys(byType).length > 0 && <ul className="mt-3 text-sm">{Object.entries(byType).map(([type, count]) => <li key={type}>{txn(type)} : {txn(count)}</li>)}</ul>}
     </Card>
   );
 }

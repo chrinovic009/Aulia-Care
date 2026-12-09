@@ -6,6 +6,7 @@ import { InvoicePrintTemplate } from "./InvoicePrintTemplate";
 import { fetchFiscalInvoice, type FiscalInvoice } from "../../api/hospitalFlows";
 import { formatInvoiceId } from "../../utils/formatId";
 import { getClinicDocumentBranding, type ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
+import { appLocale, tx, txn } from "../../i18n";
 
 interface InvoiceDetail {
   id: string;
@@ -365,7 +366,7 @@ const FacturationCaissier: React.FC = () => {
   if (loading) {
     return (
       <div className="p-4 sm:p-6 flex items-center justify-center h-screen">
-        <div className="text-lg text-gray-600">Chargement des factures...</div>
+        <div className="text-lg text-gray-600">{tx("Chargement des factures...")}</div>
       </div>
     );
   }
@@ -415,41 +416,41 @@ const FacturationCaissier: React.FC = () => {
     </style>
     <div id="main-content">
       <div className="p-4 sm:p-6">
-        <h1 className="text-2xl font-semibold mb-4">Facturation</h1>
+        <h1 className="text-2xl font-semibold mb-4">{tx("Facturation")}</h1>
 
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-          {error}
+          {txn(error)}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Montant total</div>
-          <div className="text-xl font-bold">{totals.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF</div>
+          <div className="text-sm text-gray-500">{tx("Montant total")}</div>
+          <div className="text-xl font-bold">{txn(totals.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Soldes à recouvrer</div>
-          <div className="text-xl font-bold text-red-600">{totals.totalDue.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF</div>
+          <div className="text-sm text-gray-500">{tx("Soldes à recouvrer")}</div>
+          <div className="text-xl font-bold text-red-600">{txn(totals.totalDue.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">En attente</div>
-          <div className="text-xl font-bold text-orange-600">{totals.pendingCount}</div>
+          <div className="text-sm text-gray-500">{tx("En attente")}</div>
+          <div className="text-xl font-bold text-orange-600">{txn(totals.pendingCount)}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Payées</div>
-          <div className="text-xl font-bold text-green-600">{totals.paidCount}</div>
+          <div className="text-sm text-gray-500">{tx("Payées")}</div>
+          <div className="text-xl font-bold text-green-600">{txn(totals.paidCount)}</div>
         </div>
         <div className="p-3 bg-white rounded shadow text-center">
-          <div className="text-sm text-gray-500">Partiellement payées</div>
-          <div className="text-xl font-bold text-yellow-600">{totals.partialCount}</div>
+          <div className="text-sm text-gray-500">{tx("Partiellement payées")}</div>
+          <div className="text-xl font-bold text-yellow-600">{txn(totals.partialCount)}</div>
         </div>
       </div>
 
       <div className="mb-4 space-y-3">
         <div>
           <input
-            placeholder="Rechercher facture, patient, dossier, téléphone..."
+            placeholder={tx("Rechercher facture, patient, dossier, téléphone...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full px-3 py-2 border rounded"
@@ -460,25 +461,25 @@ const FacturationCaissier: React.FC = () => {
             onClick={() => setFilterStatus("ALL")}
             className={`px-4 py-2 rounded text-sm ${filterStatus === "ALL" ? "bg-slate-900 text-white" : "bg-white border"}`}
           >
-            Toutes ({invoices.length})
+            {tx("Toutes (")}{invoices.length})
           </button>
           <button
             onClick={() => setFilterStatus("PENDING")}
             className={`px-4 py-2 rounded text-sm ${filterStatus === "PENDING" ? "bg-orange-600 text-white" : "bg-white border"}`}
           >
-            En attente ({totals.pendingCount})
+            {tx("En attente (")}{txn(totals.pendingCount)})
           </button>
           <button
             onClick={() => setFilterStatus("PAID")}
             className={`px-4 py-2 rounded text-sm ${filterStatus === "PAID" ? "bg-green-600 text-white" : "bg-white border"}`}
           >
-            Payées ({totals.paidCount})
+            {tx("Payées (")}{txn(totals.paidCount)})
           </button>
           <button
             onClick={() => setFilterStatus("PARTIALLY_PAID")}
             className={`px-4 py-2 rounded text-sm ${filterStatus === "PARTIALLY_PAID" ? "bg-yellow-600 text-white" : "bg-white border"}`}
           >
-            Partiellement payées ({totals.partialCount})
+            {tx("Partiellement payées (")}{txn(totals.partialCount)})
           </button>
         </div>
       </div>
@@ -487,21 +488,21 @@ const FacturationCaissier: React.FC = () => {
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="p-3 text-left">Facture #</th>
-              <th className="p-3 text-left">Patient</th>
-              <th className="p-3 text-left">Téléphone</th>
-              <th className="p-3 text-right">Montant</th>
-              <th className="p-3 text-right">Solde dû</th>
-              <th className="p-3 text-left">Statut</th>
-              <th className="p-3 text-left">Date d'émission</th>
-              <th className="p-3 text-center">Actions</th>
+              <th className="p-3 text-left">{tx("Facture #")}</th>
+              <th className="p-3 text-left">{tx("Patient")}</th>
+              <th className="p-3 text-left">{tx("Téléphone")}</th>
+              <th className="p-3 text-right">{tx("Montant")}</th>
+              <th className="p-3 text-right">{tx("Solde dû")}</th>
+              <th className="p-3 text-left">{tx("Statut")}</th>
+              <th className="p-3 text-left">{tx("Date d'émission")}</th>
+              <th className="p-3 text-center">{tx("Actions")}</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={8} className="p-4 text-sm text-gray-600 text-center">
-                  Aucune facture trouvée.
+                  {tx("Aucune facture trouvée.")}
                 </td>
               </tr>
             ) : (
@@ -510,26 +511,26 @@ const FacturationCaissier: React.FC = () => {
                 const patient = { firstName, lastName: restNames[restNames.length - 1] || "" };
                 return (
                 <tr key={inv.id} className="border-t hover:bg-gray-50">
-                  <td className="p-3 font-medium text-blue-600">{formatInvoiceId(idx + 1, patient)}</td>
-                  <td className="p-3"><div>{inv.patientName}</div>{inv.type === "SUBSCRIPTION_MONTHLY" && inv.patientCompany ? <div className="mt-1 text-xs font-medium text-aulia-teal">Abonné · {inv.patientCompany}</div> : null}</td>
-                  <td className="p-3 text-sm">{inv.patientPhone || "—"}</td>
+                  <td className="p-3 font-medium text-blue-600">{txn(formatInvoiceId(idx + 1, patient))}</td>
+                  <td className="p-3"><div>{txn(inv.patientName)}</div>{inv.type === "SUBSCRIPTION_MONTHLY" && inv.patientCompany ? <div className="mt-1 text-xs font-medium text-aulia-teal">{tx("Abonné ·")} {txn(inv.patientCompany)}</div> : null}</td>
+                  <td className="p-3 text-sm">{txn(inv.patientPhone) || "—"}</td>
                   <td className="p-3 text-right font-medium">
-                    {inv.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF
+                    {txn(inv.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}
                   </td>
                   <td className={`p-3 text-right font-medium ${inv.balanceDue > 0 ? "text-red-600" : "text-green-600"}`}>
-                    {inv.balanceDue.toLocaleString(undefined, { minimumFractionDigits: 0 })} CDF
+                    {txn(inv.balanceDue.toLocaleString(undefined, { minimumFractionDigits: 0 }))} {tx("CDF")}
                   </td>
                   <td className="p-3">
-                    <span className={getStatusBadge(inv.status)}>{getStatusLabel(inv.status)}</span>
+                    <span className={getStatusBadge(inv.status)}>{txn(getStatusLabel(inv.status))}</span>
                   </td>
-                  <td className="p-3 text-sm">{new Date(inv.issuedAt).toLocaleDateString("fr-FR")}</td>
+                  <td className="p-3 text-sm">{txn(new Date(inv.issuedAt).toLocaleDateString(appLocale()))}</td>
                   <td className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={() => handlePrintInvoice(inv)}
                       className="px-3 py-1 bg-slate-900 text-white rounded text-xs hover:bg-slate-800"
                     >
-                      Imprimer facture
+                      {tx("Imprimer facture")}
                     </button>
                     <button
                       onClick={() => {
@@ -540,16 +541,16 @@ const FacturationCaissier: React.FC = () => {
                       }}
                       className="px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700"
                     >
-                      Prévisualiser
+                      {tx("Prévisualiser")}
                     </button>
                     {inv.type === "SUBSCRIPTION_MONTHLY" && (
                       canSettleSubscriptionInvoice(inv) ? (
                         <button onClick={() => openSettlement(inv)} className="px-3 py-1 rounded text-xs bg-emerald-700 text-white hover:bg-emerald-800">
-                          Enregistrer règlement
+                          {tx("Enregistrer règlement")}
                         </button>
                       ) : inv.balanceDue > 0 ? (
                         <span className="max-w-32 text-xs text-slate-500">
-                          Règlement disponible le {new Date(new Date(inv.dueDate).getTime() - 2 * 86_400_000).toLocaleDateString("fr-FR")}
+                          {tx("Règlement disponible le")} {txn(new Date(new Date(inv.dueDate).getTime() - 2 * 86_400_000).toLocaleDateString(appLocale()))}
                         </span>
                       ) : null
                     )}
@@ -562,7 +563,7 @@ const FacturationCaissier: React.FC = () => {
                         }}
                         className="px-3 py-1 bg-gray-500 text-white rounded text-xs hover:bg-gray-600"
                       >
-                        Fermer aperçu
+                        {tx("Fermer aperçu")}
                       </button>
                     )}
                     {visitSummaries.find((visit) => visit.patientId === inv.patientId)?.patientWorkflowStatus !== "TERMINE" && (
@@ -570,7 +571,7 @@ const FacturationCaissier: React.FC = () => {
                         onClick={() => handlePrintVisit(visitSummaries.find((visit) => visit.patientId === inv.patientId)!)}
                         className="px-3 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700"
                       >
-                        Imprimer visite
+                        {tx("Imprimer visite")}
                       </button>
                     )}
                   </div>
@@ -646,26 +647,26 @@ const FacturationCaissier: React.FC = () => {
     <Modal isOpen={Boolean(settlementInvoice)} onClose={() => !settlementSaving && setSettlementInvoice(null)} className="max-w-lg p-6">
       {settlementInvoice && (
         <section>
-          <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Aulia Care · règlement entreprise</p>
-          <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">Confirmer le paiement</h2>
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Aulia Care · règlement entreprise")}</p>
+          <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">{tx("Confirmer le paiement")}</h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            {settlementInvoice.patientCompany || "Entreprise abonnée"} · solde actuel : <strong>{Number(settlementInvoice.balanceDue).toLocaleString("fr-FR")} CDF</strong>
+            {txn(settlementInvoice.patientCompany) || tx("Entreprise abonnée")} {tx("· solde actuel :")} <strong>{txn(Number(settlementInvoice.balanceDue).toLocaleString(appLocale()))} {tx("CDF")}</strong>
           </p>
-          <p className="mt-1 text-sm text-slate-500">Échéance : {new Date(settlementInvoice.dueDate).toLocaleDateString("fr-FR")}</p>
+          <p className="mt-1 text-sm text-slate-500">{tx("Échéance :")} {txn(new Date(settlementInvoice.dueDate).toLocaleDateString(appLocale()))}</p>
           <label className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm font-medium dark:border-slate-700">
             <input type="checkbox" checked={settlementIsFull} onChange={(event) => setSettlementIsFull(event.target.checked)} />
-            L’entreprise a réglé la totalité de la facture.
+            {tx("L’entreprise a réglé la totalité de la facture.")}
           </label>
           {!settlementIsFull && (
             <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Montant effectivement versé (CDF)
+              {tx("Montant effectivement versé (CDF)")}
               <input type="number" min="1" max={Number(settlementInvoice.balanceDue)} value={settlementAmount} onChange={(event) => setSettlementAmount(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
             </label>
           )}
           <div className="mt-6 flex justify-end gap-3">
-            <button type="button" onClick={() => setSettlementInvoice(null)} disabled={settlementSaving} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700">Annuler</button>
+            <button type="button" onClick={() => setSettlementInvoice(null)} disabled={settlementSaving} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700">{tx("Annuler")}</button>
             <button type="button" onClick={settleSubscriptionInvoice} disabled={settlementSaving} className="rounded-xl bg-aulia-teal px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
-              {settlementSaving ? "Enregistrement…" : settlementIsFull ? "Confirmer le règlement total" : "Enregistrer le paiement partiel"}
+              {settlementSaving ? tx("Enregistrement…") : settlementIsFull ? tx("Confirmer le règlement total") : tx("Enregistrer le paiement partiel")}
             </button>
           </div>
         </section>

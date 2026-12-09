@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { tx, txn } from "../../i18n";
 
 const RhPaie = lazy(() => import("./RhPaie"));
 const RhContrats = lazy(() => import("./RhContrats"));
@@ -24,16 +25,16 @@ export default function RessourcesHumaines() {
   return (
     <section className="space-y-5 p-4 sm:p-6">
       <header>
-        <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Ressources humaines</p>
-        <h1 className="text-2xl font-bold text-aulia-navy dark:text-white">Ressources humaines</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{subtitle}</p>
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Ressources humaines")}</p>
+        <h1 className="text-2xl font-bold text-aulia-navy dark:text-white">{tx("Ressources humaines")}</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{txn(subtitle)}</p>
       </header>
       <nav className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">
         {tabs.map((item) => (
-          <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === item ? "border-aulia-teal text-aulia-teal" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{LABELS[item]}</button>
+          <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === item ? "border-aulia-teal text-aulia-teal" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{txn(LABELS[item])}</button>
         ))}
       </nav>
-      <Suspense fallback={<p className="text-sm text-slate-500">Chargement…</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{tx("Chargement…")}</p>}>
         {tab === "paie" && <RhPaie />}
         {tab === "contrats" && <RhContrats />}
         {tab === "presences" && <RhPresences />}

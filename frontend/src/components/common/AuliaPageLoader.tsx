@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { tx } from "../../i18n";
 
 /* Aulia Care loading animation (the logo drawn, then its heartbeat):
    - the first screen of a visit plays the full drawing once, then the
@@ -67,7 +68,7 @@ export default function AuliaPageLoader() {
       className={`aulia-page-loader${visible ? "" : " aulia-page-loader--hidden"}`}
       aria-busy={visible}
       aria-live="polite"
-      aria-label="Chargement d’Aulia Care"
+      aria-label={tx("Chargement d’Aulia Care")}
     >
       {visible && (
         <img
@@ -80,7 +81,7 @@ export default function AuliaPageLoader() {
           className="aulia-page-loader__gif"
         />
       )}
-      <span className="sr-only">Préparation sécurisée de votre espace de soins.</span>
+      <span className="sr-only">{tx("Préparation sécurisée de votre espace de soins.")}</span>
     </div>
   );
 }

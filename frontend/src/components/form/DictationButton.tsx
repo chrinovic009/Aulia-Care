@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
+import { appLocale, tx, txn } from "../../i18n";
 
 /**
  * Dictation into a text field: the transcript is added to the field, where
@@ -19,7 +20,7 @@ export default function DictationButton({ value, onChange }: { value: string; on
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setNotice("Dictée indisponible hors connexion : saisissez au clavier."); return; }
     try {
       const instance = new Factory();
-      instance.lang = "fr-FR";
+      instance.lang = appLocale();
       instance.continuous = true;
       instance.interimResults = true;
       base.current = value ? `${value.trimEnd()} ` : "";
@@ -42,11 +43,11 @@ export default function DictationButton({ value, onChange }: { value: string; on
   const stop = () => { recognition.current?.stop(); setListening(false); setNotice("Relisez et corrigez le texte dicté avant d’enregistrer."); };
   return (
     <span className="inline-flex flex-col items-end">
-      <button type="button" onClick={listening ? stop : start} aria-pressed={listening} title={listening ? "Arrêter la dictée" : "Dicter"}
+      <button type="button" onClick={listening ? stop : start} aria-pressed={listening} title={listening ? tx("Arrêter la dictée") : tx("Dicter")}
         className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${listening ? "animate-pulse bg-rose-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}>
-        {listening ? <MicOff size={13} /> : <Mic size={13} />}{listening ? "Arrêter" : "Dicter"}
+        {listening ? <MicOff size={13} /> : <Mic size={13} />}{listening ? tx("Arrêter") : tx("Dicter")}
       </button>
-      {notice && <span className="mt-0.5 text-[11px] text-slate-500">{notice}</span>}
+      {notice && <span className="mt-0.5 text-[11px] text-slate-500">{txn(notice)}</span>}
     </span>
   );
 }

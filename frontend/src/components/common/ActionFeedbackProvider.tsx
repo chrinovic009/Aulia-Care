@@ -4,6 +4,7 @@ import {
   ServerCrash, ShieldAlert, TriangleAlert, WifiOff, type LucideIcon,
 } from "lucide-react";
 import type { ErrorIcon } from "../../config/apiErrorPresentation";
+import { tx, txn } from "../../i18n";
 
 export type ActionFeedback = {
   kind: "success" | "error" | "warning";
@@ -50,14 +51,14 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
           <div className="flex items-start gap-4">
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-4 ${tone.ring}`}><Icon size={24} strokeWidth={1.9} /></span>
             <div className="min-w-0">
-              <p className={`text-xs font-bold uppercase tracking-[.16em] ${tone.kicker}`}>Aulia Care · {feedback.kind === "error" ? "action non effectuée" : feedback.kind === "warning" ? "attention" : "action réussie"}</p>
-              <h2 id="aulia-action-feedback-title" className="mt-1 text-lg font-bold leading-6 text-aulia-navy dark:text-white">{feedback.title}</h2>
+              <p className={`text-xs font-bold uppercase tracking-[.16em] ${tone.kicker}`}>{tx("Aulia Care ·")} {feedback.kind === "error" ? tx("action non effectuée") : feedback.kind === "warning" ? tx("attention") : tx("action réussie")}</p>
+              <h2 id="aulia-action-feedback-title" className="mt-1 text-lg font-bold leading-6 text-aulia-navy dark:text-white">{txn(feedback.title)}</h2>
             </div>
           </div>
-          <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{feedback.message}</p>
-          {feedback.hint && <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm leading-6 text-slate-700 dark:bg-slate-900 dark:text-slate-200"><span className="font-semibold">Que faire : </span>{feedback.hint}</p>}
-          {feedback.reference && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Référence de l’erreur : <span className="font-mono font-semibold tracking-wider text-slate-700 dark:text-slate-200">{feedback.reference}</span></p>}
-          <button type="button" onClick={() => setFeedback(null)} className="mt-5 w-full rounded-xl bg-aulia-teal px-4 py-2.5 text-sm font-bold text-white hover:bg-[#087c73]">Compris</button>
+          <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{txn(feedback.message)}</p>
+          {feedback.hint && <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm leading-6 text-slate-700 dark:bg-slate-900 dark:text-slate-200"><span className="font-semibold">{tx("Que faire :")} </span>{txn(feedback.hint)}</p>}
+          {feedback.reference && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{tx("Référence de l’erreur :")} <span className="font-mono font-semibold tracking-wider text-slate-700 dark:text-slate-200">{txn(feedback.reference)}</span></p>}
+          <button type="button" onClick={() => setFeedback(null)} className="mt-5 w-full rounded-xl bg-aulia-teal px-4 py-2.5 text-sm font-bold text-white hover:bg-[#087c73]">{tx("Compris")}</button>
         </section>
       </div>
     </>

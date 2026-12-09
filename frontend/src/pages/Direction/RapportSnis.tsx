@@ -4,6 +4,7 @@ import PageMeta from "../../components/common/PageMeta";
 import { AdminPageShell, Panel, StatCard } from "../Administration/adminUi";
 import { apiFetch } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
+import { appLocale, tx, txn } from "../../i18n";
 
 type Value = { code: string; section: string; label: string; value: number };
 type Report = { period: string; values: Value[]; topDiagnoses: Array<{ label: string; count: number }>; quality: { diagnosesWithoutIcd: number; diagnoses: number } };
@@ -52,50 +53,50 @@ export default function RapportSnis() {
   const setTarget = (code: string, key: "dataElement" | "categoryOptionCombo", value: string) => setMapping((current) => ({ ...current, [code]: { ...(current[code] ?? { dataElement: "" }), [key]: value } }));
 
   return (
-    <AdminPageShell title="Rapport SNIS / DHIS2" subtitle="Rapport mensuel du système national d’information sanitaire calculé à partir des dossiers de l’établissement : consultations par âge et sexe, hospitalisation, maternité, vaccination, maladies prioritaires, décès."
-      actions={<><button className={ghost} onClick={() => void exportCsv("aulia")}><Download size={16} /> CSV lisible</button><button className={btn} onClick={() => void exportCsv("dhis2")}><FileSpreadsheet size={16} /> Export DHIS2</button><button className={ghost} onClick={() => void load()}><RefreshCw size={16} /></button></>}>
-      <PageMeta title="Rapport SNIS" description="Rapport mensuel SNIS et export DHIS2" />
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+    <AdminPageShell title={tx("Rapport SNIS / DHIS2")} subtitle={tx("Rapport mensuel du système national d’information sanitaire calculé à partir des dossiers de l’établissement : consultations par âge et sexe, hospitalisation, maternité, vaccination, maladies prioritaires, décès.")}
+      actions={<><button className={ghost} onClick={() => void exportCsv("aulia")}><Download size={16} /> {tx("CSV lisible")}</button><button className={btn} onClick={() => void exportCsv("dhis2")}><FileSpreadsheet size={16} /> {tx("Export DHIS2")}</button><button className={ghost} onClick={() => void load()}><RefreshCw size={16} /></button></>}>
+      <PageMeta title={tx("Rapport SNIS")} description={tx("Rapport mensuel SNIS et export DHIS2")} />
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{txn(error)}</p>}
+      {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{txn(message)}</p>}
       <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label>Mois <input className={input} type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></label>
-        <button className={ghost} onClick={() => setShowMapping(!showMapping)}><Settings size={16} /> Correspondance DHIS2</button>
+        <label>{tx("Mois")} <input className={input} type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></label>
+        <button className={ghost} onClick={() => setShowMapping(!showMapping)}><Settings size={16} /> {tx("Correspondance DHIS2")}</button>
       </div>
       {report && (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <StatCard icon={<FileSpreadsheet size={18} />} label="Période" value={report.period} />
-            <StatCard icon={<FileSpreadsheet size={18} />} label="Indicateurs" value={report.values.length} />
-            <StatCard icon={<FileSpreadsheet size={18} />} tone={report.quality.diagnosesWithoutIcd ? "amber" : "green"} label="Diagnostics sans code CIM-10" value={`${report.quality.diagnosesWithoutIcd} / ${report.quality.diagnoses}`} hint="Un diagnostic sans code n’est pas compté dans les maladies prioritaires." />
+            <StatCard icon={<FileSpreadsheet size={18} />} label={tx("Période")} value={report.period} />
+            <StatCard icon={<FileSpreadsheet size={18} />} label={tx("Indicateurs")} value={report.values.length} />
+            <StatCard icon={<FileSpreadsheet size={18} />} tone={report.quality.diagnosesWithoutIcd ? "amber" : "green"} label={tx("Diagnostics sans code CIM-10")} value={`${report.quality.diagnosesWithoutIcd} / ${report.quality.diagnoses}`} hint={tx("Un diagnostic sans code n’est pas compté dans les maladies prioritaires.")} />
           </div>
           {showMapping && (
-            <Panel title="Correspondance avec DHIS2" subtitle="Unité d’organisation de l’établissement et, pour chaque indicateur, l’identifiant de l’élément de données (et la combinaison de catégories) de votre instance DHIS2.">
-              <label className="mb-3 block text-sm">Unité d’organisation (orgUnit) <input className={input} value={orgUnit} disabled={!canEdit} onChange={(e) => setOrgUnit(e.target.value)} /></label>
+            <Panel title={tx("Correspondance avec DHIS2")} subtitle={tx("Unité d’organisation de l’établissement et, pour chaque indicateur, l’identifiant de l’élément de données (et la combinaison de catégories) de votre instance DHIS2.")}>
+              <label className="mb-3 block text-sm">{tx("Unité d’organisation (orgUnit)")} <input className={input} value={orgUnit} disabled={!canEdit} onChange={(e) => setOrgUnit(e.target.value)} /></label>
               <div className="max-h-96 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead><tr className="text-left text-slate-500"><th>Code</th><th>Indicateur</th><th>Élément de données</th><th>Combinaison de catégories</th></tr></thead>
+                  <thead><tr className="text-left text-slate-500"><th>{tx("Code")}</th><th>{tx("Indicateur")}</th><th>{tx("Élément de données")}</th><th>{tx("Combinaison de catégories")}</th></tr></thead>
                   <tbody>{report.values.map((row) => (
                     <tr key={row.code} className="border-t border-slate-100 dark:border-slate-800">
-                      <td className="font-mono text-xs">{row.code}</td><td>{row.label}</td>
+                      <td className="font-mono text-xs">{txn(row.code)}</td><td>{txn(row.label)}</td>
                       <td><input className={input} disabled={!canEdit} value={mapping[row.code]?.dataElement ?? ""} onChange={(e) => setTarget(row.code, "dataElement", e.target.value)} /></td>
                       <td><input className={input} disabled={!canEdit} value={mapping[row.code]?.categoryOptionCombo ?? ""} onChange={(e) => setTarget(row.code, "categoryOptionCombo", e.target.value)} /></td>
                     </tr>
                   ))}</tbody>
                 </table>
               </div>
-              {canEdit && <button className={`${btn} mt-3`} onClick={() => void save()}><Save size={16} /> Enregistrer</button>}
+              {canEdit && <button className={`${btn} mt-3`} onClick={() => void save()}><Save size={16} /> {tx("Enregistrer")}</button>}
             </Panel>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
             {sections.map((section) => (
-              <Panel key={section} title={section}>
+              <Panel key={section} title={txn(section)}>
                 <table className="w-full text-sm"><tbody>{report.values.filter((row) => row.section === section).map((row) => (
-                  <tr key={row.code} className="border-t border-slate-100 dark:border-slate-800"><td className="py-1">{row.label}</td><td className="text-right font-semibold">{row.value.toLocaleString("fr-FR")}</td></tr>
+                  <tr key={row.code} className="border-t border-slate-100 dark:border-slate-800"><td className="py-1">{txn(row.label)}</td><td className="text-right font-semibold">{txn(row.value.toLocaleString(appLocale()))}</td></tr>
                 ))}</tbody></table>
               </Panel>
             ))}
-            <Panel title="Dix diagnostics les plus fréquents">
-              {report.topDiagnoses.length ? report.topDiagnoses.map((row) => <p key={row.label} className="flex justify-between text-sm"><span>{row.label}</span><b>{row.count}</b></p>) : <p className="text-sm text-slate-500">Aucun diagnostic sur la période.</p>}
+            <Panel title={tx("Dix diagnostics les plus fréquents")}>
+              {report.topDiagnoses.length ? report.topDiagnoses.map((row) => <p key={row.label} className="flex justify-between text-sm"><span>{txn(row.label)}</span><b>{txn(row.count)}</b></p>) : <p className="text-sm text-slate-500">{tx("Aucun diagnostic sur la période.")}</p>}
             </Panel>
           </div>
         </>

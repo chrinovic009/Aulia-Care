@@ -72,6 +72,9 @@ export class CurrentUserResponseDto {
   profilePhotoUrl?: string;
 
   @Expose()
+  preferredLanguage?: string | null;
+
+  @Expose()
   Employee?: Array<{
     id: string;
     serviceUnitId?: string;

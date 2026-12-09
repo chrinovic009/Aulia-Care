@@ -27,6 +27,7 @@ import SidebarWidget from "./SidebarWidget";
 import { NavGlyph, isAlertTab } from "./NavGlyph";
 import { useNavBadges } from "./useNavBadges";
 import { Modal } from "../components/ui/modal";
+import { tr, tx, txn } from "../i18n";
 
 type NavItem = {
   name: string;
@@ -572,10 +573,10 @@ const AppSidebar: React.FC = () => {
                     : "menu-item-icon-inactive"
                 }`}
               >
-                {nav.icon}
+                {txn(nav.icon)}
               </span>
               {(isExpanded || isHovered || isMobileOpen) && (
-                <span className="menu-item-text">{nav.name}</span>
+                <span className="menu-item-text">{txn(nav.name)}</span>
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronDownIcon
@@ -597,15 +598,15 @@ const AppSidebar: React.FC = () => {
                 className={`menu-item group ${
                   "menu-item-inactive"
                 }`}
-                aria-label={`${nav.name} — option non incluse dans cet abonnement`}
+                aria-label={tr("{0} — option non incluse dans cet abonnement", nav.name)}
               >
                 <span
                   className="menu-item-icon-size menu-item-icon-inactive"
                 >
-                  <span className="relative inline-flex">{nav.icon}<LockIcon className="absolute -bottom-1.5 -right-1.5 size-3.5 rounded-full bg-white p-0.5 text-amber-500 dark:bg-gray-900" /></span>
+                  <span className="relative inline-flex">{txn(nav.icon)}<LockIcon className="absolute -bottom-1.5 -right-1.5 size-3.5 rounded-full bg-white p-0.5 text-amber-500 dark:bg-gray-900" /></span>
                 </span>
                 {(isExpanded || isHovered || isMobileOpen) && (
-                  <><span className="menu-item-text">{nav.name}</span><span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400"><LockIcon className="size-4" /> Premium</span></>
+                  <><span className="menu-item-text">{txn(nav.name)}</span><span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400"><LockIcon className="size-4" /> {tx("Premium")}</span></>
                 )}
               </button>
               ) : (
@@ -619,10 +620,10 @@ const AppSidebar: React.FC = () => {
                     path={nav.path}
                     badges={badges}
                     compact={!isExpanded && !isHovered && !isMobileOpen}
-                    fallback={<span className={`menu-item-icon-size ${isActive(nav.path) ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}>{nav.icon}</span>}
+                    fallback={<span className={`menu-item-icon-size ${isActive(nav.path) ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}>{txn(nav.icon)}</span>}
                   />
                   {(isExpanded || isHovered || isMobileOpen) && (
-                    <span className={`menu-item-text ${isAlertTab(nav.path, badges) ? "font-semibold" : ""}`}>{nav.name}{isAlertTab(nav.path, badges) ? " · sous le seuil" : ""}</span>
+                    <span className={`menu-item-text ${isAlertTab(nav.path, badges) ? "font-semibold" : ""}`}>{txn(nav.name)}{isAlertTab(nav.path, badges) ? tx(" · sous le seuil") : ""}</span>
                   )}
                 </Link>
               )
@@ -652,7 +653,7 @@ const AppSidebar: React.FC = () => {
                           : "menu-dropdown-item-inactive"
                       }`}
                     >
-                      {subItem.name}
+                      {txn(subItem.name)}
                       <span className="flex items-center gap-1 ml-auto">
                         {subItem.new && (
                           <span
@@ -662,7 +663,7 @@ const AppSidebar: React.FC = () => {
                                 : "menu-dropdown-badge-inactive"
                             } menu-dropdown-badge`}
                           >
-                            new
+                            {tx("new")}
                           </span>
                         )}
                         {subItem.pro && (
@@ -673,7 +674,7 @@ const AppSidebar: React.FC = () => {
                                 : "menu-dropdown-badge-inactive"
                             } menu-dropdown-badge`}
                           >
-                            pro
+                            {tx("pro")}
                           </span>
                         )}
                       </span>
@@ -704,26 +705,26 @@ const AppSidebar: React.FC = () => {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="flex w-full flex-col items-center justify-center gap-2 py-8 text-center">
-        <Link to="/" className="flex items-center justify-center" aria-label="Accueil Aulia Care">
+        <Link to="/" className="flex items-center justify-center" aria-label={tx("Accueil Aulia Care")}>
           {isExpanded || isHovered || isMobileOpen ? (
             <>
               <img
                 className="dark:hidden"
                 src="/images/logo/logo.png"
-                alt="Logo"
+                alt={tx("Logo")}
                 width={120}
               />
               <img
                 className="hidden dark:block"
                 src="/images/logo/logo-dark.png"
-                alt="Logo"
+                alt={tx("Logo")}
                 width={120}
               />
             </>
           ) : (
             <img
               src="/images/logo/logo-icon.png"
-              alt="Logo"
+              alt={tx("Logo")}
               width={64}
               height={64}
             />
@@ -734,13 +735,13 @@ const AppSidebar: React.FC = () => {
             {clinicBrand.documentLogoUrl && (
               <img
                 src={clinicBrand.documentLogoUrl}
-                alt={`Logo de ${clinicBrand.brandDisplayName || clinicBrand.name || "l’établissement"}`}
+                alt={tr("Logo de {0}", clinicBrand.brandDisplayName || clinicBrand.name || "l’établissement")}
                 className="h-8 w-8 shrink-0 rounded object-contain"
               />
             )}
             <p className="text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
-              {currentUser?.primaryRole === "PATIENT" ? "Votre établissement : " : "Géré par "}
-              {clinicBrand.brandDisplayName || clinicBrand.name || "votre établissement"}
+              {currentUser?.primaryRole === "PATIENT" ? tx("Votre établissement : ") : tx("Géré par ")}
+              {txn(clinicBrand.brandDisplayName) || txn(clinicBrand.name) || tx("votre établissement")}
             </p>
           </div>
         )}
@@ -758,20 +759,20 @@ const AppSidebar: React.FC = () => {
               >
                 {isExpanded || isHovered || isMobileOpen ? (
                   isReceptionSection
-                    ? "INTERFACE RÉCEPTION"
+                    ? tx("INTERFACE RÉCEPTION")
                     : isAdministrationSection
-                    ? "ADMINISTRATION"
+                    ? tx("ADMINISTRATION")
                     : isPharmacySection
-                    ? "PHARMACIE"
+                    ? tx("PHARMACIE")
                     : isSuperAdminSection
-                    ? "SUPER ADMIN"
+                    ? tx("SUPER ADMIN")
                     : isDeveloperSection
-                    ? "CONFIGURATION DEV"
+                    ? tx("CONFIGURATION DEV")
                     : isCareUnitsSection
-                    ? "UNITÉS DE SOINS"
+                    ? tx("UNITÉS DE SOINS")
                     : currentUser?.primaryRole === "PATIENT"
-                    ? "MON ESPACE PATIENT"
-                    : "MON ESPACE"
+                    ? tx("MON ESPACE PATIENT")
+                    : tx("MON ESPACE")
                 ) : (
                   <HorizontaLDots className="size-6" />
                 )}
@@ -788,7 +789,7 @@ const AppSidebar: React.FC = () => {
                   }`}
                 >
                   {isExpanded || isHovered || isMobileOpen ? (
-                    "Others"
+                    tx("Others")
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -804,12 +805,12 @@ const AppSidebar: React.FC = () => {
     <Modal isOpen={Boolean(lockedItem)} onClose={() => setLockedItem(null)} className="max-w-lg p-0">
       <div className="p-6 sm:p-8">
         <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"><LockIcon className="size-6" /></div>
-        <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Abonnement actuel · {activeSubscriptionLabel}</p>
-        <h2 className="mt-2 text-xl font-semibold text-slate-950 dark:text-white">{lockedItem?.name} n’est pas inclus</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">Cette fonctionnalité nécessite l'abonnement {lockedItem?.layers?.join(" + ")}. Aucun accès ni aucune donnée ne sera ouvert tant que cet abonnement n’est pas activée.</p>
+        <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Abonnement actuel ·")} {txn(activeSubscriptionLabel)}</p>
+        <h2 className="mt-2 text-xl font-semibold text-slate-950 dark:text-white">{txn(lockedItem?.name)} {tx("n’est pas inclus")}</h2>
+        <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{tx("Cette fonctionnalité nécessite l'abonnement")} {txn(lockedItem?.layers?.join(" + "))}{tx(". Aucun accès ni aucune donnée ne sera ouvert tant que cet abonnement n’est pas activée.")}</p>
         <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button type="button" onClick={() => setLockedItem(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Annuler</button>
-          <a href={`mailto:chrinovicnyembo009@gmail.com.local?subject=${encodeURIComponent(`Demande d’activation — ${lockedItem?.name || "Aulia Care"}`)}`} className="rounded-xl bg-aulia-teal px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-aulia-teal/90">Contacter le développeur</a>
+          <button type="button" onClick={() => setLockedItem(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{tx("Annuler")}</button>
+          <a href={`mailto:chrinovicnyembo009@gmail.com.local?subject=${encodeURIComponent(`Demande d’activation — ${lockedItem?.name || "Aulia Care"}`)}`} className="rounded-xl bg-aulia-teal px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-aulia-teal/90">{tx("Contacter le développeur")}</a>
         </div>
       </div>
     </Modal>

@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "../ui/table";
 import Badge from "../ui/badge/Badge";
+import { tx, txn } from "../../i18n";
 
 // Define the TypeScript interface for the table rows
 interface HealthResult {
@@ -117,29 +118,29 @@ export default function RecentOrders() {
       <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Résultats de santé récents
+            {tx("Résultats de santé récents")}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Voici vos examens hospitaliers récents.
+            {tx("Voici vos examens hospitaliers récents.")}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="w-full sm:w-auto">
             <label className="sr-only" htmlFor="search-results">
-              Rechercher
+              {tx("Rechercher")}
             </label>
             <input
               id="search-results"
               type="text"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Recherche libre..."
+              placeholder={tx("Recherche libre...")}
               className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 shadow-theme-xs outline-none transition focus:border-theme-500 focus:ring-2 focus:ring-theme-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:focus:border-theme-400"
             />
           </div>
           <div>
             <label className="sr-only" htmlFor="status-filter">
-              Filtrer par statut
+              {tx("Filtrer par statut")}
             </label>
             <select
               id="status-filter"
@@ -147,10 +148,10 @@ export default function RecentOrders() {
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 shadow-theme-xs outline-none transition focus:border-theme-500 focus:ring-2 focus:ring-theme-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:focus:border-theme-400"
             >
-              <option value="All">Tous les statuts</option>
-              <option value="Normal">Normal</option>
-              <option value="Abnormal">Anormal</option>
-              <option value="Pending">En attente</option>
+              <option value="All">{tx("Tous les statuts")}</option>
+              <option value="Normal">{tx("Normal")}</option>
+              <option value="Abnormal">{tx("Anormal")}</option>
+              <option value="Pending">{tx("En attente")}</option>
             </select>
           </div>
         </div>
@@ -165,31 +166,31 @@ export default function RecentOrders() {
                 isHeader
                 className="py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Examen
+                {tx("Examen")}
               </TableCell>
               <TableCell
                 isHeader
                 className="py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Service
+                {tx("Service")}
               </TableCell>
               <TableCell
                 isHeader
                 className="py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Médecin
+                {tx("Médecin")}
               </TableCell>
               <TableCell
                 isHeader
                 className="py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Date
+                {tx("Date")}
               </TableCell>
               <TableCell
                 isHeader
                 className="py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
               >
-                Résultat
+                {tx("Résultat")}
               </TableCell>
             </TableRow>
           </TableHeader>
@@ -199,20 +200,20 @@ export default function RecentOrders() {
             {filteredResults.map((record) => (
               <TableRow key={record.id} className="">
                 <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                  {record.exam}
+                  {txn(record.exam)}
                 </TableCell>
                 <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                  {record.department}
+                  {txn(record.department)}
                 </TableCell>
                 <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                  {record.doctor}
+                  {txn(record.doctor)}
                 </TableCell>
                 <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                  {record.date}
+                  {txn(record.date)}
                 </TableCell>
                 <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
                   <div className="flex flex-col gap-1">
-                    <span>{record.resultSummary}</span>
+                    <span>{txn(record.resultSummary)}</span>
                     <Badge
                       size="sm"
                       color={
@@ -223,7 +224,7 @@ export default function RecentOrders() {
                           : "error"
                       }
                     >
-                      {record.status === "Abnormal" ? "Anormal" : record.status}
+                      {record.status === "Abnormal" ? tx("Anormal") : txn(record.status)}
                     </Badge>
                   </div>
                 </TableCell>
@@ -235,7 +236,7 @@ export default function RecentOrders() {
                   colSpan={5}
                   className="py-8 text-center text-gray-500 text-theme-sm dark:text-gray-400"
                 >
-                  Aucun résultat ne correspond à votre recherche.
+                  {tx("Aucun résultat ne correspond à votre recherche.")}
                 </TableCell>
               </TableRow>
             )}

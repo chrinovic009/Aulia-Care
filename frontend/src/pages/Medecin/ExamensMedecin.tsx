@@ -20,6 +20,7 @@ import {
   patientSearchText,
   serviceLabel,
 } from "./medecinShared";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type LabResultParameter = {
   labTestParameter?: {
@@ -441,13 +442,13 @@ export default function ExamensMedecin() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Examens medecin | Aulia Care"
-        description="Demandes et resultats d'examens."
+        title={tx("Examens medecin | Aulia Care")}
+        description={tx("Demandes et resultats d'examens.")}
       />
-      <PageBreadcrumb pageTitle="Examens demandes" />
+      <PageBreadcrumb pageTitle={tx("Examens demandes")} />
       <Header
-        title="Examens complementaires"
-        subtitle="Choisir une consultation, demander un examen, puis suivre les resultats."
+        title={tx("Examens complementaires")}
+        subtitle={tx("Choisir une consultation, demander un examen, puis suivre les resultats.")}
       />
       {patients.length === 0 ? (
         <EmptyState />
@@ -466,7 +467,7 @@ export default function ExamensMedecin() {
           <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             {message && (
               <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-                {message}
+                {txn(message)}
               </div>
             )}
             {selectedPatient && selectedConsultation ? (
@@ -474,11 +475,11 @@ export default function ExamensMedecin() {
                 <PatientHeader patient={selectedPatient} />
                 <div className="mt-5 grid gap-4 xl:grid-cols-2">
                   <div className="rounded-2xl border border-aulia-teal/20 bg-aulia-mist/50 p-4 text-sm text-aulia-navy dark:bg-aulia-teal/10 dark:text-aulia-mist">
-                    Les nouvelles demandes sont créées depuis la consultation médicale, dans l’étape <strong>Examens complémentaires</strong>. Cette page présente uniquement les demandes et leurs résultats.
+                    {tx("Les nouvelles demandes sont créées depuis la consultation médicale, dans l’étape")} <strong>{tx("Examens complémentaires")}</strong>{tx(". Cette page présente uniquement les demandes et leurs résultats.")}
                   </div>
-                  {selectedConsultation?.id === "__legacy_exam_panel_disabled__" && <Panel title="Nouvelle demande">
+                  {selectedConsultation?.id === "__legacy_exam_panel_disabled__" && <Panel title={tx("Nouvelle demande")}>
                     <Select
-                      label="Consultation"
+                      label={tx("Consultation")}
                       value={selectedConsultation.id}
                       onChange={setSelectedConsultationId}
                       options={(selectedPatient.consultations || []).map(
@@ -490,7 +491,7 @@ export default function ExamensMedecin() {
                       )}
                     />
                     <Select
-                      label="Departement paramedical"
+                      label={tx("Departement paramedical")}
                       value={form.departmentId}
                       onChange={(value) =>
                         setForm((current) => ({
@@ -510,7 +511,7 @@ export default function ExamensMedecin() {
                     />
                     <label className="block text-sm">
                       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                        Examen d'imagerie
+                        {tx("Examen d'imagerie")}
                       </span>
                       <select
                         value={form.imagingCatalogueId}
@@ -529,45 +530,45 @@ export default function ExamensMedecin() {
                         }}
                         className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                       >
-                        <option value="">Choisir un examen d'imagerie</option>
+                        <option value="">{tx("Choisir un examen d'imagerie")}</option>
                         {imagingCatalogue.map((item) => (
                           <option
                             key={item.id}
                             value={item.id}
-                          >{`${item.name} (${item.modality}) - ${Number(item.price || 0).toLocaleString("fr-FR")} CDF`}</option>
+                          >{tr("{0} ({1}) - {2} CDF", item.name, item.modality, Number(item.price || 0).toLocaleString(appLocale()))}</option>
                         ))}
                       </select>
                     </label>
                     {selectedImagingItem ? (
                       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-950">
                         <p className="font-semibold text-slate-900 dark:text-white">
-                          {selectedImagingItem.name}
+                          {txn(selectedImagingItem.name)}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {selectedImagingItem.description ||
-                            "Aucune description disponible."}
+                          {txn(selectedImagingItem.description) ||
+                            tx("Aucune description disponible.")}
                         </p>
                         <p className="mt-2 text-xs text-slate-500">
-                          Modalité: {selectedImagingItem.modality}
+                          {tx("Modalité:")} {txn(selectedImagingItem.modality)}
                         </p>
                         <p className="text-xs text-slate-500">
-                          Catégorie: {selectedImagingItem.category || "Général"}
+                          {tx("Catégorie:")} {txn(selectedImagingItem.category) || tx("Général")}
                         </p>
                         <p className="text-xs text-slate-500">
-                          Incidences possibles:{" "}
-                          {selectedImagingItem.availableIncidences.join(", ") ||
-                            "Aucune"}
+                          {tx("Incidences possibles:")}{" "}
+                          {txn(selectedImagingItem.availableIncidences.join(", ")) ||
+                            tx("Aucune")}
                         </p>
                         <p className="text-xs text-slate-500">
-                          Contraste autorisé:{" "}
-                          {selectedImagingItem.supportsContrast ? "Oui" : "Non"}
+                          {tx("Contraste autorisé:")}{" "}
+                          {selectedImagingItem.supportsContrast ? tx("Oui") : tx("Non")}
                         </p>
                       </div>
                     ) : null}
                     {selectedImagingItem ? (
                       <>
                         <Input
-                          label="Partie du corps"
+                          label={tx("Partie du corps")}
                           value={form.bodyPart}
                           onChange={(value) =>
                             setForm((current) => ({
@@ -577,7 +578,7 @@ export default function ExamensMedecin() {
                           }
                         />
                         <Select
-                          label="Urgence"
+                          label={tx("Urgence")}
                           value={form.urgency}
                           onChange={(value) =>
                             setForm((current) => ({
@@ -593,7 +594,7 @@ export default function ExamensMedecin() {
                         />
                         <label className="block text-sm">
                           <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                            Incidences demandées
+                            {tx("Incidences demandées")}
                           </span>
                           <input
                             value={form.selectedIncidences}
@@ -603,7 +604,7 @@ export default function ExamensMedecin() {
                                 selectedIncidences: event.target.value,
                               }))
                             }
-                            placeholder="Ex: Face, Profil gauche"
+                            placeholder={tx("Ex: Face, Profil gauche")}
                             className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           />
                         </label>
@@ -620,12 +621,12 @@ export default function ExamensMedecin() {
                             className="h-4 w-4 rounded border-slate-300 text-slate-900"
                           />
                           <span className="font-medium text-slate-600 dark:text-slate-300">
-                            Contraste requis
+                            {tx("Contraste requis")}
                           </span>
                         </label>
                         {form.contrastAgentUsed ? (
                           <Textarea
-                            label="Détails contraste"
+                            label={tx("Détails contraste")}
                             value={form.contrastDetails}
                             onChange={(value) =>
                               setForm((current) => ({
@@ -636,7 +637,7 @@ export default function ExamensMedecin() {
                           />
                         ) : null}
                         <Textarea
-                          label="Protocole / remarques"
+                          label={tx("Protocole / remarques")}
                           value={form.protocolNotes}
                           onChange={(value) =>
                             setForm((current) => ({
@@ -651,7 +652,7 @@ export default function ExamensMedecin() {
                       <div className="space-y-2">
                         <label className="block text-sm">
                           <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-                            Examen du catalogue laboratoire
+                            {tx("Examen du catalogue laboratoire")}
                           </span>
                           <select
                             value=""
@@ -667,12 +668,12 @@ export default function ExamensMedecin() {
                             }}
                             className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                           >
-                            <option value="">Choisir un examen</option>
+                            <option value="">{tx("Choisir un examen")}</option>
                             {labTests.map((test) => (
                               <option
                                 key={test.id}
                                 value={test.id}
-                              >{`${test.name} - ${Number(test.price || 0).toLocaleString("fr-FR")} CDF - ${test.turnaroundTimeMinutes ? formatDuration(test.turnaroundTimeMinutes) : "-"}`}</option>
+                              >{tr("{0} - {1} CDF - {2}", test.name, Number(test.price || 0).toLocaleString(appLocale()), test.turnaroundTimeMinutes ? formatDuration(test.turnaroundTimeMinutes) : "-")}</option>
                             ))}
                           </select>
                         </label>
@@ -685,11 +686,11 @@ export default function ExamensMedecin() {
                               >
                                 <div>
                                   <p className="font-medium text-slate-800 dark:text-slate-100">
-                                    {test.name}
+                                    {txn(test.name)}
                                   </p>
                                   <p className="text-xs text-slate-500">
-                                    {test.section?.name || "-"} •{" "}
-                                    {test.category?.name || "-"}
+                                    {txn(test.section?.name) || "-"} •{" "}
+                                    {txn(test.category?.name) || "-"}
                                   </p>
                                 </div>
                                 <button
@@ -701,7 +702,7 @@ export default function ExamensMedecin() {
                                   }
                                   className="text-xs font-semibold text-rose-600"
                                 >
-                                  Retirer
+                                  {tx("Retirer")}
                                 </button>
                               </div>
                             ))}
@@ -710,7 +711,7 @@ export default function ExamensMedecin() {
                       </div>
                     ) : (
                       <Select
-                        label="Service demande"
+                        label={tx("Service demande")}
                         value={form.serviceId}
                         onChange={(value) =>
                           setForm((current) => ({
@@ -733,17 +734,16 @@ export default function ExamensMedecin() {
                       <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
                         {selectedLabTests.map((test) => (
                           <div key={test.id} className="mb-2 last:mb-0">
-                            <span className="font-semibold">{test.name}</span> —
-                            Section: {test.section?.name || "-"} | Catégorie:{" "}
-                            {test.category?.name || "-"} | Prix:{" "}
-                            {Number(test.price || 0).toLocaleString("fr-FR")}{" "}
-                            CDF | Délai: {test.turnaroundTimeMinutes ? formatDuration(test.turnaroundTimeMinutes) : "-"}
+                            <span className="font-semibold">{txn(test.name)}</span> {tx("— Section:")} {txn(test.section?.name) || "-"} {tx("| Catégorie:")}{" "}
+                            {txn(test.category?.name) || "-"} {tx("| Prix:")}{" "}
+                            {txn(Number(test.price || 0).toLocaleString(appLocale()))}{" "}
+                            {tx("CDF | Délai:")} {test.turnaroundTimeMinutes ? txn(formatDuration(test.turnaroundTimeMinutes)) : "-"}
                           </div>
                         ))}
                       </div>
                     ) : null}
                     <Input
-                      label="Specimen / precision"
+                      label={tx("Specimen / precision")}
                       value={form.specimenType}
                       onChange={(value) =>
                         setForm((current) => ({
@@ -753,7 +753,7 @@ export default function ExamensMedecin() {
                       }
                     />
                     <Select
-                      label="Priorite"
+                      label={tx("Priorite")}
                       value={form.priority}
                       onChange={(value) =>
                         setForm((current) => ({ ...current, priority: value }))
@@ -765,7 +765,7 @@ export default function ExamensMedecin() {
                       ]}
                     />
                     <Textarea
-                      label="Notes cliniques"
+                      label={tx("Notes cliniques")}
                       value={form.notes}
                       onChange={(value) =>
                         setForm((current) => ({ ...current, notes: value }))
@@ -776,10 +776,10 @@ export default function ExamensMedecin() {
                       onClick={submit}
                       className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600"
                     >
-                      Envoyer la demande
+                      {tx("Envoyer la demande")}
                     </button>
                   </Panel>}
-                  <Panel title="Demandes et resultats">
+                  <Panel title={tx("Demandes et resultats")}>
                     {(
                       selectedPatient.labRequests ||
                       selectedPatient.imagingRequests ||
@@ -792,7 +792,7 @@ export default function ExamensMedecin() {
                           <div className="space-y-3">
                             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-950">
                               <p className="font-semibold text-slate-900 dark:text-white">
-                                Demandes d'imagerie récentes
+                                {tx("Demandes d'imagerie récentes")}
                               </p>
                             </div>
                             {recentImagingRequests.map((request) => (
@@ -803,24 +803,24 @@ export default function ExamensMedecin() {
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div>
                                     <p className="font-semibold text-slate-900 dark:text-white">
-                                      {request.modality} -{" "}
-                                      {request.bodyPart || "Imagerie"}
+                                      {txn(request.modality)} -{" "}
+                                      {txn(request.bodyPart) || tx("Imagerie")}
                                     </p>
                                     <p className="mt-1 text-xs text-slate-500">
-                                      {formatDateTime(request.createdAt)}
+                                      {txn(formatDateTime(request.createdAt))}
                                     </p>
                                   </div>
                                   <span className="inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
-                                    {request.status || "REQUESTED"}
+                                    {txn(request.status) || tx("REQUESTED")}
                                   </span>
                                 </div>
                                 {request.report?.impression ? (
                                   <p className="mt-3 text-slate-600 dark:text-slate-300">
-                                    Impression: {request.report.impression}
+                                    {tx("Impression:")} {txn(request.report.impression)}
                                   </p>
                                 ) : (
                                   <p className="mt-3 text-slate-600 dark:text-slate-300">
-                                    Aucun rapport disponible.
+                                    {tx("Aucun rapport disponible.")}
                                   </p>
                                 )}
                               </div>
@@ -831,7 +831,7 @@ export default function ExamensMedecin() {
                           <div className="space-y-3">
                             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-950">
                               <p className="font-semibold text-slate-900 dark:text-white">
-                                Demandes de laboratoire récentes
+                                {tx("Demandes de laboratoire récentes")}
                               </p>
                             </div>
                             {recentLabRequests.map((request) => {
@@ -847,27 +847,27 @@ export default function ExamensMedecin() {
                                   <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                       <p className="font-semibold text-slate-900 dark:text-white">
-                                        {request.specimenType || "Examen"}
+                                        {txn(request.specimenType) || tx("Examen")}
                                       </p>
                                       <p className="mt-1 text-xs text-slate-500">
-                                        {formatDateTime(request.requestedAt)}
+                                        {txn(formatDateTime(request.requestedAt))}
                                       </p>
                                     </div>
                                     <span
                                       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${viewState.badgeClassName}`}
                                     >
-                                      {viewState.badgeLabel}
+                                      {txn(viewState.badgeLabel)}
                                     </span>
                                   </div>
                                   <p className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                    {formatLabStatus(request.status)}
+                                    {txn(formatLabStatus(request.status))}
                                   </p>
                                   <p className="mt-3 text-slate-600 dark:text-slate-300">
-                                    {viewState.message}
+                                    {txn(viewState.message)}
                                   </p>
                                   {viewState.showResults ? (
                                     <div className="mt-3 space-y-2">
-                                      {(() => {
+                                      {txn((() => {
                                         const examName =
                                           (request as any).examName ||
                                           request.specimenType ||
@@ -890,8 +890,7 @@ export default function ExamensMedecin() {
                                           if (params.length === 0)
                                             return (
                                               <p className="text-sm text-slate-500">
-                                                Aucun sous-examen NFS
-                                                disponible.
+                                                {tx("Aucun sous-examen NFS disponible.")}
                                               </p>
                                             );
                                           return params.map(
@@ -901,7 +900,7 @@ export default function ExamensMedecin() {
                                                 className="rounded-lg border border-slate-200 bg-white/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/70"
                                               >
                                                 <p className="font-medium text-slate-700 dark:text-slate-200 whitespace-pre-line">
-                                                  {formatLabResultParameter(p)}
+                                                  {txn(formatLabResultParameter(p))}
                                                 </p>
                                               </div>
                                             ),
@@ -914,22 +913,22 @@ export default function ExamensMedecin() {
                                               className="rounded-lg border border-slate-200 bg-white/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/70"
                                             >
                                               <p className="font-medium text-slate-700 dark:text-slate-200 whitespace-pre-line">
-                                                {formatLabResultTextWithReference(
+                                                {txn(formatLabResultTextWithReference(
                                                   result,
-                                                )}
+                                                ))}
                                                 {result.verified
-                                                  ? " • Validé"
+                                                  ? tx(" • Validé")
                                                   : ""}
                                               </p>
                                               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                                                Interprétation :{" "}
-                                                {result.interpretation ||
-                                                  "Aucune interprétation fournie."}
+                                                {tx("Interprétation :")}{" "}
+                                                {txn(result.interpretation) ||
+                                                  tx("Aucune interprétation fournie.")}
                                               </p>
                                             </div>
                                           ),
                                         );
-                                      })()}
+                                      })())}
                                     </div>
                                   ) : null}
                                 </div>
@@ -956,9 +955,9 @@ function Header({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
-        {title}
+        {txn(title)}
       </h1>
-      <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
+      <p className="mt-2 text-sm text-slate-500">{txn(subtitle)}</p>
     </section>
   );
 }
@@ -981,7 +980,7 @@ function PatientList({
       <input
         value={query}
         onChange={(event) => onQuery(event.target.value)}
-        placeholder="Rechercher patient..."
+        placeholder={tx("Rechercher patient...")}
         className="mb-4 w-full rounded-lg border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
       />{" "}
       <div className="space-y-3">
@@ -992,10 +991,10 @@ function PatientList({
             className={`w-full rounded-lg border p-3 text-left ${selectedId === patient.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}
           >
             <p className="font-semibold text-slate-900 dark:text-white">
-              {formatDoctorPatientName(patient)}
+              {txn(formatDoctorPatientName(patient))}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {serviceLabel(patient)}
+              {txn(serviceLabel(patient))}
             </p>
           </button>
         ))}
@@ -1008,15 +1007,15 @@ function PatientHeader({ patient }: { patient: DoctorPatient }) {
   return (
     <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
       <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-        {formatDoctorPatientName(patient)}
+        {txn(formatDoctorPatientName(patient))}
       </h2>
       <p className="text-sm text-slate-500">
-        {serviceLabel(patient)} - {workflowStatusLabel(patient.workflowStatus)}
+        {txn(serviceLabel(patient))} - {txn(workflowStatusLabel(patient.workflowStatus))}
       </p>
       <span
         className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${patient.access?.canWrite ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}
       >
-        {patient.access?.canWrite ? "Ecriture autorisee" : "Lecture seule"}
+        {patient.access?.canWrite ? tx("Ecriture autorisee") : tx("Lecture seule")}
       </span>
     </div>
   );
@@ -1031,7 +1030,7 @@ function Panel({
 }) {
   return (
     <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-      <h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3>
+      <h3 className="font-semibold text-slate-900 dark:text-white">{txn(title)}</h3>
       <div className="mt-3 space-y-3">{children}</div>
     </div>
   );
@@ -1049,7 +1048,7 @@ function Input({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <input
         value={value}
@@ -1072,7 +1071,7 @@ function Textarea({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <textarea
         value={value}
@@ -1098,7 +1097,7 @@ function Select({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
-        {label}
+        {txn(label)}
       </span>
       <select
         value={value}
@@ -1107,7 +1106,7 @@ function Select({
       >
         {options.map(([key, label]) => (
           <option key={key} value={key}>
-            {label}
+            {txn(label)}
           </option>
         ))}
       </select>
@@ -1118,8 +1117,7 @@ function Select({
 function EmptyState() {
   return (
     <div className="mt-6 rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-      Aucune consultation disponible. Cet onglet apparait utilement lorsqu'au
-      moins une consultation existe.
+      {tx("Aucune consultation disponible. Cet onglet apparait utilement lorsqu'au moins une consultation existe.")}
     </div>
   );
 }
@@ -1127,7 +1125,7 @@ function EmptyState() {
 function SmallEmpty() {
   return (
     <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-950">
-      Aucune donnee disponible.
+      {tx("Aucune donnee disponible.")}
     </p>
   );
 }

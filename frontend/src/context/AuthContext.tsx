@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { getAuthHeaders } from "../config/api";
+import { chooseLanguage, currentLanguage, isLanguage } from "../i18n";
 
 export type RoleSlug =
   | "DEV"
@@ -70,6 +71,8 @@ export interface AuthUser {
   linkedinUrl?: string;
   bio?: string;
   profilePhotoUrl?: string;
+  /** Interface language chosen by the user ("fr" or "en"). */
+  preferredLanguage?: string | null;
 
   Employee?: Array<{
     id: string;
@@ -317,6 +320,12 @@ export function AuthProvider({
 
   const [restrictedAccount, setRestrictedAccount] =
     useState<AuthUser | null>(null);
+
+  // The language saved on the account follows the user from one device to another.
+  useEffect(() => {
+    const preferred = currentUser?.preferredLanguage;
+    if (isLanguage(preferred) && preferred !== currentLanguage()) chooseLanguage(preferred);
+  }, [currentUser?.preferredLanguage]);
 
   const [isLoading, setIsLoading] =
     useState(true);

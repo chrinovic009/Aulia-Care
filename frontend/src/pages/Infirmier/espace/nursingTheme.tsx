@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ActDefinition, ActValue, NursingActView, NursingCatalogue, NursingFamilyCode } from "../../../api/nursing";
+import { appLocale } from "../../../i18n";
 
 /** Icons named by the nursing catalogue (server side). */
 const ICONS: Record<string, LucideIcon> = {
@@ -78,10 +79,10 @@ export const FAMILY_THEME: Record<NursingFamilyCode, FamilyTheme> = {
 };
 
 export const formatDateTime = (value?: string | null) =>
-  value ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
+  value ? new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
 
 export const formatDay = (value?: string | null) =>
-  value ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(value)) : "—";
+  value ? new Intl.DateTimeFormat(appLocale(), { day: "numeric", month: "long" }).format(new Date(value)) : "—";
 
 export const timeAgo = (value: string) => {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60_000));

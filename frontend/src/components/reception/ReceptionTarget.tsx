@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchAppointmentsFromDatabase, fetchPatientsFromDatabase, PatientRecord } from "../../api/reception";
+import { tx, txn } from "../../i18n";
 
 export default function ReceptionAssistantIA() {
   const [patients, setPatients] = useState<PatientRecord[]>([]);
@@ -87,13 +88,13 @@ export default function ReceptionAssistantIA() {
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Suivi opérationnel - Réception</h3>
-            <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">Indicateurs calculés à partir des données de la base</p>
+            <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{tx("Suivi opérationnel - Réception")}</h3>
+            <p className="mt-1 text-gray-500 text-theme-sm dark:text-gray-400">{tx("Indicateurs calculés à partir des données de la base")}</p>
           </div>
 
           <div className="flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 dark:bg-emerald-500/10">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Données API</span>
+            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{tx("Données API")}</span>
           </div>
         </div>
 
@@ -102,36 +103,36 @@ export default function ReceptionAssistantIA() {
 
           {/* Patients */}
           <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-xs text-gray-500 dark:text-gray-400">Patients en attente</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Patients en attente")}</p>
             <h4 className="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{waiting.length}</h4>
-            <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Temps moyen : {avgWaitMinutes} min</p>
+            <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{tx("Temps moyen :")} {txn(avgWaitMinutes)} {tx("min")}</p>
           </div>
 
           {/* Urgences */}
           <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-xs text-gray-500 dark:text-gray-400">Cas prioritaires</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Cas prioritaires")}</p>
             <h4 className="mt-2 text-2xl font-bold text-red-600 dark:text-red-400">{urgent.length}</h4>
-            <p className="mt-1 text-xs text-red-500">Prise en charge immédiate</p>
+            <p className="mt-1 text-xs text-red-500">{tx("Prise en charge immédiate")}</p>
           </div>
 
           {/* Satisfaction */}
           <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-xs text-gray-500 dark:text-gray-400">Orientation vers les soins</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Orientation vers les soins")}</p>
             <h4 className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{orientationPct === null ? "—" : `${orientationPct}%`}</h4>
-            <p className="mt-1 text-xs text-emerald-500">Sur les patients actuellement en attente</p>
+            <p className="mt-1 text-xs text-emerald-500">{tx("Sur les patients actuellement en attente")}</p>
           </div>
         </div>
 
         {/* Footer */}
         <p className="mx-auto mt-6 max-w-[600px] text-center text-sm leading-6 text-gray-500 dark:text-gray-400">
-          {statusMessage}
+          {txn(statusMessage)}
         </p>
       </div>
 
       {/* Bottom Stats */}
       <div className="flex flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-center sm:text-left">
-          <p className="text-xs text-gray-500 dark:text-gray-400">Orientés vers l’infirmerie aujourd’hui</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Orientés vers l’infirmerie aujourd’hui")}</p>
           <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90">
             {patients.filter((p) => {
               if (p.workflowStatus !== "EN_ATTENTE_INFIRMERIE") return false;
@@ -139,24 +140,24 @@ export default function ReceptionAssistantIA() {
               const createdAt = new Date(p.createdAt);
               createdAt.setHours(0, 0, 0, 0);
               return createdAt.getTime() === new Date().setHours(0, 0, 0, 0);
-            }).length} patients
+            }).length} {tx("patients")}
           </p>
         </div>
 
         <div className="hidden h-10 w-px bg-gray-200 dark:bg-gray-800 sm:block"></div>
 
         <div className="text-center sm:text-left">
-          <p className="text-xs text-gray-500 dark:text-gray-400">Rendez-vous prévus aujourd’hui</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Rendez-vous prévus aujourd’hui")}</p>
           <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90">
-            {todayAppointments === null ? "Indisponible" : todayAppointments}
+            {todayAppointments === null ? tx("Indisponible") : txn(todayAppointments)}
           </p>
         </div>
 
         <div className="hidden h-10 w-px bg-gray-200 dark:bg-gray-800 sm:block"></div>
 
         <div className="text-center sm:text-left">
-          <p className="text-xs text-gray-500 dark:text-gray-400">Temps moyen d’attente</p>
-          <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90">{avgWaitMinutes} min</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Temps moyen d’attente")}</p>
+          <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90">{txn(avgWaitMinutes)} {tx("min")}</p>
         </div>
       </div>
     </div>

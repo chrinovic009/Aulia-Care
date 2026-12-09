@@ -1,5 +1,6 @@
 import type React from "react";
 import type { FC } from "react";
+import { txn } from "../../../i18n";
 
 interface InputProps {
   type?: "text" | "number" | "email" | "password" | "date" | "time" | string;
@@ -52,7 +53,7 @@ const Input: FC<InputProps> = ({
         type={type}
         id={id}
         name={name}
-        placeholder={placeholder}
+        placeholder={txn(placeholder)}
         value={value}
         onChange={onChange}
         min={min}
@@ -72,7 +73,7 @@ const Input: FC<InputProps> = ({
               : "text-gray-500"
           }`}
         >
-          {hint}
+          {txn(hint)}
         </p>
       )}
     </div>

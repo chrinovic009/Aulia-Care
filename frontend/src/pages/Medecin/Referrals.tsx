@@ -5,11 +5,12 @@ import PageMeta from '../../components/common/PageMeta';
 import { apiFetch } from '../../config/api';
 import { referrals, mutation, type Referral } from '../../api/governance';
 import { useAuth } from '../../context/AuthContext';
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 const status: Record<string, string> = { REQUESTED: 'Demandé', ACCEPTED: 'Pris en charge', REJECTED: 'Refusé', CANCELLED: 'Annulé', COMPLETED: 'Réponse transmise' };
 const sourceLabel: Record<string, string> = { CONSULTATION: 'consultation', SEJOUR: 'hospitalisation', EPISODE: 'épisode de soins' };
 type Source = { kind?: string; chiefComplaint?: string | null; diagnosis?: string | null; clinicalSummary?: string | null; status: string };
-const when = (value?: string | null) => (value ? new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+const when = (value?: string | null) => (value ? new Date(value).toLocaleString(appLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 /**
  * Requests received and sent. A request addressed to my specialty is shown
@@ -54,25 +55,25 @@ export default function Referrals() {
     return (
       <article className="governance-referral" key={r.id}>
         <header className="governance-header">
-          <h2>{r.patient.firstName} {r.patient.lastName}</h2>
-          <span>{r.kindLabel} · {status[r.status] ?? r.status} · {r.urgency === 'URGENT' ? 'Urgent' : 'Habituel'}{r.escalatedAt ? ' · garde alertée' : ''}</span>
+          <h2>{txn(r.patient.firstName)} {txn(r.patient.lastName)}</h2>
+          <span>{txn(r.kindLabel)} · {txn(status[r.status]) ?? txn(r.status)} · {r.urgency === 'URGENT' ? tx('Urgent') : tx('Habituel')}{r.escalatedAt ? tx(' · garde alertée') : ''}</span>
         </header>
-        <p>{r.sender.displayName} → {r.recipient ? `${r.recipient.displayName}${r.recipient.specialty ? ` · ${r.recipient.specialty}` : ''}` : `spécialité « ${r.targetSpecialty} » (premier disponible)`} · depuis une {sourceLabel[r.sourceKind] ?? 'consultation'} · {when(r.createdAt)}</p>
-        <p className="governance-question">{r.question}</p>
-        <Button variant="outline" onClick={() => void source(r)}>Lire le dossier source</Button>
-        {sources[r.id] && <div className="governance-source"><h3>Dossier source · lecture seule</h3><p>{sources[r.id].chiefComplaint}</p><p>{sources[r.id].diagnosis}</p><pre>{sources[r.id].clinicalSummary}</pre></div>}
-        {r.response && <p>{r.status === 'COMPLETED' ? 'Réponse' : 'Motif'} : {r.response}{r.responseSignedAt ? ` — avis signé le ${when(r.responseSignedAt)}` : ''}</p>}
-        {r.billingNote && <p className="governance-notice">{r.billingNote}</p>}
-        {r.invoiceId && r.status === 'ACCEPTED' && <p className="governance-notice">Consultation spécialisée facturée : le patient passe à la caisse.</p>}
+        <p>{txn(r.sender.displayName)} → {r.recipient ? `${r.recipient.displayName}${r.recipient.specialty ? ` · ${r.recipient.specialty}` : ''}` : tr("spécialité « {0} » (premier disponible)", r.targetSpecialty)} {tx("· depuis une")} {txn(sourceLabel[r.sourceKind]) ?? tx('consultation')} · {txn(when(r.createdAt))}</p>
+        <p className="governance-question">{txn(r.question)}</p>
+        <Button variant="outline" onClick={() => void source(r)}>{tx("Lire le dossier source")}</Button>
+        {sources[r.id] && <div className="governance-source"><h3>{tx("Dossier source · lecture seule")}</h3><p>{txn(sources[r.id].chiefComplaint)}</p><p>{txn(sources[r.id].diagnosis)}</p><pre>{sources[r.id].clinicalSummary}</pre></div>}
+        {r.response && <p>{r.status === 'COMPLETED' ? tx('Réponse') : tx('Motif')} : {txn(r.response)}{r.responseSignedAt ? tr(" — avis signé le {0}", when(r.responseSignedAt)) : ''}</p>}
+        {r.billingNote && <p className="governance-notice">{txn(r.billingNote)}</p>}
+        {r.invoiceId && r.status === 'ACCEPTED' && <p className="governance-notice">{tx("Consultation spécialisée facturée : le patient passe à la caisse.")}</p>}
         {(r.canTake || ['REQUESTED', 'ACCEPTED'].includes(r.status) && (mine || sent)) && (
           <>
-            <label>{mine && r.status === 'ACCEPTED' && r.signsOnRequest ? 'Votre avis (signé tel quel)' : 'Réponse ou motif'}<textarea value={responses[r.id] || ''} onChange={(event) => setResponses({ ...responses, [r.id]: event.target.value })} rows={r.signsOnRequest && mine ? 5 : 2} /></label>
+            <label>{mine && r.status === 'ACCEPTED' && r.signsOnRequest ? tx('Votre avis (signé tel quel)') : tx('Réponse ou motif')}<textarea value={responses[r.id] || ''} onChange={(event) => setResponses({ ...responses, [r.id]: event.target.value })} rows={r.signsOnRequest && mine ? 5 : 2} /></label>
             <div className="governance-actions">
-              {r.canTake && <Button disabled={busy} onClick={() => void decide(r, 'ACCEPT')}>{r.kind === 'ORIENTATION' ? 'Prendre le patient' : 'Prendre la demande'}</Button>}
-              {mine && r.status === 'REQUESTED' && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'REJECT')}>Refuser</Button>}
-              {sent && ['REQUESTED', 'ACCEPTED'].includes(r.status) && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'CANCEL')}>Annuler la demande</Button>}
-              {mine && r.status === 'ACCEPTED' && !r.signsOnRequest && <Button disabled={busy} onClick={() => void open(r)}>Ouvrir ma consultation</Button>}
-              {mine && r.status === 'ACCEPTED' && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'COMPLETE')}>{r.signsOnRequest ? 'Signer et transmettre l’avis' : 'Transmettre la réponse signée'}</Button>}
+              {r.canTake && <Button disabled={busy} onClick={() => void decide(r, 'ACCEPT')}>{r.kind === 'ORIENTATION' ? tx('Prendre le patient') : tx('Prendre la demande')}</Button>}
+              {mine && r.status === 'REQUESTED' && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'REJECT')}>{tx("Refuser")}</Button>}
+              {sent && ['REQUESTED', 'ACCEPTED'].includes(r.status) && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'CANCEL')}>{tx("Annuler la demande")}</Button>}
+              {mine && r.status === 'ACCEPTED' && !r.signsOnRequest && <Button disabled={busy} onClick={() => void open(r)}>{tx("Ouvrir ma consultation")}</Button>}
+              {mine && r.status === 'ACCEPTED' && <Button variant="outline" disabled={busy || !responses[r.id]?.trim()} onClick={() => void decide(r, 'COMPLETE')}>{r.signsOnRequest ? tx('Signer et transmettre l’avis') : tx('Transmettre la réponse signée')}</Button>}
             </div>
           </>
         )}
@@ -82,12 +83,12 @@ export default function Referrals() {
 
   return (
     <>
-      <PageMeta title="Avis spécialisés | Aulia Care" description="Demandes d’avis et orientations entre cliniciens de l’établissement." />
+      <PageMeta title={tx("Avis spécialisés | Aulia Care")} description={tx("Demandes d’avis et orientations entre cliniciens de l’établissement.")} />
       <main className="governance-space">
-        <header className="governance-header"><h1>Avis spécialisés</h1><Button variant="outline" onClick={() => void load()}>Actualiser</Button></header>
-        {message && <p role="status" className="governance-notice">{message}</p>}
-        {toTake.length > 0 && <section className="governance-section"><h2>À prendre ({toTake.length})</h2>{toTake.map(card)}</section>}
-        <section className="governance-section">{!others.length && !toTake.length ? <p>Aucune demande d’avis.</p> : others.map(card)}</section>
+        <header className="governance-header"><h1>{tx("Avis spécialisés")}</h1><Button variant="outline" onClick={() => void load()}>{tx("Actualiser")}</Button></header>
+        {message && <p role="status" className="governance-notice">{txn(message)}</p>}
+        {toTake.length > 0 && <section className="governance-section"><h2>{tx("À prendre (")}{txn(toTake.length)})</h2>{toTake.map(card)}</section>}
+        <section className="governance-section">{!others.length && !toTake.length ? <p>{tx("Aucune demande d’avis.")}</p> : others.map(card)}</section>
       </main>
     </>
   );

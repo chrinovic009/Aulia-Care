@@ -6,6 +6,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { fetchNurseHospitalizations, recordNurseRound } from "../../api/nurse";
 import { isQueued } from "../../offline/offlineQueue";
 import { ClientPagination, useClientPagination } from "../../components/common/ClientPagination";
+import { tr, tx, txn } from "../../i18n";
 
 type ClinicalState = "Stable" | "Surveillance" | "Critique" | "Isolement";
 
@@ -194,35 +195,35 @@ export default function HospitalisationsSuivi() {
 
   return (
     <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-950 min-h-screen">
-      <PageMeta title="Hospitalisations suivies | Aulia Care" description="Vue de supervision des hospitalisations pour l'infirmière" />
-      <PageBreadcrumb pageTitle="Hospitalisations suivies" />
+      <PageMeta title={tx("Hospitalisations suivies | Aulia Care")} description={tx("Vue de supervision des hospitalisations pour l'infirmière")} />
+      <PageBreadcrumb pageTitle={tx("Hospitalisations suivies")} />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-3xl border bg-white p-4">
-          <p className="text-xs text-slate-500">Hospitalisés</p>
-          <p className="mt-2 text-2xl font-semibold">{stats.total}</p>
+          <p className="text-xs text-slate-500">{tx("Hospitalisés")}</p>
+          <p className="mt-2 text-2xl font-semibold">{txn(stats.total)}</p>
         </div>
         <div className="rounded-3xl border bg-white p-4">
-          <p className="text-xs text-slate-500">Lits occupés</p>
-          <p className="mt-2 text-2xl font-semibold">{stats.bedsOccupied}</p>
+          <p className="text-xs text-slate-500">{tx("Lits occupés")}</p>
+          <p className="mt-2 text-2xl font-semibold">{txn(stats.bedsOccupied)}</p>
         </div>
         <div className="rounded-3xl border bg-white p-4">
-          <p className="text-xs text-slate-500">Critiques</p>
-          <p className="mt-2 text-2xl font-semibold text-red-600">{stats.critical}</p>
+          <p className="text-xs text-slate-500">{tx("Critiques")}</p>
+          <p className="mt-2 text-2xl font-semibold text-red-600">{txn(stats.critical)}</p>
         </div>
         <div className="rounded-3xl border bg-white p-4">
-          <p className="text-xs text-slate-500">Stables</p>
-          <p className="mt-2 text-2xl font-semibold text-emerald-700">{stats.stable}</p>
+          <p className="text-xs text-slate-500">{tx("Stables")}</p>
+          <p className="mt-2 text-2xl font-semibold text-emerald-700">{txn(stats.stable)}</p>
         </div>
         <div className="rounded-3xl border bg-white p-4">
-          <p className="text-xs text-slate-500">Sorties prévues</p>
-          <p className="mt-2 text-2xl font-semibold text-amber-700">{stats.discharges}</p>
+          <p className="text-xs text-slate-500">{tx("Sorties prévues")}</p>
+          <p className="mt-2 text-2xl font-semibold text-amber-700">{txn(stats.discharges)}</p>
         </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <input
-          placeholder="Rechercher patient, chambre, service, infirmier"
+          placeholder={tx("Rechercher patient, chambre, service, infirmier")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="w-full rounded-2xl border px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white lg:w-1/2"
@@ -232,86 +233,86 @@ export default function HospitalisationsSuivi() {
           onChange={(e) => setFilterState(e.target.value as any)}
           className="rounded-2xl border px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         >
-          <option value="Tous">Tous</option>
-          <option value="Stable">Stable</option>
-          <option value="Surveillance">Surveillance</option>
-          <option value="Critique">Critique</option>
-          <option value="Isolement">Isolement</option>
+          <option value="Tous">{tx("Tous")}</option>
+          <option value="Stable">{tx("Stable")}</option>
+          <option value="Surveillance">{tx("Surveillance")}</option>
+          <option value="Critique">{tx("Critique")}</option>
+          <option value="Isolement">{tx("Isolement")}</option>
         </select>
         <div className="rounded-2xl border px-3 py-2 bg-white dark:bg-slate-900">
           <label className="inline-flex items-center gap-2 text-sm">
             <input type="radio" checked={viewMode === "cards"} onChange={() => setViewMode("cards")} />
-            <span>Cartes</span>
+            <span>{tx("Cartes")}</span>
           </label>
           <label className="inline-flex items-center gap-2 ml-3 text-sm">
             <input type="radio" checked={viewMode === "rooms"} onChange={() => setViewMode("rooms")} />
-            <span>Par chambre</span>
+            <span>{tx("Par chambre")}</span>
           </label>
         </div>
       </div>
 
       {error && (
         <div className="mt-4 rounded-3xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/10 dark:text-red-300">
-          {error}
+          {txn(error)}
         </div>
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div>
           {isLoading ? (
-            <div className="rounded-3xl border bg-white p-6 text-center text-slate-500">Chargement des hospitalisations...</div>
+            <div className="rounded-3xl border bg-white p-6 text-center text-slate-500">{tx("Chargement des hospitalisations...")}</div>
           ) : viewMode === "cards" ? (
             <div className="space-y-4">
               {filtered.length === 0 ? (
-                <div className="rounded-2xl p-6 bg-white">Aucune hospitalisation trouvée.</div>
+                <div className="rounded-2xl p-6 bg-white">{tx("Aucune hospitalisation trouvée.")}</div>
               ) : (
                 hospitalizationPagination.pageItems.map((h) => (
                   <div key={h.id} className="rounded-2xl border bg-white p-5 flex flex-col gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-semibold text-slate-800">{getInitials(h.patientName)}</div>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-semibold text-slate-800">{txn(getInitials(h.patientName))}</div>
                       <div>
-                        <div className="font-semibold">{h.patientName} <span className="text-sm text-slate-500">{h.age ? `· ${h.age} ans` : ''} {h.sex ? `· ${h.sex}` : ''}</span></div>
-                        <div className="text-xs text-slate-500">{h.service} · Chambre {h.room} · Lit {h.bed || '—'}</div>
+                        <div className="font-semibold">{txn(h.patientName)} <span className="text-sm text-slate-500">{h.age ? tr("· {0} ans", h.age) : ''} {h.sex ? `· ${h.sex}` : ''}</span></div>
+                        <div className="text-xs text-slate-500">{txn(h.service)} {tx("· Chambre")} {txn(h.room)} {tx("· Lit")} {txn(h.bed) || '—'}</div>
                       </div>
                     </div>
                     <div className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div className="rounded-2xl bg-slate-50 p-3">
-                          <p className="text-xs text-slate-500">Statut clinique</p>
-                          <p className="mt-1 font-semibold text-slate-900">{h.clinicalState}</p>
+                          <p className="text-xs text-slate-500">{tx("Statut clinique")}</p>
+                          <p className="mt-1 font-semibold text-slate-900">{txn(h.clinicalState)}</p>
                         </div>
                         <div className="rounded-2xl bg-slate-50 p-3">
-                          <p className="text-xs text-slate-500">Infirmier en charge</p>
-                          <p className="mt-1 font-semibold text-slate-900">{h.nurseInCharge}</p>
+                          <p className="text-xs text-slate-500">{tx("Infirmier en charge")}</p>
+                          <p className="mt-1 font-semibold text-slate-900">{txn(h.nurseInCharge)}</p>
                         </div>
                         <div className="rounded-2xl bg-slate-50 p-3">
-                          <p className="text-xs text-slate-500">Admis</p>
-                          <p className="mt-1 font-semibold text-slate-900">{formatDuration(h.admittedAt)}</p>
+                          <p className="text-xs text-slate-500">{tx("Admis")}</p>
+                          <p className="mt-1 font-semibold text-slate-900">{txn(formatDuration(h.admittedAt))}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <button onClick={() => { setSelected(h); setPanelMode("dossier"); }} className="rounded-2xl border px-3 py-2 text-sm">Voir dossier</button>
-                        <button onClick={() => { setSelected(h); setPanelMode("historique"); }} className="rounded-2xl border px-3 py-2 text-sm">Historique</button>
+                        <button onClick={() => { setSelected(h); setPanelMode("dossier"); }} className="rounded-2xl border px-3 py-2 text-sm">{tx("Voir dossier")}</button>
+                        <button onClick={() => { setSelected(h); setPanelMode("historique"); }} className="rounded-2xl border px-3 py-2 text-sm">{tx("Historique")}</button>
                         <button
                           disabled={!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId)}
                           onClick={() => { setSelected(h); setPanelMode("observation"); setObservationText(""); }}
                           className={`rounded-2xl border px-3 py-2 text-sm ${!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId) ? 'cursor-not-allowed opacity-50' : ''}`}
                         >
-                          Ajouter observation
+                          {tx("Ajouter observation")}
                         </button>
                         <button
                           disabled={!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId)}
                           onClick={() => { setSelected(h); setPanelMode("transfer"); setTransferRoom(h.room || ""); setTransferBed(h.bed || ""); }}
                           className={`rounded-2xl border px-3 py-2 text-sm ${!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId) ? 'cursor-not-allowed opacity-50' : ''}`}
                         >
-                          Transférer
+                          {tx("Transférer")}
                         </button>
                         <button
                           disabled={!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId)}
                           onClick={() => { setSelected(h); setPanelMode("discharge"); setDischargeStageSel(h.dischargeStage || 'prêt'); }}
                           className={`rounded-2xl border px-3 py-2 text-sm ${!currentUser || (currentUser.primaryRole !== 'ADMIN' && currentUser.primaryRole !== 'SUPER_ADMIN' && currentUser.id !== h.nurseInChargeId) ? 'cursor-not-allowed opacity-50' : ''}`}
                         >
-                          Préparer sortie
+                          {tx("Préparer sortie")}
                         </button>
                       </div>
                     </div>
@@ -323,7 +324,7 @@ export default function HospitalisationsSuivi() {
                 totalItems={filtered.length}
                 totalPages={hospitalizationPagination.totalPages}
                 onPageChange={hospitalizationPagination.setPage}
-                label="hospitalisations"
+                label={tx("hospitalisations")}
               />
             </div>
           ) : (
@@ -331,21 +332,21 @@ export default function HospitalisationsSuivi() {
               {byRooms.map(([room, list]) => (
                 <div key={room} className="rounded-2xl border bg-white p-4">
                   <div className="flex items-center justify-between">
-                    <div className="font-semibold">Chambre {room}</div>
-                    <div className="text-sm text-slate-500">{list.length} occupé{list.length > 1 ? 's' : ''}</div>
+                    <div className="font-semibold">{tx("Chambre")} {txn(room)}</div>
+                    <div className="text-sm text-slate-500">{list.length} {tx("occupé")}{list.length > 1 ? tx('s') : ''}</div>
                   </div>
                   <div className="mt-3 space-y-2">
                     {list.map((h) => (
                       <div key={h.id} className="flex items-center justify-between rounded-lg border px-3 py-2">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-800">{getInitials(h.patientName)}</div>
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-800">{txn(getInitials(h.patientName))}</div>
                           <div>
-                            <div className="font-semibold">{h.patientName}</div>
-                            <div className="text-xs text-slate-500">{h.currentTreatments?.length ? h.currentTreatments.join(' · ') : '—'}</div>
+                            <div className="font-semibold">{txn(h.patientName)}</div>
+                            <div className="text-xs text-slate-500">{h.currentTreatments?.length ? txn(h.currentTreatments.join(' · ')) : '—'}</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <button onClick={() => { setSelected(h); setPanelMode("dossier"); }} className="rounded-2xl border px-3 py-1 text-sm">Voir</button>
+                          <button onClick={() => { setSelected(h); setPanelMode("dossier"); }} className="rounded-2xl border px-3 py-1 text-sm">{tx("Voir")}</button>
                         </div>
                       </div>
                     ))}
@@ -359,47 +360,47 @@ export default function HospitalisationsSuivi() {
         <div>
           <div className="rounded-3xl border bg-white p-4">
             {!selected ? (
-              <div className="text-slate-500">Sélectionnez une hospitalisation pour voir le détail.</div>
+              <div className="text-slate-500">{tx("Sélectionnez une hospitalisation pour voir le détail.")}</div>
             ) : (
               <div>
                 <div className="mb-4 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-xs text-slate-500">Patient</p>
-                    <h3 className="mt-1 text-xl font-semibold">{selected.patientName}</h3>
-                    <p className="text-sm text-slate-500">Chambre {selected.room} · Lit {selected.bed || '—'}</p>
+                    <p className="text-xs text-slate-500">{tx("Patient")}</p>
+                    <h3 className="mt-1 text-xl font-semibold">{txn(selected.patientName)}</h3>
+                    <p className="text-sm text-slate-500">{tx("Chambre")} {txn(selected.room)} {tx("· Lit")} {txn(selected.bed) || '—'}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-slate-500">Nurse</p>
-                    <p className="font-semibold">{selected.nurseInCharge}</p>
+                    <p className="text-xs text-slate-500">{tx("Nurse")}</p>
+                    <p className="font-semibold">{txn(selected.nurseInCharge)}</p>
                   </div>
                 </div>
 
                 {!canEditSelected && (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 mb-4">
-                    Accès en lecture seule. Vous n'êtes pas l'infirmière en charge de cette hospitalisation.
+                    {tx("Accès en lecture seule. Vous n'êtes pas l'infirmière en charge de cette hospitalisation.")}
                   </div>
                 )}
 
                 <div className="grid gap-4">
                   <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs text-slate-500">Statut clinique</p>
-                    <p className="mt-2 text-lg font-semibold text-slate-900">{selected.clinicalState}</p>
+                    <p className="text-xs text-slate-500">{tx("Statut clinique")}</p>
+                    <p className="mt-2 text-lg font-semibold text-slate-900">{txn(selected.clinicalState)}</p>
                   </div>
                   <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs text-slate-500">Service</p>
-                    <p className="mt-2 font-semibold text-slate-900">{selected.service}</p>
+                    <p className="text-xs text-slate-500">{tx("Service")}</p>
+                    <p className="mt-2 font-semibold text-slate-900">{txn(selected.service)}</p>
                   </div>
                   <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs text-slate-500">Admis</p>
-                    <p className="mt-2 font-semibold text-slate-900">{formatDuration(selected.admittedAt)}</p>
+                    <p className="text-xs text-slate-500">{tx("Admis")}</p>
+                    <p className="mt-2 font-semibold text-slate-900">{txn(formatDuration(selected.admittedAt))}</p>
                   </div>
                 </div>
 
                 <div className="mt-4 rounded-3xl border bg-slate-50 p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-slate-500">Actions</p>
-                      <p className="mt-1 text-sm text-slate-700">Modifications réservées au personnel en charge.</p>
+                      <p className="text-xs text-slate-500">{tx("Actions")}</p>
+                      <p className="mt-1 text-sm text-slate-700">{tx("Modifications réservées au personnel en charge.")}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -407,20 +408,20 @@ export default function HospitalisationsSuivi() {
                       onClick={() => setPanelMode("dossier")}
                       className="rounded-2xl border px-3 py-2 text-sm"
                     >
-                      Retour
+                      {tx("Retour")}
                     </button>
                     <button
                       onClick={() => setPanelMode("historique")}
                       className="rounded-2xl border px-3 py-2 text-sm"
                     >
-                      Historique
+                      {tx("Historique")}
                     </button>
                     <button
                       onClick={() => setPanelMode("observation")}
                       disabled={!canEditSelected}
                       className={`rounded-2xl border px-3 py-2 text-sm ${!canEditSelected ? 'cursor-not-allowed opacity-50' : ''}`}
                     >
-                      Ajouter observation
+                      {tx("Ajouter observation")}
                     </button>
                     <button
                       onClick={() => {
@@ -431,7 +432,7 @@ export default function HospitalisationsSuivi() {
                       disabled={!canEditSelected}
                       className={`rounded-2xl border px-3 py-2 text-sm ${!canEditSelected ? 'cursor-not-allowed opacity-50' : ''}`}
                     >
-                      Transférer
+                      {tx("Transférer")}
                     </button>
                     <button
                       onClick={() => {
@@ -441,7 +442,7 @@ export default function HospitalisationsSuivi() {
                       disabled={!canEditSelected}
                       className={`rounded-2xl border px-3 py-2 text-sm ${!canEditSelected ? 'cursor-not-allowed opacity-50' : ''}`}
                     >
-                      Préparer sortie
+                      {tx("Préparer sortie")}
                     </button>
                   </div>
                 </div>
@@ -449,78 +450,78 @@ export default function HospitalisationsSuivi() {
                 <div className="mt-4 rounded-3xl border bg-white p-4">
                   {panelMode === "dossier" && (
                     <div>
-                      <p className="text-xs text-slate-500">Résumé rapide</p>
-                      <div className="mt-2 text-sm text-slate-700 whitespace-pre-wrap">{selected.notes || 'Aucune observation historique'}</div>
+                      <p className="text-xs text-slate-500">{tx("Résumé rapide")}</p>
+                      <div className="mt-2 text-sm text-slate-700 whitespace-pre-wrap">{txn(selected.notes) || tx('Aucune observation historique')}</div>
                     </div>
                   )}
 
                   {panelMode === "historique" && (
                     <div>
-                      <p className="text-xs text-slate-500">Historique rapide</p>
-                      <div className="mt-2 max-h-40 overflow-auto text-sm text-slate-700 whitespace-pre-wrap">{selected.notes || 'Aucune observation historique'}</div>
+                      <p className="text-xs text-slate-500">{tx("Historique rapide")}</p>
+                      <div className="mt-2 max-h-40 overflow-auto text-sm text-slate-700 whitespace-pre-wrap">{txn(selected.notes) || tx('Aucune observation historique')}</div>
                       <div className="mt-3 flex gap-2">
-                        <button onClick={() => setPanelMode('dossier')} className="rounded-2xl border px-3 py-2">Retour</button>
+                        <button onClick={() => setPanelMode('dossier')} className="rounded-2xl border px-3 py-2">{tx("Retour")}</button>
                       </div>
                     </div>
                   )}
 
                   {panelMode === "observation" && (
                     <div>
-                      <p className="text-xs text-slate-500">Ajouter observation rapide</p>
+                      <p className="text-xs text-slate-500">{tx("Ajouter observation rapide")}</p>
                       <div className="mt-2 flex gap-2 flex-wrap">
                         {['Patient stable', 'Douleur modérée', 'Risque infection'].map((s) => (
-                          <button key={s} onClick={() => setObservationText(s)} className="rounded-full bg-slate-100 px-3 py-1 text-sm">{s}</button>
+                          <button key={s} onClick={() => setObservationText(s)} className="rounded-full bg-slate-100 px-3 py-1 text-sm">{txn(s)}</button>
                         ))}
                       </div>
                       <textarea value={observationText} onChange={(e) => setObservationText(e.target.value)} rows={4} className="w-full mt-2 rounded-2xl border p-3" />
                       <div className="mt-3 flex gap-2">
-                        <button onClick={submitObservation} className="flex-1 rounded-2xl bg-slate-900 text-white px-3 py-2">Enregistrer</button>
-                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">Annuler</button>
+                        <button onClick={submitObservation} className="flex-1 rounded-2xl bg-slate-900 text-white px-3 py-2">{tx("Enregistrer")}</button>
+                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">{tx("Annuler")}</button>
                       </div>
                     </div>
                   )}
 
                   {panelMode === "transfer" && (
                     <div>
-                      <p className="text-xs text-slate-500">Transfert de patient</p>
+                      <p className="text-xs text-slate-500">{tx("Transfert de patient")}</p>
                       <div className="mt-2">
-                        <label className="text-xs">Nouvelle chambre</label>
+                        <label className="text-xs">{tx("Nouvelle chambre")}</label>
                         <input value={transferRoom} onChange={(e) => setTransferRoom(e.target.value)} className="w-full rounded-2xl border px-3 py-2 mt-1" />
                       </div>
                       <div className="mt-2">
-                        <label className="text-xs">Lit</label>
+                        <label className="text-xs">{tx("Lit")}</label>
                         <input value={transferBed} onChange={(e) => setTransferBed(e.target.value)} className="w-full rounded-2xl border px-3 py-2 mt-1" />
                       </div>
                       <div className="mt-2">
-                        <label className="text-xs">Raison</label>
+                        <label className="text-xs">{tx("Raison")}</label>
                         <input value={transferReason} onChange={(e) => setTransferReason(e.target.value)} className="w-full rounded-2xl border px-3 py-2 mt-1" />
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <button onClick={submitTransfer} className="flex-1 rounded-2xl bg-slate-900 text-white px-3 py-2">Transférer</button>
-                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">Annuler</button>
+                        <button onClick={submitTransfer} className="flex-1 rounded-2xl bg-slate-900 text-white px-3 py-2">{tx("Transférer")}</button>
+                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">{tx("Annuler")}</button>
                       </div>
                     </div>
                   )}
 
                   {panelMode === "discharge" && (
                     <div>
-                      <p className="text-xs text-slate-500">Préparer sortie</p>
+                      <p className="text-xs text-slate-500">{tx("Préparer sortie")}</p>
                       <div className="mt-2">
-                        <label className="text-xs">Étape</label>
+                        <label className="text-xs">{tx("Étape")}</label>
                         <select value={dischargeStageSel || ''} onChange={(e) => setDischargeStageSel(e.target.value as any)} className="w-full rounded-2xl border px-3 py-2 mt-1">
-                          <option value="prêt">prêt</option>
-                          <option value="attente medecin">attente medecin</option>
-                          <option value="attente paiement">attente paiement</option>
-                          <option value="attente ordonnance">attente ordonnance</option>
+                          <option value="prêt">{tx("prêt")}</option>
+                          <option value="attente medecin">{tx("attente medecin")}</option>
+                          <option value="attente paiement">{tx("attente paiement")}</option>
+                          <option value="attente ordonnance">{tx("attente ordonnance")}</option>
                         </select>
                       </div>
                       <div className="mt-2">
-                        <label className="text-xs">Note</label>
+                        <label className="text-xs">{tx("Note")}</label>
                         <input value={dischargeNote} onChange={(e) => setDischargeNote(e.target.value)} className="w-full rounded-2xl border px-3 py-2 mt-1" />
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <button onClick={submitDischarge} className="flex-1 rounded-2xl bg-amber-600 text-white px-3 py-2">Planifier sortie</button>
-                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">Annuler</button>
+                        <button onClick={submitDischarge} className="flex-1 rounded-2xl bg-amber-600 text-white px-3 py-2">{tx("Planifier sortie")}</button>
+                        <button onClick={() => setPanelMode('dossier')} className="flex-1 rounded-2xl border px-3 py-2">{tx("Annuler")}</button>
                       </div>
                     </div>
                   )}
@@ -536,27 +537,27 @@ export default function HospitalisationsSuivi() {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-slate-500">Sortie prévue</p>
-                <h3 className="mt-1 text-lg font-semibold">{modalDischarge.patientName}</h3>
-                <p className="text-sm text-slate-500">{modalDischarge.service} · Chambre {modalDischarge.room}</p>
+                <p className="text-xs text-slate-500">{tx("Sortie prévue")}</p>
+                <h3 className="mt-1 text-lg font-semibold">{txn(modalDischarge.patientName)}</h3>
+                <p className="text-sm text-slate-500">{txn(modalDischarge.service)} {tx("· Chambre")} {txn(modalDischarge.room)}</p>
               </div>
-              <button onClick={() => setDischargeModalOpen(false)} className="rounded-2xl border px-3 py-2">Fermer</button>
+              <button onClick={() => setDischargeModalOpen(false)} className="rounded-2xl border px-3 py-2">{tx("Fermer")}</button>
             </div>
 
             <div className="mt-4 space-y-3 text-sm text-slate-700">
               <div>
-                <p className="text-xs text-slate-500">Étape</p>
-                <div className="font-semibold">{modalDischarge.dischargeStage || 'prêt'}</div>
+                <p className="text-xs text-slate-500">{tx("Étape")}</p>
+                <div className="font-semibold">{txn(modalDischarge.dischargeStage) || tx('prêt')}</div>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Notes</p>
-                <div className="mt-1 whitespace-pre-wrap">{modalDischarge.notes || '—'}</div>
+                <p className="text-xs text-slate-500">{tx("Notes")}</p>
+                <div className="mt-1 whitespace-pre-wrap">{txn(modalDischarge.notes) || '—'}</div>
               </div>
             </div>
 
             <div className="mt-4 flex gap-2">
-              <button onClick={finalizeDischarge} className="flex-1 rounded-2xl bg-amber-600 text-white px-4 py-2">Finaliser</button>
-              <button onClick={() => setDischargeModalOpen(false)} className="flex-1 rounded-2xl border px-4 py-2">Annuler</button>
+              <button onClick={finalizeDischarge} className="flex-1 rounded-2xl bg-amber-600 text-white px-4 py-2">{tx("Finaliser")}</button>
+              <button onClick={() => setDischargeModalOpen(false)} className="flex-1 rounded-2xl border px-4 py-2">{tx("Annuler")}</button>
             </div>
           </div>
         </div>

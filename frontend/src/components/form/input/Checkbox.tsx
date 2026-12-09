@@ -1,4 +1,5 @@
 import type React from "react";
+import { txn } from "../../../i18n";
 
 interface CheckboxProps {
   label?: string;
@@ -72,7 +73,7 @@ const Checkbox: React.FC<CheckboxProps> = ({
       </div>
       {label && (
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-          {label}
+          {txn(label)}
         </span>
       )}
     </label>

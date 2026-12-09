@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { apiFetch } from "../../config/api";
 import { setSessionLockMinutes } from "../auth/SessionLock";
 import { ChangePasswordForm } from "../auth/PasswordChangeGate";
+import { tx, txn } from "../../i18n";
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,7 +52,7 @@ export default function UserDropdown() {
         <div className="mr-3">
           <Avatar
             src={currentUser?.profilePhotoUrl}
-            alt={currentUser?.displayName ?? "Utilisateur"}
+            alt={txn(currentUser?.displayName) ?? tx("Utilisateur")}
             initials={
               currentUser
                 ? `${currentUser.firstName?.[0] ?? "U"}${currentUser.lastName?.[0] ?? ""}`
@@ -61,7 +62,7 @@ export default function UserDropdown() {
           />
         </div>
 
-        <span className="block mr-1 font-medium text-theme-sm">{currentUser?.displayName ?? "Utilisateur"}</span>
+        <span className="block mr-1 font-medium text-theme-sm">{txn(currentUser?.displayName) ?? tx("Utilisateur")}</span>
         <svg
           className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
@@ -89,10 +90,10 @@ export default function UserDropdown() {
       >
         <div>
           <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
-            {currentUser?.displayName ?? "Utilisateur"}
+            {txn(currentUser?.displayName) ?? tx("Utilisateur")}
           </span>
           <span className="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">
-            {currentUser?.email ?? "email@example.com"}
+            {txn(currentUser?.email) ?? tx("email@example.com")}
           </span>
         </div>
 
@@ -100,13 +101,13 @@ export default function UserDropdown() {
           onClick={() => { closeDropdown(); setSecurityOpen(true); }}
           className="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
         >
-          Sécurité et code PIN
+          {tx("Sécurité et code PIN")}
         </button>
         <button
           onClick={() => { closeDropdown(); setPasswordNotice(null); setPasswordOpen(true); }}
           className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
         >
-          Changer mon mot de passe
+          {tx("Changer mon mot de passe")}
         </button>
         <button
           onClick={handleLogout}
@@ -127,39 +128,39 @@ export default function UserDropdown() {
               fill=""
             />
           </svg>
-          Se déconnecter
+          {tx("Se déconnecter")}
         </button>
       </Dropdown>
       {passwordOpen && (
         <div className="fixed inset-0 z-[100000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4">
           <section role="dialog" aria-modal="true" className="my-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950">
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Sécurité personnelle</p>
-            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">Changer mon mot de passe</h2>
-            {passwordNotice ? <p className="mt-4 text-sm text-emerald-700">{passwordNotice}</p> : <div className="mt-5"><ChangePasswordForm onCancel={() => setPasswordOpen(false)} onDone={() => setPasswordNotice("Mot de passe changé. Vos autres sessions ont été fermées.")} /></div>}
-            {passwordNotice && <button type="button" onClick={() => setPasswordOpen(false)} className="mt-4 w-full rounded-xl bg-aulia-navy px-4 py-2.5 text-sm font-semibold text-white">Fermer</button>}
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Sécurité personnelle")}</p>
+            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">{tx("Changer mon mot de passe")}</h2>
+            {passwordNotice ? <p className="mt-4 text-sm text-emerald-700">{txn(passwordNotice)}</p> : <div className="mt-5"><ChangePasswordForm onCancel={() => setPasswordOpen(false)} onDone={() => setPasswordNotice("Mot de passe changé. Vos autres sessions ont été fermées.")} /></div>}
+            {passwordNotice && <button type="button" onClick={() => setPasswordOpen(false)} className="mt-4 w-full rounded-xl bg-aulia-navy px-4 py-2.5 text-sm font-semibold text-white">{tx("Fermer")}</button>}
           </section>
         </div>
       )}
       {securityOpen && (
         <div className="fixed inset-0 z-[100000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4">
           <section role="dialog" aria-modal="true" className="my-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950">
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">Sécurité personnelle</p>
-            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">Modifier votre code PIN</h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Saisissez votre mot de passe initial ou votre PIN actuel, puis choisissez un nouveau code de 4 à 6 chiffres.</p>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{tx("Sécurité personnelle")}</p>
+            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">{tx("Modifier votre code PIN")}</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{tx("Saisissez votre mot de passe initial ou votre PIN actuel, puis choisissez un nouveau code de 4 à 6 chiffres.")}</p>
             <div className="mt-5 space-y-3">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Mot de passe initial ou PIN actuel
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Mot de passe initial ou PIN actuel")}
                 <input autoComplete="current-password" type="password" value={currentPin} onChange={(event) => setCurrentPin(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </label>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Nouveau PIN
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Nouveau PIN")}
                 <input inputMode="numeric" autoComplete="new-password" type="password" maxLength={6} value={nextPin} onChange={(event) => setNextPin(event.target.value.replace(/\D/g, ""))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </label>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Confirmer le PIN
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Confirmer le PIN")}
                 <input inputMode="numeric" autoComplete="new-password" type="password" maxLength={6} value={confirmation} onChange={(event) => setConfirmation(event.target.value.replace(/\D/g, ""))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </label>
             </div>
-            <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-slate-200">Verrouillage automatique<select value={lockMinutes} onChange={(event) => setLockMinutes(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white">{[[5,"5 minutes"],[10,"10 minutes"],[15,"15 minutes"],[20,"20 minutes"],[30,"30 minutes"],[60,"1 heure"],[300,"5 heures"],[480,"8 heures"]].map(([value,label]) => <option key={String(value)} value={String(value)}>{String(label)}</option>)}</select></label>
-            {securityError && <p className="mt-3 text-sm text-red-600 dark:text-red-300">{securityError}</p>}
-            <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setSecurityOpen(false)} className="rounded-xl border border-slate-300 px-4 py-2 font-semibold dark:border-slate-700 dark:text-white">Annuler</button><button type="button" onClick={() => void saveSecurity()} className="rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">Enregistrer</button></div>
+            <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-slate-200">{tx("Verrouillage automatique")}<select value={lockMinutes} onChange={(event) => setLockMinutes(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white">{[[5,"5 minutes"],[10,"10 minutes"],[15,"15 minutes"],[20,"20 minutes"],[30,"30 minutes"],[60,"1 heure"],[300,"5 heures"],[480,"8 heures"]].map(([value,label]) => <option key={String(value)} value={String(value)}>{txn(String(label))}</option>)}</select></label>
+            {securityError && <p className="mt-3 text-sm text-red-600 dark:text-red-300">{txn(securityError)}</p>}
+            <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setSecurityOpen(false)} className="rounded-xl border border-slate-300 px-4 py-2 font-semibold dark:border-slate-700 dark:text-white">{tx("Annuler")}</button><button type="button" onClick={() => void saveSecurity()} className="rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">{tx("Enregistrer")}</button></div>
           </section>
         </div>
       )}

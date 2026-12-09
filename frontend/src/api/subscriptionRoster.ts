@@ -1,4 +1,5 @@
 import { apiFetch } from "../config/api";
+import { appLocale } from "../i18n";
 
 export type RosterEmployee = {
   lastName: string;
@@ -39,5 +40,5 @@ export const applyRoster = (companyId: string, employees: RosterEmployee[], peri
 export const monthLabel = (period: string | null | undefined) => {
   if (!period) return "aucune";
   const [year, month] = period.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  return new Date(year, month - 1, 1).toLocaleDateString(appLocale(), { month: "long", year: "numeric" });
 };

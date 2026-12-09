@@ -13,10 +13,11 @@ import {
   PatientBillingSummary,
   CashierPatient,
 } from "../../api/cashier";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 const fmt = (value: number | string | { toString: () => string }) => {
   const num = typeof value === "number" ? value : Number(value?.toString?.() ?? value);
-  return Number.isFinite(num) ? num.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) : "0";
+  return Number.isFinite(num) ? num.toLocaleString(appLocale(), { maximumFractionDigits: 0 }) : "0";
 };
 
 interface PaymentRecord {
@@ -47,7 +48,7 @@ const DashboardCaissier: React.FC = () => {
   const [discountInvoiceId, setDiscountInvoiceId] = useState("");
   const [discountAmount, setDiscountAmount] = useState("");
   const [discountReason, setDiscountReason] = useState("");
-  const welcome = <DashboardWelcome eyebrow="Aulia Care · Caisse" description="Retrouvez les paiements en attente et les autorisations de sortie à vérifier." actionLabel="Ouvrir la facturation" to="/caissier/facturation" />;
+  const welcome = <DashboardWelcome eyebrow={tx("Aulia Care · Caisse")} description={tx("Retrouvez les paiements en attente et les autorisations de sortie à vérifier.")} actionLabel={tx("Ouvrir la facturation")} to="/caissier/facturation" />;
 
   const load = async () => {
     try {
@@ -183,67 +184,67 @@ const DashboardCaissier: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen space-y-5 p-4 sm:p-6">
-        {welcome}
-        <div className="flex h-48 items-center justify-center text-lg text-gray-600">Chargement des donnees...</div>
+        {txn(welcome)}
+        <div className="flex h-48 items-center justify-center text-lg text-gray-600">{tx("Chargement des donnees...")}</div>
       </div>
     );
   }
 
   return (
     <div className="p-4 sm:p-6">
-      <div className="mb-5">{welcome}</div>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-      {cash && !cash.open && <div className="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Votre caisse n’est pas ouverte : ouvrez-la dans <Link to="/caissier/caisse" className="font-semibold underline">Ma caisse</Link> avant d’encaisser des espèces.</div>}
+      <div className="mb-5">{txn(welcome)}</div>
+      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{txn(error)}</div>}
+      {cash && !cash.open && <div className="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{tx("Votre caisse n’est pas ouverte : ouvrez-la dans")} <Link to="/caissier/caisse" className="font-semibold underline">{tx("Ma caisse")}</Link> {tx("avant d’encaisser des espèces.")}</div>}
       {paying && <PaymentDialog balance={Number(paying.invoice.balanceDue)} rate={cash?.rate ?? null} cashOpen={Boolean(cash?.open)} busy={processing === paying.invoice.id} onCancel={() => setPaying(null)} onConfirm={(choice) => void confirmPayment(choice)} />}
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
-        <Metric label="Total encaisse" value={`${fmt(totals.totalCollected)} CDF`} />
-        <Metric label="Aujourd'hui" value={`${fmt(totals.totalCollectedToday)} CDF`} hint={`${totals.paymentsTodayCount} paiement(s)`} />
-        <Metric label="En attente paiement" value={String(totals.pendingCount)} tone="orange" />
-        <Metric label="Autorisations sortie" value={String(totals.validationCount)} tone="blue" />
-        <Metric label="Reste a recouvrer" value={`${fmt(totals.totalOutstanding)} CDF`} tone="red" />
+        <Metric label={tx("Total encaisse")} value={`${fmt(totals.totalCollected)} CDF`} />
+        <Metric label={tx("Aujourd'hui")} value={`${fmt(totals.totalCollectedToday)} CDF`} hint={tr("{0} paiement(s)", totals.paymentsTodayCount)} />
+        <Metric label={tx("En attente paiement")} value={String(totals.pendingCount)} tone="orange" />
+        <Metric label={tx("Autorisations sortie")} value={String(totals.validationCount)} tone="blue" />
+        <Metric label={tx("Reste a recouvrer")} value={`${fmt(totals.totalOutstanding)} CDF`} tone="red" />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <FilterButton active={filter === "ALL"} onClick={() => setFilter("ALL")}>Tous ({totals.totalCount})</FilterButton>
-        <FilterButton active={filter === "EN_ATTENTE_DE_PAIEMENT"} onClick={() => setFilter("EN_ATTENTE_DE_PAIEMENT")}>Paiements ({totals.pendingCount})</FilterButton>
-        <FilterButton active={filter === "EN_ATTENTE_VALIDATION_CAISSE"} onClick={() => setFilter("EN_ATTENTE_VALIDATION_CAISSE")}>Autorisations ({totals.validationCount})</FilterButton>
+        <FilterButton active={filter === "ALL"} onClick={() => setFilter("ALL")}>{tx("Tous (")}{txn(totals.totalCount)})</FilterButton>
+        <FilterButton active={filter === "EN_ATTENTE_DE_PAIEMENT"} onClick={() => setFilter("EN_ATTENTE_DE_PAIEMENT")}>{tx("Paiements (")}{txn(totals.pendingCount)})</FilterButton>
+        <FilterButton active={filter === "EN_ATTENTE_VALIDATION_CAISSE"} onClick={() => setFilter("EN_ATTENTE_VALIDATION_CAISSE")}>{tx("Autorisations (")}{txn(totals.validationCount)})</FilterButton>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_0.8fr]">
         <section>
-          <h2 className="mb-3 text-lg font-medium">Dossiers caisse</h2>
+          <h2 className="mb-3 text-lg font-medium">{tx("Dossiers caisse")}</h2>
           <div className="max-h-[680px] space-y-2 overflow-y-auto">
             {filteredPatients.length === 0 ? (
-              <div className="rounded bg-white p-4 text-center text-sm text-gray-600">Aucun dossier en attente.</div>
+              <div className="rounded bg-white p-4 text-center text-sm text-gray-600">{tx("Aucun dossier en attente.")}</div>
             ) : (
               filteredPatients.map((patient) => (
                 <article key={patient.id} className="rounded border-2 border-slate-200 bg-white p-4">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
-                      <div className="text-lg font-bold">{patient.firstName} {patient.lastName}</div>
-                      <div className="mt-1 text-sm text-gray-600">Service: {patient.service} - Tel: {patient.phone || "-"}</div>
+                      <div className="text-lg font-bold">{txn(patient.firstName)} {txn(patient.lastName)}</div>
+                      <div className="mt-1 text-sm text-gray-600">{tx("Service:")} {txn(patient.service)} {tx("- Tel:")} {txn(patient.phone) || "-"}</div>
                       <div className="mt-2 text-sm">
                         {patient.invoices.length ? (
-                          <span className="font-semibold">{patient.invoices.length} facture(s) à régler</span>
+                          <span className="font-semibold">{patient.invoices.length} {tx("facture(s) à régler")}</span>
                         ) : (
-                          <span className="text-gray-500">Aucune facture à régler</span>
+                          <span className="text-gray-500">{tx("Aucune facture à régler")}</span>
                         )}
                       </div>
-                      <div className="mt-2 text-xs text-gray-500">Arrivee: {new Date(patient.arrivalAt || patient.createdAt).toLocaleString("fr-FR")}</div>
+                      <div className="mt-2 text-xs text-gray-500">{tx("Arrivee:")} {txn(new Date(patient.arrivalAt || patient.createdAt).toLocaleString(appLocale()))}</div>
                     </div>
                     <div className="flex flex-col gap-2">
                       {patient.invoices.length > 0 && (
                         <div className="space-y-2">
                           {patient.invoices.map((invoice) => (
                             <div key={invoice.id} className="rounded border p-2 text-sm">
-                              <div>{invoice.type} — reste {fmt(invoice.balanceDue)} CDF</div>
+                              <div>{txn(invoice.type)} {tx("— reste")} {txn(fmt(invoice.balanceDue))} {tx("CDF")}</div>
                               <button
                                 onClick={() => handleProcessPayment(patient, invoice)}
                                 disabled={processing === invoice.id}
                                 className="mt-2 rounded bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                               >
-                                {processing === invoice.id ? "Traitement..." : "Régler cette facture"}
+                                {processing === invoice.id ? tx("Traitement...") : tx("Régler cette facture")}
                               </button>
                             </div>
                           ))}
@@ -255,7 +256,7 @@ const DashboardCaissier: React.FC = () => {
                           disabled={processing === patient.id}
                           className="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                         >
-                          {processing === patient.id ? "Chargement..." : "Autorisation sortie"}
+                          {processing === patient.id ? tx("Chargement...") : tx("Autorisation sortie")}
                         </button>
                       ) : null}
                     </div>
@@ -267,21 +268,21 @@ const DashboardCaissier: React.FC = () => {
         </section>
 
         <section>
-          <h2 className="mb-3 font-medium">Paiements recents</h2>
+          <h2 className="mb-3 font-medium">{tx("Paiements recents")}</h2>
           <div className="max-h-[500px] overflow-y-auto rounded bg-white p-2 shadow">
             {payments.slice(0, 20).map((payment) => (
               <div key={payment.id} className="flex justify-between border-b py-2 last:border-b-0">
                 <div>
-                  <div className="text-sm font-medium">{payment.patientName}</div>
-                  <div className="text-xs text-gray-500">{payment.method} - {payment.reference || "-"}</div>
+                  <div className="text-sm font-medium">{txn(payment.patientName)}</div>
+                  <div className="text-xs text-gray-500">{txn(payment.method)} - {txn(payment.reference) || "-"}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-medium">{fmt(payment.amount)} CDF</div>
-                  <div className="text-xs text-gray-500">{new Date(payment.createdAt).toLocaleTimeString("fr-FR")}</div>
+                  <div className="text-sm font-medium">{txn(fmt(payment.amount))} {tx("CDF")}</div>
+                  <div className="text-xs text-gray-500">{txn(new Date(payment.createdAt).toLocaleTimeString(appLocale()))}</div>
                 </div>
               </div>
             ))}
-            {payments.length === 0 && <div className="p-3 text-sm text-gray-600">Aucun paiement recent.</div>}
+            {payments.length === 0 && <div className="p-3 text-sm text-gray-600">{tx("Aucun paiement recent.")}</div>}
           </div>
         </section>
       </div>
@@ -291,38 +292,38 @@ const DashboardCaissier: React.FC = () => {
           <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500">Autorisation de sortie</p>
-                <h2 className="text-xl font-bold">{billingSummary.patient.name}</h2>
-                <p className="text-sm text-slate-600">{billingSummary.patient.phone || "Telephone non renseigne"}</p>
+                <p className="text-xs font-semibold uppercase text-slate-500">{tx("Autorisation de sortie")}</p>
+                <h2 className="text-xl font-bold">{txn(billingSummary.patient.name)}</h2>
+                <p className="text-sm text-slate-600">{txn(billingSummary.patient.phone) || tx("Telephone non renseigne")}</p>
               </div>
-              <button onClick={() => setAuthorizationPatient(null)} className="rounded border px-3 py-2 text-sm">Fermer</button>
+              <button onClick={() => setAuthorizationPatient(null)} className="rounded border px-3 py-2 text-sm">{tx("Fermer")}</button>
             </div>
 
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <Metric label="Total factures" value={`${fmt(billingSummary.totalAmount)} CDF`} />
-              <Metric label="Total paye" value={`${fmt(billingSummary.totalPaid)} CDF`} tone="green" />
-              <Metric label="Reste a payer" value={`${fmt(billingSummary.balanceDue)} CDF`} tone="red" />
+              <Metric label={tx("Total factures")} value={`${fmt(billingSummary.totalAmount)} CDF`} />
+              <Metric label={tx("Total paye")} value={`${fmt(billingSummary.totalPaid)} CDF`} tone="green" />
+              <Metric label={tx("Reste a payer")} value={`${fmt(billingSummary.balanceDue)} CDF`} tone="red" />
             </div>
 
             <div className="overflow-x-auto overscroll-x-contain rounded border">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className="p-3 text-left">Facture</th>
-                    <th className="p-3 text-right">Montant</th>
-                    <th className="p-3 text-right">Paye</th>
-                    <th className="p-3 text-right">Reste</th>
-                    <th className="p-3 text-left">Statut</th>
+                    <th className="p-3 text-left">{tx("Facture")}</th>
+                    <th className="p-3 text-right">{tx("Montant")}</th>
+                    <th className="p-3 text-right">{tx("Paye")}</th>
+                    <th className="p-3 text-right">{tx("Reste")}</th>
+                    <th className="p-3 text-left">{tx("Statut")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {billingSummary.invoices.map((invoice) => (
                     <tr key={invoice.id} className="border-t">
-                      <td className="p-3">{invoice.type}</td>
-                      <td className="p-3 text-right">{fmt(invoice.totalAmount)} CDF</td>
-                      <td className="p-3 text-right text-green-700">{fmt(invoice.paidAmount)} CDF</td>
-                      <td className="p-3 text-right text-red-700">{fmt(invoice.balanceDue)} CDF</td>
-                      <td className="p-3">{invoice.status}</td>
+                      <td className="p-3">{txn(invoice.type)}</td>
+                      <td className="p-3 text-right">{txn(fmt(invoice.totalAmount))} {tx("CDF")}</td>
+                      <td className="p-3 text-right text-green-700">{txn(fmt(invoice.paidAmount))} {tx("CDF")}</td>
+                      <td className="p-3 text-right text-red-700">{txn(fmt(invoice.balanceDue))} {tx("CDF")}</td>
+                      <td className="p-3">{txn(invoice.status)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -330,16 +331,16 @@ const DashboardCaissier: React.FC = () => {
             </div>
 
             <div className="mt-4 rounded border bg-slate-50 p-4">
-              <h3 className="mb-3 font-semibold">Reduction apres discussion avec le patient</h3>
+              <h3 className="mb-3 font-semibold">{tx("Reduction apres discussion avec le patient")}</h3>
               <div className="grid gap-3 md:grid-cols-[1fr_160px_1.5fr_auto]">
                 <select value={discountInvoiceId} onChange={(e) => setDiscountInvoiceId(e.target.value)} className="rounded border px-3 py-2 text-sm">
                   {billingSummary.invoices.map((invoice) => (
-                    <option key={invoice.id} value={invoice.id}>{invoice.type} - reste {fmt(invoice.balanceDue)} CDF</option>
+                    <option key={invoice.id} value={invoice.id}>{txn(invoice.type)} {tx("- reste")} {txn(fmt(invoice.balanceDue))} {tx("CDF")}</option>
                   ))}
                 </select>
-                <input value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} placeholder="Montant" className="rounded border px-3 py-2 text-sm" />
-                <input value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder="Motif" className="rounded border px-3 py-2 text-sm" />
-                <button onClick={handleApplyDiscount} className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Appliquer</button>
+                <input value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} placeholder={tx("Montant")} className="rounded border px-3 py-2 text-sm" />
+                <input value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder={tx("Motif")} className="rounded border px-3 py-2 text-sm" />
+                <button onClick={handleApplyDiscount} className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white">{tx("Appliquer")}</button>
               </div>
             </div>
 
@@ -349,7 +350,7 @@ const DashboardCaissier: React.FC = () => {
                 disabled={billingSummary.balanceDue > 0 || processing === authorizationPatient.id}
                 className="rounded bg-green-700 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {billingSummary.balanceDue > 0 ? "Solde non regle" : "Autoriser la sortie"}
+                {billingSummary.balanceDue > 0 ? tx("Solde non regle") : tx("Autoriser la sortie")}
               </button>
             </div>
           </div>
@@ -369,9 +370,9 @@ function Metric({ label, value, hint, tone = "default" }: { label: string; value
   };
   return (
     <div className="rounded bg-white p-3 text-center shadow">
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className={`text-xl font-bold ${colors[tone]}`}>{value}</div>
-      {hint && <div className="text-xs text-gray-600">{hint}</div>}
+      <div className="text-sm text-gray-500">{txn(label)}</div>
+      <div className={`text-xl font-bold ${colors[tone]}`}>{txn(value)}</div>
+      {hint && <div className="text-xs text-gray-600">{txn(hint)}</div>}
     </div>
   );
 }
@@ -397,15 +398,15 @@ function PaymentDialog({ balance, rate, cashOpen, busy, onCancel, onConfirm }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
-        <h3 className="text-lg font-semibold">Encaisser · solde {money(balance)}</h3>
+        <h3 className="text-lg font-semibold">{tx("Encaisser · solde")} {txn(money(balance))}</h3>
         <div className="grid grid-cols-2 gap-2">
-          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={method} onChange={(e) => setMethod(e.target.value)}><option value="CASH">Espèces</option><option value="MOBILE_MONEY">Mobile money</option><option value="M_PESA">M-Pesa</option><option value="AIRTEL_MONEY">Airtel Money</option><option value="BANK_TRANSFER">Virement</option></select>
-          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={currency} onChange={(e) => { const next = e.target.value as "CDF" | "USD"; setCurrency(next); setAmount(next === "USD" && rate ? String(Math.ceil((balance / rate) * 100) / 100) : String(balance)); }}><option value="CDF">Francs (FC)</option><option value="USD">Dollars ($)</option></select>
+          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={method} onChange={(e) => setMethod(e.target.value)}><option value="CASH">{tx("Espèces")}</option><option value="MOBILE_MONEY">{tx("Mobile money")}</option><option value="M_PESA">{tx("M-Pesa")}</option><option value="AIRTEL_MONEY">{tx("Airtel Money")}</option><option value="BANK_TRANSFER">{tx("Virement")}</option></select>
+          <select className="rounded border px-2 py-2 text-sm dark:bg-slate-950" value={currency} onChange={(e) => { const next = e.target.value as "CDF" | "USD"; setCurrency(next); setAmount(next === "USD" && rate ? String(Math.ceil((balance / rate) * 100) / 100) : String(balance)); }}><option value="CDF">{tx("Francs (FC)")}</option><option value="USD">{tx("Dollars ($)")}</option></select>
         </div>
         <input className="w-full rounded border px-3 py-2 text-sm dark:bg-slate-950" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        {currency === "USD" && rate && <p className="text-xs text-slate-500">Taux du jour : 1 $ = {money(rate)} · soit {money(Math.min(inCdf, balance))} imputés</p>}
-        {problem && <p className="text-xs text-rose-700">{problem}</p>}
-        <div className="flex justify-end gap-2"><button className="rounded border px-3 py-2 text-sm" onClick={onCancel}>Annuler</button><button className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={Boolean(problem) || busy} onClick={() => onConfirm({ method, currency, amount: currency === "USD" ? value : Math.min(value, balance) })}>Encaisser</button></div>
+        {currency === "USD" && rate && <p className="text-xs text-slate-500">{tx("Taux du jour : 1 $ =")} {txn(money(rate))} {tx("· soit")} {txn(money(Math.min(inCdf, balance)))} {tx("imputés")}</p>}
+        {problem && <p className="text-xs text-rose-700">{txn(problem)}</p>}
+        <div className="flex justify-end gap-2"><button className="rounded border px-3 py-2 text-sm" onClick={onCancel}>{tx("Annuler")}</button><button className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={Boolean(problem) || busy} onClick={() => onConfirm({ method, currency, amount: currency === "USD" ? value : Math.min(value, balance) })}>{tx("Encaisser")}</button></div>
       </div>
     </div>
   );

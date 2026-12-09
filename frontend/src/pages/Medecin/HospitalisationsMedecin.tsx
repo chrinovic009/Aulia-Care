@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { consultationLabel, formatDateTime, hasConsultations, patientSearchText, serviceLabel } from "./medecinShared";
 import { getBedSelectionState, type BedSelectionRoom } from "./hospitalizationBedSelection";
 import HospitalStayPanel from "./HospitalStayPanel";
+import { tx, txn } from "../../i18n";
 
 type AvailableNurse = {
   id: string;
@@ -168,43 +169,43 @@ export default function HospitalisationsMedecin() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <PageMeta title="Hospitalisations medecin | Aulia Care" description="Suivi des patients hospitalises." />
-      <PageBreadcrumb pageTitle="Hospitalisations" />
-      <Header title="Hospitalisations" subtitle="Declarer une hospitalisation depuis une consultation et suivre les patients hospitalises." />
+      <PageMeta title={tx("Hospitalisations medecin | Aulia Care")} description={tx("Suivi des patients hospitalises.")} />
+      <PageBreadcrumb pageTitle={tx("Hospitalisations")} />
+      <Header title={tx("Hospitalisations")} subtitle={tx("Declarer une hospitalisation depuis une consultation et suivre les patients hospitalises.")} />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[380px_1fr]">
         <PatientList patients={filteredPatients} selectedId={selectedPatient?.id || ""} query={query} onQuery={setQuery} onSelect={(patient) => { setSelectedPatientId(patient.id); setSelectedConsultationId(patient.consultations?.[0]?.id || ""); }} />
 
         <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          {message && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{message}</div>}
+          {message && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{txn(message)}</div>}
           {selectedPatient ? (
             <>
               <PatientHeader patient={selectedPatient} />
               <div className="mt-5 grid gap-4 2xl:grid-cols-2">
-                <Panel title="Declarer l'hospitalisation">
-                  <Select label="Consultation source" value={selectedConsultation?.id || ""} onChange={setSelectedConsultationId} options={(selectedPatient.consultations || []).map((consultation) => [consultation.id, consultationLabel(consultation)] as [string, string])} />
-                  <Textarea label="Motif d'hospitalisation" value={form.admissionReason} onChange={(value) => setForm((current) => ({ ...current, admissionReason: value }))} />
+                <Panel title={tx("Declarer l'hospitalisation")}>
+                  <Select label={tx("Consultation source")} value={selectedConsultation?.id || ""} onChange={setSelectedConsultationId} options={(selectedPatient.consultations || []).map((consultation) => [consultation.id, consultationLabel(consultation)] as [string, string])} />
+                  <Textarea label={tx("Motif d'hospitalisation")} value={form.admissionReason} onChange={(value) => setForm((current) => ({ ...current, admissionReason: value }))} />
                   <div className="space-y-3">
-                    <Select label="Chambre" value={bedSelection.selectedRoomId || ""} onChange={(value) => { setSelectedRoomId(value); const room = roomOptions.find((item) => item.id === value); const freeBeds = (room?.beds || []).filter((bed) => bed.status === "FREE"); setSelectedBedId(freeBeds[0]?.id || ""); }} options={roomOptions.map((room) => [room.id, room.number] as [string, string])} />
-                    <Select label="Lit" value={selectedBedId} onChange={setSelectedBedId} options={(selectedRoom?.beds || []).filter((bed) => bed.status === "FREE").map((bed) => [bed.id, bed.code] as [string, string])} />
-                    {bedSelection.message && <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-700">{bedSelection.message}</p>}
+                    <Select label={tx("Chambre")} value={bedSelection.selectedRoomId || ""} onChange={(value) => { setSelectedRoomId(value); const room = roomOptions.find((item) => item.id === value); const freeBeds = (room?.beds || []).filter((bed) => bed.status === "FREE"); setSelectedBedId(freeBeds[0]?.id || ""); }} options={roomOptions.map((room) => [room.id, room.number] as [string, string])} />
+                    <Select label={tx("Lit")} value={selectedBedId} onChange={setSelectedBedId} options={(selectedRoom?.beds || []).filter((bed) => bed.status === "FREE").map((bed) => [bed.id, bed.code] as [string, string])} />
+                    {bedSelection.message && <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-700">{txn(bedSelection.message)}</p>}
                   </div>
-                  <NurseSelect label="Infirmier de jour disponible" coverage="DAY" nurses={availableNurses} value={form.dayNurseId} onChange={(value) => setForm((current) => ({ ...current, dayNurseId: value }))} />
-                  <NurseSelect label="Infirmier de nuit disponible" coverage="NIGHT" nurses={availableNurses} value={form.nightNurseId} onChange={(value) => setForm((current) => ({ ...current, nightNurseId: value }))} />
-                  <p className="text-xs text-slate-500">La liste est actualisée selon les shifts actifs et masque les infirmiers ayant déjà cinq patients suivis.</p>
-                  <button disabled={!canWrite || !selectedConsultation || !selectedBedId} onClick={declareHospitalization} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600">Hospitaliser</button>
+                  <NurseSelect label={tx("Infirmier de jour disponible")} coverage="DAY" nurses={availableNurses} value={form.dayNurseId} onChange={(value) => setForm((current) => ({ ...current, dayNurseId: value }))} />
+                  <NurseSelect label={tx("Infirmier de nuit disponible")} coverage="NIGHT" nurses={availableNurses} value={form.nightNurseId} onChange={(value) => setForm((current) => ({ ...current, nightNurseId: value }))} />
+                  <p className="text-xs text-slate-500">{tx("La liste est actualisée selon les shifts actifs et masque les infirmiers ayant déjà cinq patients suivis.")}</p>
+                  <button disabled={!canWrite || !selectedConsultation || !selectedBedId} onClick={declareHospitalization} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600">{tx("Hospitaliser")}</button>
                 </Panel>
 
-                <Panel title="Hospitalisations du patient">
+                <Panel title={tx("Hospitalisations du patient")}>
                   {(selectedPatient.hospitalizations || []).length === 0 ? <SmallEmpty /> : selectedPatient.hospitalizations?.map((hospitalization) => (
                     <div key={hospitalization.id} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="font-semibold text-slate-900 dark:text-white">{hospitalization.status}</p>
-                        <Badge>{hospitalization.bedNumber || "Lit non assigne"}</Badge>
+                        <p className="font-semibold text-slate-900 dark:text-white">{txn(hospitalization.status)}</p>
+                        <Badge>{txn(hospitalization.bedNumber) || tx("Lit non assigne")}</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">{formatDateTime(hospitalization.admittedAt)}</p>
-                      <p className="mt-2 text-slate-600 dark:text-slate-300">{hospitalization.admissionReason || "Motif non renseigne."}</p>
-                      <p className="mt-2 text-xs text-slate-500">Medecin: {hospitalization.physician?.displayName || "Non renseigne"} | Infirmier: {hospitalization.nurseInCharge?.displayName || "Non renseigne"}</p>
+                      <p className="mt-1 text-xs text-slate-500">{txn(formatDateTime(hospitalization.admittedAt))}</p>
+                      <p className="mt-2 text-slate-600 dark:text-slate-300">{txn(hospitalization.admissionReason) || tx("Motif non renseigne.")}</p>
+                      <p className="mt-2 text-xs text-slate-500">{tx("Medecin:")} {txn(hospitalization.physician?.displayName) || tx("Non renseigne")} {tx("| Infirmier:")} {txn(hospitalization.nurseInCharge?.displayName) || tx("Non renseigne")}</p>
                       {["ADMITTED", "TRANSFERRED"].includes(hospitalization.status) && <HospitalStayPanel stayId={hospitalization.id} onChanged={() => void load()} />}
                     </div>
                   ))}
@@ -212,20 +213,20 @@ export default function HospitalisationsMedecin() {
               </div>
 
               <div className="mt-5 grid gap-4">
-                <Panel title="Signes et soins traces">
+                <Panel title={tx("Signes et soins traces")}>
                   {(selectedPatient.vitalSigns || []).length === 0 ? <SmallEmpty /> : selectedPatient.vitalSigns?.slice(0, 8).map((sign) => (
                     <div key={`${sign.type}-${sign.recordedAt}`} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
-                      <p className="font-semibold text-slate-900 dark:text-white">{formatVitalLabel(sign.type)} : {sign.value} {sign.unit || ""}</p>
-                      <p className="text-xs text-slate-500">{formatDateTime(sign.recordedAt)} - {sign.recordedBy?.displayName || "Infirmier"}</p>
-                      {sign.note && <p className="mt-2 text-slate-600 dark:text-slate-300">{sign.note}</p>}
+                      <p className="font-semibold text-slate-900 dark:text-white">{txn(formatVitalLabel(sign.type))} : {txn(sign.value)} {txn(sign.unit) || ""}</p>
+                      <p className="text-xs text-slate-500">{txn(formatDateTime(sign.recordedAt))} - {txn(sign.recordedBy?.displayName) || tx("Infirmier")}</p>
+                      {sign.note && <p className="mt-2 text-slate-600 dark:text-slate-300">{txn(sign.note)}</p>}
                     </div>
                   ))}
                 </Panel>
-                <Panel title="Patients hospitalises">
+                <Panel title={tx("Patients hospitalises")}>
                   {hospitalizedPatients.length === 0 ? <SmallEmpty /> : hospitalizedPatients.map((patient) => (
                     <button key={patient.id} onClick={() => setSelectedPatientId(patient.id)} className="block w-full rounded-lg bg-slate-50 p-3 text-left text-sm hover:bg-blue-50 dark:bg-slate-950">
-                      <p className="font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</p>
-                      <p className="mt-1 text-xs text-slate-500">{patient.hospitalizations?.[0]?.bedNumber || "Lit non assigne"} - {workflowStatusLabel(patient.workflowStatus)}</p>
+                      <p className="font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</p>
+                      <p className="mt-1 text-xs text-slate-500">{txn(patient.hospitalizations?.[0]?.bedNumber) || tx("Lit non assigne")} - {txn(workflowStatusLabel(patient.workflowStatus))}</p>
                     </button>
                   ))}
                 </Panel>
@@ -239,19 +240,19 @@ export default function HospitalisationsMedecin() {
 }
 
 function Header({ title, subtitle }: { title: string; subtitle: string }) {
-  return <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{title}</h1><p className="mt-2 text-sm text-slate-500">{subtitle}</p></section>;
+  return <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{txn(title)}</h1><p className="mt-2 text-sm text-slate-500">{txn(subtitle)}</p></section>;
 }
 
 function PatientList({ patients, selectedId, query, onQuery, onSelect }: { patients: DoctorPatient[]; selectedId: string; query: string; onQuery: (value: string) => void; onSelect: (patient: DoctorPatient) => void }) {
-  return <aside className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Rechercher patient..." className="mb-4 w-full rounded-lg border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" /><div className="space-y-3">{patients.map((patient) => <button key={patient.id} onClick={() => onSelect(patient)} className={`w-full rounded-lg border p-3 text-left ${selectedId === patient.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}><p className="font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</p><p className="mt-1 text-xs text-slate-500">{serviceLabel(patient)} - {workflowStatusLabel(patient.workflowStatus)}</p></button>)}</div></aside>;
+  return <aside className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><input value={query} onChange={(event) => onQuery(event.target.value)} placeholder={tx("Rechercher patient...")} className="mb-4 w-full rounded-lg border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" /><div className="space-y-3">{patients.map((patient) => <button key={patient.id} onClick={() => onSelect(patient)} className={`w-full rounded-lg border p-3 text-left ${selectedId === patient.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}><p className="font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</p><p className="mt-1 text-xs text-slate-500">{txn(serviceLabel(patient))} - {txn(workflowStatusLabel(patient.workflowStatus))}</p></button>)}</div></aside>;
 }
 
 function PatientHeader({ patient }: { patient: DoctorPatient }) {
-  return <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800"><h2 className="text-xl font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</h2><p className="text-sm text-slate-500">{serviceLabel(patient)} - {workflowStatusLabel(patient.workflowStatus)}</p><span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${patient.access?.canWrite ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>{patient.access?.canWrite ? "Ecriture autorisee" : "Lecture seule"}</span></div>;
+  return <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800"><h2 className="text-xl font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</h2><p className="text-sm text-slate-500">{txn(serviceLabel(patient))} - {txn(workflowStatusLabel(patient.workflowStatus))}</p><span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${patient.access?.canWrite ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>{patient.access?.canWrite ? tx("Ecriture autorisee") : tx("Lecture seule")}</span></div>;
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800"><h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3><div className="mt-3 space-y-3">{children}</div></div>;
+  return <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800"><h3 className="font-semibold text-slate-900 dark:text-white">{txn(title)}</h3><div className="mt-3 space-y-3">{children}</div></div>;
 }
 
 function Badge({ children }: { children: ReactNode }) {
@@ -262,24 +263,24 @@ function NurseSelect({ label, coverage, nurses, value, onChange }: { label: stri
   const choices = nurses.filter((nurse) => nurse.coverage === coverage);
   return (
     <label className="block text-sm">
-      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{label}</span>
+      <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{txn(label)}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-        <option value="">Sélectionner un infirmier</option>
-        {choices.map((nurse) => <option key={nurse.id} value={nurse.id}>{nurse.displayName || `${nurse.firstName || ""} ${nurse.lastName || ""}`.trim()} — {nurse.activePatients}/5 patients</option>)}
+        <option value="">{tx("Sélectionner un infirmier")}</option>
+        {choices.map((nurse) => <option key={nurse.id} value={nurse.id}>{txn(nurse.displayName) || txn(`${nurse.firstName || ""} ${nurse.lastName || ""}`.trim())} — {txn(nurse.activePatients)}{tx("/5 patients")}</option>)}
       </select>
-      {choices.length === 0 && <span className="mt-1 block text-xs text-amber-700">Aucun infirmier de cette couverture n’est actuellement disponible.</span>}
+      {choices.length === 0 && <span className="mt-1 block text-xs text-amber-700">{tx("Aucun infirmier de cette couverture n’est actuellement disponible.")}</span>}
     </label>
   );
 }
 
 function Textarea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label className="block text-sm"><span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={4} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>;
+  return <label className="block text-sm"><span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{txn(label)}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={4} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>;
 }
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: Array<[string, string]> }) {
-  return <label className="block text-sm"><span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white">{options.length ? options.map(([key, label]) => <option key={key} value={key}>{label}</option>) : <option value="">Aucune consultation</option>}</select></label>;
+  return <label className="block text-sm"><span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">{txn(label)}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white">{options.length ? options.map(([key, label]) => <option key={key} value={key}>{txn(label)}</option>) : <option value="">{tx("Aucune consultation")}</option>}</select></label>;
 }
 
 function SmallEmpty() {
-  return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-950">Aucune donnee disponible.</p>;
+  return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-950">{tx("Aucune donnee disponible.")}</p>;
 }

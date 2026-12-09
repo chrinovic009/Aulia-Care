@@ -1,3 +1,4 @@
+import { txn } from "../../../i18n";
 type AspectRatioVideoProps = {
   videoUrl: string; // URL of the video
   aspectRatio?: string; // Aspect ratio in the format "width/height", default is "16/9"
@@ -13,7 +14,7 @@ const AspectRatioVideo: React.FC<AspectRatioVideoProps> = ({
     <div className={`aspect-${aspectRatio} overflow-hidden rounded-lg`}>
       <iframe
         src={videoUrl}
-        title={title}
+        title={txn(title)}
         frameBorder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen

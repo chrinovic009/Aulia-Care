@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../../config/api";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 export type PasswordResetRequestRow = {
   id: string; requestedAt: string;
@@ -36,19 +37,19 @@ export default function PasswordResetRequests({ roleLabel, onCode }: { roleLabel
   };
   return (
     <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
-      <h2 className="font-semibold">Mots de passe oubliés à traiter ({rows.length})</h2>
-      <p className="mt-1 text-xs">Vérifiez l’identité de la personne avant d’approuver : le code à 6 chiffres généré lui permet de se connecter et de choisir un nouveau mot de passe.</p>
-      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-red-700">{error}</p>}
+      <h2 className="font-semibold">{tx("Mots de passe oubliés à traiter (")}{rows.length})</h2>
+      <p className="mt-1 text-xs">{tx("Vérifiez l’identité de la personne avant d’approuver : le code à 6 chiffres généré lui permet de se connecter et de choisir un nouveau mot de passe.")}</p>
+      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-red-700">{txn(error)}</p>}
       <ul className="mt-3 space-y-2">{rows.map((row) => (
         <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/70 p-3 dark:bg-slate-900/60">
           <span>
-            <strong>{row.user.displayName || `${row.user.firstName} ${row.user.lastName}`}</strong> · {roleLabel(row.user.primaryRole)} · {row.user.username}
-            {row.user.Employee?.[0]?.employeeNumber ? ` · matricule ${row.user.Employee[0].employeeNumber}` : ""}
-            <span className="block text-xs opacity-70">Demandé le {new Date(row.requestedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+            <strong>{txn(row.user.displayName) || `${row.user.firstName} ${row.user.lastName}`}</strong> · {txn(roleLabel(row.user.primaryRole))} · {txn(row.user.username)}
+            {row.user.Employee?.[0]?.employeeNumber ? tr(" · matricule {0}", row.user.Employee[0].employeeNumber) : ""}
+            <span className="block text-xs opacity-70">{tx("Demandé le")} {txn(new Date(row.requestedAt).toLocaleString(appLocale(), { dateStyle: "short", timeStyle: "short" }))}</span>
           </span>
           <span className="flex gap-2">
-            <button type="button" disabled={busy === row.id} onClick={() => void decide(row, false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200">Refuser</button>
-            <button type="button" disabled={busy === row.id} onClick={() => void decide(row, true)} className="rounded-lg bg-aulia-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Approuver et générer le code</button>
+            <button type="button" disabled={busy === row.id} onClick={() => void decide(row, false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200">{tx("Refuser")}</button>
+            <button type="button" disabled={busy === row.id} onClick={() => void decide(row, true)} className="rounded-lg bg-aulia-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{tx("Approuver et générer le code")}</button>
           </span>
         </li>
       ))}</ul>

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
+import { tr, txn } from "../../i18n";
 
 interface Option {
   value: string;
@@ -109,7 +110,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
         className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
         id={`${label}-label`}
       >
-        {label}
+        {txn(label)}
       </label>
 
       <div className="relative z-20 inline-block w-full">
@@ -142,7 +143,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                         key={value}
                         className="group flex items-center justify-center rounded-full border-[0.7px] border-transparent bg-gray-100 py-1 pl-2.5 pr-2 text-sm text-gray-800 hover:border-gray-200 dark:bg-gray-800 dark:text-white/90 dark:hover:border-gray-800"
                       >
-                        <span className="flex-initial max-w-full">{text}</span>
+                        <span className="flex-initial max-w-full">{txn(text)}</span>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -151,7 +152,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                           }}
                           disabled={disabled}
                           className="pl-2 text-gray-500 cursor-pointer group-hover:text-gray-400 dark:text-gray-400 disabled:cursor-not-allowed"
-                          aria-label={`Remove ${text}`}
+                          aria-label={tr("Remove {0}", text)}
                         >
                           <svg
                             className="fill-current"
@@ -172,7 +173,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                   })
                 ) : (
                   <div className="w-full h-full p-1 pr-2 text-sm text-gray-400 dark:text-gray-500 pointer-events-none">
-                    {placeholder}
+                    {txn(placeholder)}
                   </div>
                 )}
               </div>
@@ -214,7 +215,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
               className="absolute left-0 z-40 w-full overflow-y-auto bg-white rounded-lg shadow-sm top-full max-h-select dark:bg-gray-900"
               onClick={(e) => e.stopPropagation()}
               role="listbox"
-              aria-label={label}
+              aria-label={txn(label)}
             >
               {options.map((option, index) => {
                 const isSelected = selectedOptions.includes(option.value);
@@ -232,7 +233,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                   >
                     <div className="relative flex w-full items-center p-2 pl-2">
                       <div className="mx-2 leading-6 text-gray-800 dark:text-white/90">
-                        {option.text}
+                        {txn(option.text)}
                       </div>
                     </div>
                   </div>

@@ -8,6 +8,7 @@ import { isQueued } from "../../offline/offlineQueue";
 import { finishWorkflow, startWorkflow } from "../../config/workflowTimer";
 import { Button, Card, Dialog, Empty, Field, inputClass } from "../Unites/ui";
 import DictationButton from "../../components/form/DictationButton";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 /* ----- Units of a specialty the connected professional belongs to ------ */
 
@@ -52,15 +53,15 @@ export function SpecialtyShell<T extends string>({ title, subtitle, tabs, tab, s
   return (
     <section className="space-y-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-white/[0.03]">
-        <div><h1 className="text-2xl font-bold text-aulia-navy dark:text-white">{title}</h1><p className="mt-1 max-w-3xl text-sm text-slate-500">{subtitle}</p></div>
-        {actions}
+        <div><h1 className="text-2xl font-bold text-aulia-navy dark:text-white">{txn(title)}</h1><p className="mt-1 max-w-3xl text-sm text-slate-500">{txn(subtitle)}</p></div>
+        {txn(actions)}
       </header>
-      <nav aria-label="Onglets" className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+      <nav aria-label={tx("Onglets")} className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
         <div className="flex gap-1.5">
           {tabs.map((item, index) => (
-            <button key={item.id} type="button" onClick={() => setTab(item.id)} title={`Alt+${index + 1 <= 9 ? index + 1 : 0}`}
+            <button key={item.id} type="button" onClick={() => setTab(item.id)} title={tr("Alt+{0}", index + 1 <= 9 ? index + 1 : 0)}
               className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold ${tab === item.id ? "bg-aulia-navy text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300"}`}>
-              {index + 1}. {item.label}{item.count ? <span className="ml-1.5 rounded-full bg-rose-500 px-1.5 text-xs text-white">{item.count}</span> : null}
+              {txn(index + 1)}. {txn(item.label)}{item.count ? <span className="ml-1.5 rounded-full bg-rose-500 px-1.5 text-xs text-white">{txn(item.count)}</span> : null}
             </button>
           ))}
         </div>
@@ -99,7 +100,7 @@ export function FormDialog({ title, fields, initial, note, onSubmit, onClose, su
   const missing = fields.filter((field) => field.required && !String(values[field.key] ?? "").trim()).map((field) => field.label);
   const problem = validate?.(values) ?? null;
   return (
-    <Dialog title={title} onClose={onClose} wide>
+    <Dialog title={txn(title)} onClose={onClose} wide>
       <div className="grid gap-3 md:grid-cols-3">
         {fields.map((field) => (
           <div key={field.key} className={field.long || field.type === "checklist" ? "md:col-span-3" : ""}>
@@ -109,28 +110,28 @@ export function FormDialog({ title, fields, initial, note, onSubmit, onClose, su
                   const list = (values[field.key] ?? "").split("|").filter(Boolean);
                   const on = list.includes(item);
                   return <label key={item} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-sm ${on ? "border-aulia-teal bg-aulia-teal/10" : "border-slate-200 dark:border-slate-700"}`}>
-                    <input type="checkbox" checked={on} onChange={() => set(field.key, (on ? list.filter((x) => x !== item) : [...list, item]).join("|"))} />{item}</label>;
+                    <input type="checkbox" checked={on} onChange={() => set(field.key, (on ? list.filter((x) => x !== item) : [...list, item]).join("|"))} />{txn(item)}</label>;
                 })}</div>
               ) : field.options ? (
-                <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)}><option value="">—</option>{field.options.map((option) => <option key={option}>{option}</option>)}</select>
+                <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)}><option value="">—</option>{field.options.map((option) => <option key={option}>{txn(option)}</option>)}</select>
               ) : field.long ? (
                 <div className="space-y-1"><textarea className={inputClass} rows={3} value={values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)} /><div className="flex justify-end"><DictationButton value={values[field.key] ?? ""} onChange={(next) => set(field.key, next)} /></div></div>
               ) : (
                 <input className={inputClass} inputMode={field.type === "number" ? "decimal" : undefined} type={field.type === "time" ? "time" : field.type === "date" ? "date" : "text"} value={values[field.key] ?? ""} onChange={(e) => set(field.key, e.target.value)} />
               )}
             </Field>
-            {field.hint && <p className="mt-0.5 text-xs text-slate-500">{field.hint}</p>}
+            {field.hint && <p className="mt-0.5 text-xs text-slate-500">{txn(field.hint)}</p>}
           </div>
         ))}
       </div>
-      {note && <p className="mt-2 text-xs text-slate-500">{note}</p>}
-      {(missing.length > 0 || problem) && <p className="mt-2 text-xs text-amber-700">{problem ?? `À compléter : ${missing.join(", ")}.`}</p>}
+      {note && <p className="mt-2 text-xs text-slate-500">{txn(note)}</p>}
+      {(missing.length > 0 || problem) && <p className="mt-2 text-xs text-amber-700">{txn(problem) ?? tr("À compléter : {0}.", missing.join(", "))}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <Button tone="ghost" onClick={onClose}>Annuler</Button>
+        <Button tone="ghost" onClick={onClose}>{tx("Annuler")}</Button>
         <Button disabled={busy || missing.length > 0 || Boolean(problem) || !Object.values(values).some((value) => value.trim())} onClick={() => {
           setBusy(true);
           void onSubmit(Object.fromEntries(Object.entries(values).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()]))).finally(() => setBusy(false));
-        }}>{submitLabel}</Button>
+        }}>{txn(submitLabel)}</Button>
       </div>
     </Dialog>
   );
@@ -164,20 +165,20 @@ export function CaseRow({ episode, subtitle, actions, onOpen }: { episode: UnitE
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800">
       <button type="button" className="text-left" onClick={onOpen}>
-        <p className="font-semibold">{patientName(episode.patient)} <span className="text-xs font-normal text-slate-500">· {episode.unitName}</span></p>
-        <p className="text-xs text-slate-500">{subtitle ?? episode.reason ?? "—"}</p>
+        <p className="font-semibold">{txn(patientName(episode.patient))} <span className="text-xs font-normal text-slate-500">· {txn(episode.unitName)}</span></p>
+        <p className="text-xs text-slate-500">{txn(subtitle) ?? txn(episode.reason) ?? "—"}</p>
       </button>
-      {actions && <div className="flex flex-wrap gap-1">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-1">{txn(actions)}</div>}
     </li>
   );
 }
 
 export function CaseList({ title, episodes, empty, render }: { title: string; episodes: UnitEpisode[]; empty: string; render: (episode: UnitEpisode) => ReactNode }) {
-  return <Card title={`${title} (${episodes.length})`}>{episodes.length ? <ul className="space-y-2">{episodes.map(render)}</ul> : <Empty>{empty}</Empty>}</Card>;
+  return <Card title={`${title} (${episodes.length})`}>{episodes.length ? <ul className="space-y-2">{episodes.map(render)}</ul> : <Empty>{txn(empty)}</Empty>}</Card>;
 }
 
 export function NoUnit({ kindLabel }: { kindLabel: string }) {
-  return <Card title="Aucune unité attribuée"><p className="text-sm text-slate-600 dark:text-slate-300">Vous n’êtes affecté(e) à aucune unité « {kindLabel} ». L’administration vous y ajoute dans « Unités de soins » ; vos droits viennent de cette affectation.</p></Card>;
+  return <Card title={tx("Aucune unité attribuée")}><p className="text-sm text-slate-600 dark:text-slate-300">{tx("Vous n’êtes affecté(e) à aucune unité «")} {txn(kindLabel)} {tx("». L’administration vous y ajoute dans « Unités de soins » ; vos droits viennent de cette affectation.")}</p></Card>;
 }
 
 export const num = (value: unknown) => {
@@ -185,7 +186,7 @@ export const num = (value: unknown) => {
   const parsed = Number(text);
   return text !== "" && Number.isFinite(parsed) ? parsed : null;
 };
-export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" });
 export { timeLabel };
 
 /* ----- Chronological chart (anesthesia sheet, partogram-like curves) ----- */
@@ -195,7 +196,7 @@ export type Marker = { at: string; label: string; tone?: "drug" | "event" | "ale
 
 export function TimeChart({ series, markers = [], height = 260, from, to }: { series: Series[]; markers?: Marker[]; height?: number; from?: string; to?: string }) {
   const all = series.flatMap((item) => item.points);
-  if (!all.length && !markers.length) return <Empty>Aucune donnée pour l’instant.</Empty>;
+  if (!all.length && !markers.length) return <Empty>{tx("Aucune donnée pour l’instant.")}</Empty>;
   const times = [...all.map((point) => Date.parse(point.at)), ...markers.map((marker) => Date.parse(marker.at))];
   const start = from ? Date.parse(from) : Math.min(...times);
   const end = Math.max(to ? Date.parse(to) : Math.max(...times), start + 30 * 60_000);
@@ -210,9 +211,9 @@ export function TimeChart({ series, markers = [], height = 260, from, to }: { se
   const ticks = Array.from({ length: 7 }, (_, index) => new Date(start + ((end - start) * index) / 6).toISOString());
   return (
     <figure>
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="Feuille chronologique">
-        {[0, 50, 100, 150, 200].filter((tick) => tick >= min && tick <= max).map((tick) => <g key={tick}><line x1={48} x2={width - 16} y1={y(tick)} y2={y(tick)} stroke="currentColor" className="text-slate-200 dark:text-slate-800" /><text x={42} y={y(tick) + 4} textAnchor="end" fontSize={10} fill="currentColor" className="text-slate-500">{tick}</text></g>)}
-        {ticks.map((tick) => <text key={tick} x={x(tick)} y={height - 8} textAnchor="middle" fontSize={10} fill="currentColor" className="text-slate-500">{hhmm(tick)}</text>)}
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={tx("Feuille chronologique")}>
+        {[0, 50, 100, 150, 200].filter((tick) => tick >= min && tick <= max).map((tick) => <g key={tick}><line x1={48} x2={width - 16} y1={y(tick)} y2={y(tick)} stroke="currentColor" className="text-slate-200 dark:text-slate-800" /><text x={42} y={y(tick) + 4} textAnchor="end" fontSize={10} fill="currentColor" className="text-slate-500">{txn(tick)}</text></g>)}
+        {ticks.map((tick) => <text key={tick} x={x(tick)} y={height - 8} textAnchor="middle" fontSize={10} fill="currentColor" className="text-slate-500">{txn(hhmm(tick))}</text>)}
         {markers.map((marker, index) => (
           <g key={`${marker.at}-${index}`}>
             <line x1={x(marker.at)} x2={x(marker.at)} y1={top - 8} y2={bottom} stroke={marker.tone === "alert" ? "#e11d48" : marker.tone === "drug" ? "#7c3aed" : "#64748b"} strokeDasharray="3 3" />
@@ -222,11 +223,11 @@ export function TimeChart({ series, markers = [], height = 260, from, to }: { se
         {series.map((item) => (
           <g key={item.key}>
             <polyline fill="none" stroke={item.color} strokeWidth={2} points={[...item.points].sort((a, b) => a.at.localeCompare(b.at)).map((point) => `${x(point.at)},${y(point.value)}`).join(" ")} />
-            {item.points.map((point, index) => <circle key={index} cx={x(point.at)} cy={y(point.value)} r={point.corrected ? 4 : 2.5} fill={point.corrected ? "white" : item.color} stroke={item.color}><title>{`${item.label} ${point.value} à ${hhmm(point.at)}${point.source === "MONITOR" ? " (moniteur)" : ""}${point.corrected ? " — corrigé" : ""}`}</title></circle>)}
+            {item.points.map((point, index) => <circle key={index} cx={x(point.at)} cy={y(point.value)} r={point.corrected ? 4 : 2.5} fill={point.corrected ? "white" : item.color} stroke={item.color}><title>{tr("{0} {1} à {2}{3}{4}", item.label, point.value, hhmm(point.at), point.source === "MONITOR" ? " (moniteur)" : "", point.corrected ? " — corrigé" : "")}</title></circle>)}
           </g>
         ))}
       </svg>
-      <figcaption className="flex flex-wrap gap-3 text-xs">{series.map((item) => <span key={item.key} style={{ color: item.color }}>● {item.label}</span>)}<span className="text-violet-600">┆ médicaments</span><span className="text-slate-500">┆ événements</span><span className="text-slate-500">○ valeur corrigée</span></figcaption>
+      <figcaption className="flex flex-wrap gap-3 text-xs">{series.map((item) => <span key={item.key} style={{ color: item.color }}>● {txn(item.label)}</span>)}<span className="text-violet-600">{tx("┆ médicaments")}</span><span className="text-slate-500">{tx("┆ événements")}</span><span className="text-slate-500">{tx("○ valeur corrigée")}</span></figcaption>
     </figure>
   );
 }

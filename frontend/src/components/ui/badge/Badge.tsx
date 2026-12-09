@@ -1,3 +1,4 @@
+import { txn } from "../../../i18n";
 type BadgeVariant = "light" | "solid";
 type BadgeSize = "sm" | "md";
 type BadgeColor =
@@ -67,9 +68,9 @@ const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span className={`${baseStyles} ${sizeClass} ${colorStyles}`}>
-      {startIcon && <span className="mr-1">{startIcon}</span>}
+      {startIcon && <span className="mr-1">{txn(startIcon)}</span>}
       {children}
-      {endIcon && <span className="ml-1">{endIcon}</span>}
+      {endIcon && <span className="ml-1">{txn(endIcon)}</span>}
     </span>
   );
 };

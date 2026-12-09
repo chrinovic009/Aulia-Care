@@ -3,6 +3,7 @@ import { AlertTriangle, PackagePlus, Pill, ShoppingCart } from "lucide-react";
 import { apiFetch } from "../../config/api";
 import { setMedicationSalePrice } from "../../api/pharmacy";
 import { AdminPageShell, DataTable, Panel, StatCard, formatDate, formatMoney } from "../Administration/adminUi";
+import { tr, tx, txn } from "../../i18n";
 
 type Medication = {
   id: string;
@@ -256,125 +257,125 @@ export default function GestionStockPharmacie() {
   };
 
   return (
-    <AdminPageShell title="Stock pharmacie" subtitle="Catalogue, lots, sorties de stock et ventes externes en CDF.">
+    <AdminPageShell title={tx("Stock pharmacie")} subtitle={tx("Catalogue, lots, sorties de stock et ventes externes en CDF.")}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<Pill size={20} />} label="Médicaments" value={metrics.medications} tone="blue" />
-        <StatCard icon={<PackagePlus size={20} />} label="Lots" value={metrics.lots} tone="green" />
-        <StatCard icon={<AlertTriangle size={20} />} label="Stock faible" value={metrics.low} tone={metrics.low ? 'red' : 'green'} />
-        <StatCard icon={<ShoppingCart size={20} />} label="Mouvements" value={metrics.movements} tone="violet" />
+        <StatCard icon={<Pill size={20} />} label={tx("Médicaments")} value={metrics.medications} tone="blue" />
+        <StatCard icon={<PackagePlus size={20} />} label={tx("Lots")} value={metrics.lots} tone="green" />
+        <StatCard icon={<AlertTriangle size={20} />} label={tx("Stock faible")} value={metrics.low} tone={metrics.low ? 'red' : 'green'} />
+        <StatCard icon={<ShoppingCart size={20} />} label={tx("Mouvements")} value={metrics.movements} tone="violet" />
       </div>
 
-      {message ? <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">{message}</div> : null}
+      {message ? <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">{txn(message)}</div> : null}
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Nouveau médicament">
+        <Panel title={tx("Nouveau médicament")}>
           <div className="grid gap-3">
             <div className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
-              <p className="mb-2 font-semibold text-slate-800 dark:text-slate-200">Structure de catalogue</p>
+              <p className="mb-2 font-semibold text-slate-800 dark:text-slate-200">{tx("Structure de catalogue")}</p>
               <div className="grid gap-2 md:grid-cols-2">
-                <input value={sectionForm.name} onChange={(event) => setSectionForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nouvelle section" className="h-10 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-                <input value={sectionForm.code} onChange={(event) => setSectionForm((current) => ({ ...current, code: event.target.value }))} placeholder="Code section" className="h-10 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+                <input value={sectionForm.name} onChange={(event) => setSectionForm((current) => ({ ...current, name: event.target.value }))} placeholder={tx("Nouvelle section")} className="h-10 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+                <input value={sectionForm.code} onChange={(event) => setSectionForm((current) => ({ ...current, code: event.target.value }))} placeholder={tx("Code section")} className="h-10 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
               </div>
               <div className="mt-2 grid gap-2 md:grid-cols-2">
-                <input disabled={!canCreateCategory} value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nouvelle catégorie" className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900" />
-                <input disabled={!canCreateCategory} value={categoryForm.code} onChange={(event) => setCategoryForm((current) => ({ ...current, code: event.target.value }))} placeholder="Code catégorie" className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900" />
+                <input disabled={!canCreateCategory} value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} placeholder={tx("Nouvelle catégorie")} className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900" />
+                <input disabled={!canCreateCategory} value={categoryForm.code} onChange={(event) => setCategoryForm((current) => ({ ...current, code: event.target.value }))} placeholder={tx("Code catégorie")} className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900" />
               </div>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              <span>Pour créer uniquement une catégorie, choisissez une section puis cliquez sur “Ajouter la catégorie”.</span>
+              <span>{tx("Pour créer uniquement une catégorie, choisissez une section puis cliquez sur “Ajouter la catégorie”.")}</span>
             </div>
             <select value={selectedSectionId} onChange={(event) => { setSelectedSectionId(event.target.value); setSelectedCategoryId(''); setCategoryForm({ name: '', code: '' }); }} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Section existante</option>
-              {sections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
+              <option value="">{tx("Section existante")}</option>
+              {sections.map((section) => <option key={section.id} value={section.id}>{txn(section.name)}</option>)}
             </select>
             <select disabled={!selectedSectionId} value={selectedCategoryId} onChange={(event) => setSelectedCategoryId(event.target.value)} className="h-11 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900">
-              <option value="">Catégorie existante</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              <option value="">{tx("Catégorie existante")}</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{txn(category.name)}</option>)}
             </select>
-            <input value={medicationForm.code} onChange={(event) => setMedicationForm((current) => ({ ...current, code: event.target.value }))} placeholder="Code" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={medicationForm.name} onChange={(event) => setMedicationForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nom" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={medicationForm.unit} onChange={(event) => setMedicationForm((current) => ({ ...current, unit: event.target.value }))} placeholder="Unité / forme" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={medicationForm.strength} onChange={(event) => setMedicationForm((current) => ({ ...current, strength: event.target.value }))} placeholder="Dosage" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={medicationForm.manufacturer} onChange={(event) => setMedicationForm((current) => ({ ...current, manufacturer: event.target.value }))} placeholder="Fabricant" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <p className="text-xs text-slate-500">Choisis d’abord une section puis une catégorie pour pouvoir ajouter un médicament.</p>
+            <input value={medicationForm.code} onChange={(event) => setMedicationForm((current) => ({ ...current, code: event.target.value }))} placeholder={tx("Code")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={medicationForm.name} onChange={(event) => setMedicationForm((current) => ({ ...current, name: event.target.value }))} placeholder={tx("Nom")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={medicationForm.unit} onChange={(event) => setMedicationForm((current) => ({ ...current, unit: event.target.value }))} placeholder={tx("Unité / forme")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={medicationForm.strength} onChange={(event) => setMedicationForm((current) => ({ ...current, strength: event.target.value }))} placeholder={tx("Dosage")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={medicationForm.manufacturer} onChange={(event) => setMedicationForm((current) => ({ ...current, manufacturer: event.target.value }))} placeholder={tx("Fabricant")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <p className="text-xs text-slate-500">{tx("Choisis d’abord une section puis une catégorie pour pouvoir ajouter un médicament.")}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!canCreateCategory || !categoryForm.name.trim()} onClick={createCategory} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:disabled:bg-slate-900">Ajouter la catégorie</button>
-              <button disabled={!canCreateMedication} onClick={createMedication} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Ajouter le médicament</button>
+              <button disabled={!canCreateCategory || !categoryForm.name.trim()} onClick={createCategory} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:disabled:bg-slate-900">{tx("Ajouter la catégorie")}</button>
+              <button disabled={!canCreateMedication} onClick={createMedication} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{tx("Ajouter le médicament")}</button>
             </div>
           </div>
         </Panel>
 
-        <Panel title="Ajouter un lot">
+        <Panel title={tx("Ajouter un lot")}>
           <div className="grid gap-3">
-            <input value={lotSearch} onChange={(event) => setLotSearch(event.target.value)} placeholder="Rechercher un médicament" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={lotSearch} onChange={(event) => setLotSearch(event.target.value)} placeholder={tx("Rechercher un médicament")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             <select value={lotSectionId} onChange={(event) => { setLotSectionId(event.target.value); setLotCategoryId(''); setLotForm((current) => ({ ...current, medicationId: '' })); }} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Section</option>
-              {sections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
+              <option value="">{tx("Section")}</option>
+              {sections.map((section) => <option key={section.id} value={section.id}>{txn(section.name)}</option>)}
             </select>
             <select disabled={!lotSectionId} value={lotCategoryId} onChange={(event) => { setLotCategoryId(event.target.value); setLotForm((current) => ({ ...current, medicationId: '' })); }} className="h-11 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900">
-              <option value="">Catégorie</option>
-              {lotCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              <option value="">{tx("Catégorie")}</option>
+              {lotCategories.map((category) => <option key={category.id} value={category.id}>{txn(category.name)}</option>)}
             </select>
             <select disabled={!lotSectionId || !lotCategoryId} value={lotForm.medicationId} onChange={(event) => setLotForm((current) => ({ ...current, medicationId: event.target.value }))} className="h-11 rounded-lg border border-slate-200 px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-900">
-              <option value="">Médicament</option>
-              {filteredLotMedications.map((medication) => <option key={medication.id} value={medication.id}>{medication.name} {medication.strength || ''}</option>)}
+              <option value="">{tx("Médicament")}</option>
+              {filteredLotMedications.map((medication) => <option key={medication.id} value={medication.id}>{txn(medication.name)} {txn(medication.strength) || ''}</option>)}
             </select>
             <div className="rounded-lg border border-slate-200 p-2 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
-              {lotForm.medicationId ? (() => {
+              {lotForm.medicationId ? txn((() => {
                 const selectedMedication = medications.find((item) => item.id === lotForm.medicationId);
                 return selectedMedication ? `Section : ${selectedMedication.category?.section?.name || '-'} • Catégorie : ${selectedMedication.category?.name || '-'}` : 'Médicament sélectionné';
-              })() : 'Choisis la section et la catégorie pour afficher les médicaments disponibles.'}
+              })()) : tx('Choisis la section et la catégorie pour afficher les médicaments disponibles.')}
             </div>
-            <input value={lotForm.batchNumber} onChange={(event) => setLotForm((current) => ({ ...current, batchNumber: event.target.value }))} placeholder="Numéro de lot" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={lotForm.quantity} onChange={(event) => setLotForm((current) => ({ ...current, quantity: event.target.value }))} type="number" placeholder="Quantité" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <input value={lotForm.purchasePrice} onChange={(event) => setLotForm((current) => ({ ...current, purchasePrice: event.target.value }))} type="number" placeholder="Prix unitaire CDF" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={lotForm.batchNumber} onChange={(event) => setLotForm((current) => ({ ...current, batchNumber: event.target.value }))} placeholder={tx("Numéro de lot")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={lotForm.quantity} onChange={(event) => setLotForm((current) => ({ ...current, quantity: event.target.value }))} type="number" placeholder={tx("Quantité")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={lotForm.purchasePrice} onChange={(event) => setLotForm((current) => ({ ...current, purchasePrice: event.target.value }))} type="number" placeholder={tx("Prix unitaire CDF")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             <input value={lotForm.expiryDate} onChange={(event) => setLotForm((current) => ({ ...current, expiryDate: event.target.value }))} type="date" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <button onClick={createLot} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Enregistrer le lot</button>
+            <button onClick={createLot} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">{tx("Enregistrer le lot")}</button>
           </div>
         </Panel>
 
-        <Panel title="Vente externe">
+        <Panel title={tx("Vente externe")}>
           <div className="grid gap-3">
-            <input value={saleForm.clientName} onChange={(event) => setSaleForm((current) => ({ ...current, clientName: event.target.value }))} placeholder="Client externe" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <input value={saleForm.clientName} onChange={(event) => setSaleForm((current) => ({ ...current, clientName: event.target.value }))} placeholder={tx("Client externe")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             <select value={saleForm.medicationId} onChange={(event) => setSaleForm((current) => ({ ...current, medicationId: event.target.value }))} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Médicament</option>
-              {medications.map((medication) => <option key={medication.id} value={medication.id}>{medication.name} - stock {stockByMedication.get(medication.id) || 0}</option>)}
+              <option value="">{tx("Médicament")}</option>
+              {medications.map((medication) => <option key={medication.id} value={medication.id}>{txn(medication.name)} {tx("- stock")} {txn(stockByMedication.get(medication.id)) || 0}</option>)}
             </select>
-            <input value={saleForm.quantity} onChange={(event) => setSaleForm((current) => ({ ...current, quantity: event.target.value }))} type="number" placeholder="Quantité vendue" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <button onClick={sellExternal} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white">Valider la vente</button>
+            <input value={saleForm.quantity} onChange={(event) => setSaleForm((current) => ({ ...current, quantity: event.target.value }))} type="number" placeholder={tx("Quantité vendue")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <button onClick={sellExternal} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white">{tx("Valider la vente")}</button>
           </div>
         </Panel>
 
-        <Panel title="Tarif de vente établissement">
+        <Panel title={tx("Tarif de vente établissement")}>
           <div className="grid gap-3">
-            <p className="text-xs text-slate-500">Le tarif patient est distinct du coût d’achat d’un lot. Une ordonnance sans tarif de vente valide est refusée.</p>
+            <p className="text-xs text-slate-500">{tx("Le tarif patient est distinct du coût d’achat d’un lot. Une ordonnance sans tarif de vente valide est refusée.")}</p>
             <select value={tariffForm.medicationId} onChange={(event) => {
               const medication = medications.find((item) => item.id === event.target.value);
               setTariffForm({ medicationId: event.target.value, amount: medication?.salePrices?.[0]?.amount?.toString() || "" });
             }} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white">
-              <option value="">Médicament</option>
-              {medications.map((medication) => <option key={medication.id} value={medication.id}>{medication.name} — {medication.salePrices?.[0] ? `${medication.salePrices[0].amount} CDF` : "tarif manquant"}</option>)}
+              <option value="">{tx("Médicament")}</option>
+              {medications.map((medication) => <option key={medication.id} value={medication.id}>{txn(medication.name)} — {medication.salePrices?.[0] ? tr("{0} CDF", medication.salePrices[0].amount) : tx("tarif manquant")}</option>)}
             </select>
-            <input value={tariffForm.amount} onChange={(event) => setTariffForm((current) => ({ ...current, amount: event.target.value }))} type="number" min="0.01" step="0.01" placeholder="Prix de vente CDF" className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
-            <button onClick={saveSalePrice} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Enregistrer le tarif</button>
+            <input value={tariffForm.amount} onChange={(event) => setTariffForm((current) => ({ ...current, amount: event.target.value }))} type="number" min="0.01" step="0.01" placeholder={tx("Prix de vente CDF")} className="h-11 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            <button onClick={saveSalePrice} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">{tx("Enregistrer le tarif")}</button>
           </div>
         </Panel>
       </div>
 
       {metrics.low > 0 && (
         <div className="rounded-2xl border border-red-300 bg-red-50 p-4 dark:border-red-500/40 dark:bg-red-500/10" role="alert">
-          <p className="font-semibold text-red-700 dark:text-red-300">{metrics.low} médicament(s) sous le seuil de réapprovisionnement</p>
+          <p className="font-semibold text-red-700 dark:text-red-300">{txn(metrics.low)} {tx("médicament(s) sous le seuil de réapprovisionnement")}</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {medications.filter((item) => (stockByMedication.get(item.id) || 0) <= 10).map((item) => (
               <li key={item.id} className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-500/30">
-                {item.name}{item.strength ? ` ${item.strength}` : ""} · {stockByMedication.get(item.id) || 0}
+                {txn(item.name)}{item.strength ? ` ${item.strength}` : ""} · {txn(stockByMedication.get(item.id)) || 0}
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <Panel title="Lots et disponibilités">
+      <Panel title={tx("Lots et disponibilités")}>
         <DataTable
           headers={["Section", "Catégorie", "Médicament", "Lot", "Quantité", "Prix CDF", "Expiration"]}
           empty={isLoading ? 'Chargement du stock...' : 'Aucun lot enregistré.'}
@@ -385,7 +386,7 @@ export default function GestionStockPharmacie() {
               lot.medication ? `${lot.medication.name} ${lot.medication.strength || ''}` : lot.medicationId,
               lot.batchNumber || '-',
               (stockByMedication.get(lot.medicationId) || 0) <= 10
-                ? <span key="qty" className="font-bold text-red-600 dark:text-red-400" title="Stock du médicament sous le seuil">{lot.quantity}</span>
+                ? <span key="qty" className="font-bold text-red-600 dark:text-red-400" title={tx("Stock du médicament sous le seuil")}>{txn(lot.quantity)}</span>
                 : lot.quantity,
               lot.purchasePrice ? formatMoney(lot.purchasePrice) : '-',
               formatDate(lot.expiryDate),
@@ -394,7 +395,7 @@ export default function GestionStockPharmacie() {
         />
       </Panel>
 
-      <Panel title="Mouvements récents">
+      <Panel title={tx("Mouvements récents")}>
         <DataTable
           headers={["Date", "Médicament", "Type", "Quantité", "Référence"]}
           empty="Aucun mouvement."

@@ -5,6 +5,7 @@ import { ScrollToTop } from "./components/common/ScrollToTop";
 import AuliaPageLoader from "./components/common/AuliaPageLoader";
 import { RequireAuth, RoleGuard, HomeRedirect } from "./components/auth/RequireAuth";
 import { LayerGuard, LayerRouteGate } from "./components/auth/LayerGuard";
+import { tx } from "./i18n";
 
 const SignIn = lazy(() => import("./pages/AuthPages/SignIn")); const SignUp = lazy(() => import("./pages/AuthPages/SignUp")); const NotFound = lazy(() => import("./pages/OtherPage/NotFound")); const UserProfiles = lazy(() => import("./pages/UserProfiles")); const DossierMedical = lazy(() => import("./pages/Patient/DossierMedical")); const SuiviQuotidien = lazy(() => import("./pages/Patient/SuiviQuotidien")); const Messages = lazy(() => import("./pages/Patient/Messages")); const MesTraitements = lazy(() => import("./pages/Patient/MesTraitements")); const HistoriqueMedical = lazy(() => import("./pages/Patient/HistoriqueMedical")); const PatientDashboard = lazy(() => import("./pages/Patient/PatientDashboard")); const PatientAppointments = lazy(() => import("./pages/Patient/PatientAppointments")); const PatientResults = lazy(() => import("./pages/Patient/PatientResults")); const PatientHospitalization = lazy(() => import("./pages/Patient/PatientHospitalization")); const PatientPayments = lazy(() => import("./pages/Patient/PatientPayments")); const MontreConnectee = lazy(() => import("./pages/Patient/MontreConnectee")); const MesEnfants = lazy(() => import("./pages/Patient/MesEnfants"));
 const ReceptionDashboard = lazy(() => import("./pages/Reception/Dashboard")); const ReceptionPatients = lazy(() => import("./pages/Reception/Patients")); const ReceptionAdmission = lazy(() => import("./pages/Reception/Admission")); const CpnReception = lazy(() => import("./pages/Reception/CpnReception")); const PrestationsTarifs = lazy(() => import("./pages/Prestations/PrestationsTarifs")); const RendezVousMedecin = lazy(() => import("./pages/Medecin/RendezVousMedecin")); const ReceptionProfile = lazy(() => import("./pages/Reception/ProfileReception")); const ReceptionMessages = lazy(() => import("./pages/Reception/MessagesReception")); const HospitalisationReception = lazy(() => import("./pages/Reception/HospitalisationReception")); const HistoriqueReception = lazy(() => import("./pages/Reception/HistoriqueReception")); const AbonnementsReception = lazy(() => import("./pages/Reception/AbonnementsReception")); const RendezVousReception = lazy(() => import("./pages/Reception/RendezVousReception"));
@@ -30,7 +31,7 @@ export default function App() {
       <Router>
         <AuliaPageLoader />
         <ScrollToTop />
-        <Suspense fallback={<div className="grid min-h-[45vh] place-items-center text-sm text-slate-500 dark:text-slate-300">Chargement sécurisé de l’espace Aulia Care…</div>}>
+        <Suspense fallback={<div className="grid min-h-[45vh] place-items-center text-sm text-slate-500 dark:text-slate-300">{tx("Chargement sécurisé de l’espace Aulia Care…")}</div>}>
         <Routes>
           {/* Dashboard Layout */}
           <Route element={<RequireAuth><LayerRouteGate><AppLayout /></LayerRouteGate></RequireAuth>}>

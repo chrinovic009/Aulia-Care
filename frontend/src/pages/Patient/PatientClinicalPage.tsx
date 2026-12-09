@@ -4,6 +4,7 @@ import PageMeta from "../../components/common/PageMeta";
 import { fetchMyPatientProfile, PatientProfile } from "../../api/patient";
 import { medicalHistoryKindLabel } from "../../utils/medicalHistoryLabels";
 import { calculateBmi } from "../../utils/vitals";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 type PatientClinicalPageProps = {
   mode: "dossier" | "traitements" | "suivi" | "historique";
@@ -18,7 +19,7 @@ const pageTitles = {
 
 const formatDate = (value?: string | null) => {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 };
 
 const patientName = (profile: PatientProfile) =>
@@ -97,55 +98,55 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <PageMeta title={`${pageTitles[mode]} | Aulia Care`} description="Espace patient alimenté par PostgreSQL." />
-      <PageBreadcrumb pageTitle={pageTitles[mode]} />
+      <PageMeta title={tr("{0} | Aulia Care", pageTitles[mode])} description={tx("Espace patient alimenté par PostgreSQL.")} />
+      <PageBreadcrumb pageTitle={txn(pageTitles[mode])} />
 
       {isLoading ? (
         <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-          Chargement de votre fiche...
+          {tx("Chargement de votre fiche...")}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-700">{error}</div>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-700">{txn(error)}</div>
       ) : profile ? (
         <div className="space-y-6">
           <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-semibold uppercase text-slate-500">Fiche patient</p>
-            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{patientName(profile)}</h1>
+            <p className="text-xs font-semibold uppercase text-slate-500">{tx("Fiche patient")}</p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{txn(patientName(profile))}</h1>
             <p className="mt-2 text-sm text-slate-500">
-              {profile.gender || "-"} - {profile.phone || "Telephone non renseigne"} - {profile.service?.name || "Service non renseigne"}
+              {txn(profile.gender) || "-"} - {txn(profile.phone) || tx("Telephone non renseigne")} - {txn(profile.service?.name) || tx("Service non renseigne")}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-4">
-              <Metric label="Statut" value={workflowStatusLabel(profile.workflowStatus)} />
-              <Metric label="Priorite" value={profile.priority || "Normale"} />
-              <Metric label="Groupe sanguin" value={profile.bloodType || "-"} />
-              <Metric label="Reception" value={profile.receptionist?.displayName || "-"} />
+              <Metric label={tx("Statut")} value={workflowStatusLabel(profile.workflowStatus)} />
+              <Metric label={tx("Priorite")} value={profile.priority || "Normale"} />
+              <Metric label={tx("Groupe sanguin")} value={profile.bloodType || "-"} />
+              <Metric label={tx("Reception")} value={profile.receptionist?.displayName || "-"} />
             </div>
           </section>
 
           {mode === "dossier" && (
             <div className="grid gap-4 xl:grid-cols-2">
-              <Panel title="Informations personnelles">
-                <Info label="Email" value={profile.email || "-"} />
-                <Info label="Adresse" value={profile.address || "-"} />
-                <Info label="Nationalite" value={profile.nationality || "-"} />
+              <Panel title={tx("Informations personnelles")}>
+                <Info label={tx("Email")} value={profile.email || "-"} />
+                <Info label={tx("Adresse")} value={profile.address || "-"} />
+                <Info label={tx("Nationalite")} value={profile.nationality || "-"} />
                 <div>
-                  <p className="text-xs text-slate-500">Contact urgence</p>
+                  <p className="text-xs text-slate-500">{tx("Contact urgence")}</p>
                   {(profile.familyContacts || []).length === 0 ? (
-                    <p className="mt-1 text-sm text-slate-500">Aucun contact d'urgence renseigné.</p>
+                    <p className="mt-1 text-sm text-slate-500">{tx("Aucun contact d'urgence renseigné.")}</p>
                   ) : (
                     <div className="mt-2 space-y-3">
                       {profile.familyContacts?.map((contact) => (
                         <div key={contact.id || contact.phone || contact.name} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-950">
-                          <p className="font-semibold text-slate-900 dark:text-white">{contact.name}</p>
-                          <p className="mt-1 text-slate-500">{contact.relation || contact.relationship || "Relation non renseignée"}</p>
+                          <p className="font-semibold text-slate-900 dark:text-white">{txn(contact.name)}</p>
+                          <p className="mt-1 text-slate-500">{txn(contact.relation) || txn(contact.relationship) || tx("Relation non renseignée")}</p>
                           <div className="mt-2 flex items-center justify-between gap-3">
-                            <span className="text-slate-600 dark:text-slate-400">{contact.phone || "Téléphone non renseigné"}</span>
+                            <span className="text-slate-600 dark:text-slate-400">{txn(contact.phone) || tx("Téléphone non renseigné")}</span>
                             {contact.phone ? (
                               <span className="flex items-center gap-2">
-                                <a href={`tel:${String(contact.phone).replace(/\s+/g, "")}`} aria-label={`Appeler ${contact.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">📞</a>
+                                <a href={`tel:${String(contact.phone).replace(/\s+/g, "")}`} aria-label={tr("Appeler {0}", contact.name)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">📞</a>
                                 <button
                                   onClick={() => {
-                                    const useWhatsApp = window.confirm("Ouvrir WhatsApp pour discuter ? OK = WhatsApp, Annuler = SMS");
+                                    const useWhatsApp = window.confirm(tx("Ouvrir WhatsApp pour discuter ? OK = WhatsApp, Annuler = SMS"));
                                     const digits = String(contact.phone).replace(/\D/g, "");
                                     if (useWhatsApp) {
                                       window.open(`https://wa.me/${digits}`, "_blank");
@@ -153,7 +154,7 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
                                       window.location.href = `sms:${digits}`;
                                     }
                                   }}
-                                  aria-label={`Envoyer message à ${contact.name}`}
+                                  aria-label={tr("Envoyer message à {0}", contact.name)}
                                   className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                                 >
                                   ✉️
@@ -167,23 +168,23 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
                   )}
                 </div>
               </Panel>
-              <Panel title="Dernieres constantes">
-                <Info label="Temperature" value={latestVitals.TEMPERATURE || "-"} />
-                <Info label="Tension" value={latestVitals.BLOOD_PRESSURE || "-"} />
-                <Info label="SpO2" value={latestVitals.OXYGEN_SATURATION || "-"} />
-                <Info label="Pouls" value={latestVitals.HEART_RATE || "-"} />
-                <Info label="Respiration" value={latestVitals.RESPIRATORY_RATE || "-"} />
-                <Info label="Poids" value={latestVitals.WEIGHT || "-"} />
-                <Info label="Taille" value={latestVitals.HEIGHT || "-"} />
-                <Info label="IMC" value={calculateBmi(profile.vitalSigns) || "-"} />
-                <Info label="Perimetre thoracique" value={latestVitals.CHEST_CIRCUMFERENCE || "-"} />
-                <Info label="Perimetre brachial" value={latestVitals.ARM_CIRCUMFERENCE || "-"} />
+              <Panel title={tx("Dernieres constantes")}>
+                <Info label={tx("Temperature")} value={latestVitals.TEMPERATURE || "-"} />
+                <Info label={tx("Tension")} value={latestVitals.BLOOD_PRESSURE || "-"} />
+                <Info label={tx("SpO2")} value={latestVitals.OXYGEN_SATURATION || "-"} />
+                <Info label={tx("Pouls")} value={latestVitals.HEART_RATE || "-"} />
+                <Info label={tx("Respiration")} value={latestVitals.RESPIRATORY_RATE || "-"} />
+                <Info label={tx("Poids")} value={latestVitals.WEIGHT || "-"} />
+                <Info label={tx("Taille")} value={latestVitals.HEIGHT || "-"} />
+                <Info label={tx("IMC")} value={calculateBmi(profile.vitalSigns) || "-"} />
+                <Info label={tx("Perimetre thoracique")} value={latestVitals.CHEST_CIRCUMFERENCE || "-"} />
+                <Info label={tx("Perimetre brachial")} value={latestVitals.ARM_CIRCUMFERENCE || "-"} />
               </Panel>
-              <ListPanel title="Consultations" items={(profile.consultations || []).map((item) => ({
+              <ListPanel title={tx("Consultations")} items={(profile.consultations || []).map((item) => ({
                 title: consultationLabel(item),
                 subtitle: `${formatDate(item.createdAt)} - ${item.provider?.displayName || "Medecin"}`,
               }))} />
-              <ListPanel title="Rendez-vous" items={(profile.appointments || []).map((item) => ({
+              <ListPanel title={tx("Rendez-vous")} items={(profile.appointments || []).map((item) => ({
                 title: item.reason || item.serviceUnit?.name || item.status,
                 subtitle: formatDate(item.scheduledAt),
               }))} />
@@ -191,7 +192,7 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
           )}
 
           {mode === "traitements" && (
-            <ListPanel title="Traitements prescrits" items={(profile.prescriptions || []).map((item) => ({
+            <ListPanel title={tx("Traitements prescrits")} items={(profile.prescriptions || []).map((item) => ({
               title: item.instruction || item.status || "Prescription",
               subtitle: `${formatDate(item.prescribingDate)} - ${item.prescriber?.displayName || "Medecin"}`,
               text: item.lineItems?.map((line) => [line.dosage, line.frequency, line.notes].filter(Boolean).join(" - ")).join(", "),
@@ -200,13 +201,13 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
 
           {mode === "suivi" && (
             <div className="grid gap-4 xl:grid-cols-2">
-              <Panel title="Constantes recentes">
+              <Panel title={tx("Constantes recentes")}>
                 {(profile.vitalSigns || []).slice(0, 10).map((vital) => (
-                  <Info key={`${vital.type}-${vital.recordedAt}`} label={vital.type} value={`${vital.value}${vital.unit ? ` ${vital.unit}` : ""} - ${formatDate(vital.recordedAt)}`} />
+                  <Info key={`${vital.type}-${vital.recordedAt}`} label={txn(vital.type)} value={`${vital.value}${vital.unit ? ` ${vital.unit}` : ""} - ${formatDate(vital.recordedAt)}`} />
                 ))}
                 {(profile.vitalSigns || []).length === 0 && <Empty />}
               </Panel>
-              <ListPanel title="Hospitalisations" items={(profile.hospitalizations || []).map((item) => ({
+              <ListPanel title={tx("Hospitalisations")} items={(profile.hospitalizations || []).map((item) => ({
                 title: item.admissionReason || item.status,
                 subtitle: `${formatDate(item.admittedAt)}${item.dischargedAt ? ` - ${formatDate(item.dischargedAt)}` : ""}`,
               }))} />
@@ -215,25 +216,25 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
 
           {mode === "historique" && (
             <div className="grid gap-4 xl:grid-cols-2">
-              <ListPanel title="Historique medical" items={(profile.medicalHistories || []).map((item) => ({
+              <ListPanel title={tx("Historique medical")} items={(profile.medicalHistories || []).map((item) => ({
                 title: historyTitle(item.kind),
                 subtitle: formatDate(item.eventDate),
                 text: formatHistoryDetails(item.kind, item.details),
               }))} />
-              <ListPanel title="Examens laboratoire" items={(profile.labRequests || []).map((item) => ({
+              <ListPanel title={tx("Examens laboratoire")} items={(profile.labRequests || []).map((item) => ({
                 title: item.specimenType || item.status,
                 subtitle: formatDate(item.requestedAt),
                 text: item.results?.map((result) => `${result.resultName}: ${result.resultValue} ${result.units || ""}`).join(", "),
               }))} />
-              <ListPanel title="Imagerie" items={(profile.imagingRequests || []).map((item) => ({
+              <ListPanel title={tx("Imagerie")} items={(profile.imagingRequests || []).map((item) => ({
                 title: `${item.modality} - ${item.bodyPart}`,
                 subtitle: formatDate(item.createdAt),
                 text: item.report?.impression || item.status,
               }))} />
-              <ListPanel title="Factures" items={(profile.invoices || []).map((item) => ({
+              <ListPanel title={tx("Factures")} items={(profile.invoices || []).map((item) => ({
                 title: `Facture ${item.status}`,
                 subtitle: formatDate(item.issuedAt),
-                text: `Total: ${Number(item.totalAmount).toLocaleString("fr-FR")} - Reste: ${Number(item.balanceDue).toLocaleString("fr-FR")}`,
+                text: `Total: ${Number(item.totalAmount).toLocaleString(appLocale())} - Reste: ${Number(item.balanceDue).toLocaleString(appLocale())}`,
               }))} />
             </div>
           )}
@@ -246,8 +247,8 @@ export default function PatientClinicalPage({ mode }: PatientClinicalPageProps) 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-2 font-semibold text-slate-900 dark:text-white">{value}</p>
+      <p className="text-xs text-slate-500">{txn(label)}</p>
+      <p className="mt-2 font-semibold text-slate-900 dark:text-white">{txn(value)}</p>
     </div>
   );
 }
@@ -255,7 +256,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="font-semibold text-slate-900 dark:text-white">{title}</h2>
+      <h2 className="font-semibold text-slate-900 dark:text-white">{txn(title)}</h2>
       <div className="mt-4 space-y-3">{children}</div>
     </section>
   );
@@ -264,20 +265,20 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 font-medium text-slate-900 dark:text-white">{value}</p>
+      <p className="text-xs text-slate-500">{txn(label)}</p>
+      <p className="mt-1 font-medium text-slate-900 dark:text-white">{txn(value)}</p>
     </div>
   );
 }
 
 function ListPanel({ title, items }: { title: string; items: Array<{ title: string; subtitle: string; text?: string }> }) {
   return (
-    <Panel title={title}>
+    <Panel title={txn(title)}>
       {items.length === 0 ? <Empty /> : items.map((item, index) => (
         <div key={`${item.title}-${index}`} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
-          <p className="font-semibold text-slate-900 dark:text-white">{item.title}</p>
-          <p className="mt-1 text-xs text-slate-500">{item.subtitle}</p>
-          {item.text && <p className="mt-2 text-slate-600 dark:text-slate-300 whitespace-pre-line">{item.text}</p>}
+          <p className="font-semibold text-slate-900 dark:text-white">{txn(item.title)}</p>
+          <p className="mt-1 text-xs text-slate-500">{txn(item.subtitle)}</p>
+          {item.text && <p className="mt-2 text-slate-600 dark:text-slate-300 whitespace-pre-line">{txn(item.text)}</p>}
         </div>
       ))}
     </Panel>
@@ -285,7 +286,7 @@ function ListPanel({ title, items }: { title: string; items: Array<{ title: stri
 }
 
 function Empty() {
-  return <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Aucune donnée disponible pour le moment.</p>;
+  return <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">{tx("Aucune donnée disponible pour le moment.")}</p>;
 }
 
 function historyTitle(kind?: string | null) {
@@ -334,7 +335,7 @@ function formatHistoryDetails(kind: string | undefined, details?: string | null)
     if (kind === "NOUVELLE_VISITE") {
       return [
         `Service oriente: ${parsed.serviceName || "-"}`,
-        `Date prevue: ${parsed.scheduledAt ? new Date(parsed.scheduledAt).toLocaleString("fr-FR") : "-"}`,
+        `Date prevue: ${parsed.scheduledAt ? new Date(parsed.scheduledAt).toLocaleString(appLocale()) : "-"}`,
         `Motif: ${parsed.reason || "-"}`,
         `Statut parcours: ${parsed.workflowStatus || "-"}`,
       ].join("\n");

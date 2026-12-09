@@ -1,6 +1,7 @@
 import PageMeta from "../components/common/PageMeta";
 import Badge from "../components/ui/badge/Badge";
 import { Calendar, Clock, Heart, AlertCircle, CheckCircle2, Clock3 } from "lucide-react";
+import { tx, txn } from "../i18n";
 
 export default function Hospitalisation() {
   // Current hospitalization data
@@ -168,8 +169,8 @@ export default function Hospitalisation() {
   return (
     <>
       <PageMeta
-        title="Aulia Care | Hospitalisation"
-        description="Suivi en temps réel de votre séjour médical. Informations sur votre chambre, l'équipe médicale, vos soins et votre timeline médicale."
+        title={tx("Aulia Care | Hospitalisation")}
+        description={tx("Suivi en temps réel de votre séjour médical. Informations sur votre chambre, l'équipe médicale, vos soins et votre timeline médicale.")}
       />
 
       <div className="space-y-6">
@@ -178,15 +179,15 @@ export default function Hospitalisation() {
           <div className="col-span-12 lg:col-span-4">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
               <h2 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
-                État d'hospitalisation
+                {tx("État d'hospitalisation")}
               </h2>
 
               <div className="space-y-5">
                 {/* Status Badge */}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Statut</span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">{tx("Statut")}</span>
                   <Badge color="success" size="md">
-                    {hospitalization.status}
+                    {txn(hospitalization.status)}
                   </Badge>
                 </div>
 
@@ -194,9 +195,9 @@ export default function Hospitalisation() {
                 <div className="flex items-start gap-3">
                   <Calendar className="w-5 h-5 text-theme-500 mt-1 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Date d'admission</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Date d'admission")}</p>
                     <p className="font-medium text-gray-800 dark:text-white/90">
-                      {hospitalization.admissionDate}
+                      {txn(hospitalization.admissionDate)}
                     </p>
                   </div>
                 </div>
@@ -205,9 +206,9 @@ export default function Hospitalisation() {
                 <div className="flex items-start gap-3">
                   <Clock className="w-5 h-5 text-theme-500 mt-1 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Durée actuelle</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Durée actuelle")}</p>
                     <p className="font-medium text-gray-800 dark:text-white/90">
-                      {hospitalization.currentDuration}
+                      {txn(hospitalization.currentDuration)}
                     </p>
                   </div>
                 </div>
@@ -216,9 +217,9 @@ export default function Hospitalisation() {
                 <div className="flex items-start gap-3">
                   <Heart className="w-5 h-5 text-theme-500 mt-1 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Service</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Service")}</p>
                     <p className="font-medium text-gray-800 dark:text-white/90">
-                      {hospitalization.service}
+                      {txn(hospitalization.service)}
                     </p>
                   </div>
                 </div>
@@ -230,42 +231,42 @@ export default function Hospitalisation() {
           <div className="col-span-12 lg:col-span-4">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
               <h2 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
-                Votre localisation
+                {tx("Votre localisation")}
               </h2>
 
               <div className="space-y-4">
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-900/30">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Bâtiment</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{tx("Bâtiment")}</p>
                   <p className="text-xl font-bold text-gray-800 dark:text-white/90">
-                    {hospitalization.building}
+                    {txn(hospitalization.building)}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-900/30">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Étage</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{tx("Étage")}</p>
                     <p className="text-lg font-bold text-gray-800 dark:text-white/90">
-                      {hospitalization.floor}
+                      {txn(hospitalization.floor)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-900/30">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Chambre</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{tx("Chambre")}</p>
                     <p className="text-lg font-bold text-gray-800 dark:text-white/90">
-                      {hospitalization.room}
+                      {txn(hospitalization.room)}
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-900/30">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Lit</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{tx("Lit")}</p>
                   <p className="text-lg font-bold text-gray-800 dark:text-white/90">
-                    Lit {hospitalization.bed}
+                    {tx("Lit")} {txn(hospitalization.bed)}
                   </p>
                 </div>
 
                 <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
                   <button className="w-full rounded-lg bg-theme-500/10 px-4 py-2 text-sm font-medium text-theme-600 hover:bg-theme-500/20 dark:text-theme-400 transition">
-                    📞 Appeler le personnel
+                    {tx("📞 Appeler le personnel")}
                   </button>
                 </div>
               </div>
@@ -276,28 +277,28 @@ export default function Hospitalisation() {
           <div className="col-span-12 lg:col-span-4">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
               <h2 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
-                Assistance rapide
+                {tx("Assistance rapide")}
               </h2>
 
               <div className="space-y-3">
                 <button className="w-full rounded-lg bg-red-50 px-4 py-3 text-left hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 transition">
-                  <p className="text-sm font-medium text-red-600 dark:text-red-400">🚨 Urgence</p>
+                  <p className="text-sm font-medium text-red-600 dark:text-red-400">{tx("🚨 Urgence")}</p>
                   <p className="text-xs text-red-500 dark:text-red-300 mt-1">
-                    Appelez l'infirmière
+                    {tx("Appelez l'infirmière")}
                   </p>
                 </button>
                 <button className="w-full rounded-lg bg-blue-50 px-4 py-3 text-left hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 transition">
-                  <p className="text-sm font-medium text-blue-600 dark:text-blue-400">📞 Contact équipe</p>
+                  <p className="text-sm font-medium text-blue-600 dark:text-blue-400">{tx("📞 Contact équipe")}</p>
                   <p className="text-xs text-blue-500 dark:text-blue-300 mt-1">
-                    Questions générales
+                    {tx("Questions générales")}
                   </p>
                 </button>
                 <button className="w-full rounded-lg bg-green-50 px-4 py-3 text-left hover:bg-green-100 dark:bg-green-500/10 dark:hover:bg-green-500/20 transition">
                   <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                    📋 Mes visites
+                    {tx("📋 Mes visites")}
                   </p>
                   <p className="text-xs text-green-500 dark:text-green-300 mt-1">
-                    Horaires & accompagnants
+                    {tx("Horaires & accompagnants")}
                   </p>
                 </button>
               </div>
@@ -309,10 +310,10 @@ export default function Hospitalisation() {
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Équipe médicale
+              {tx("Équipe médicale")}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Les professionnels qui s'occupent de vous
+              {tx("Les professionnels qui s'occupent de vous")}
             </p>
           </div>
 
@@ -324,19 +325,19 @@ export default function Hospitalisation() {
                     <div className="w-16 h-16 overflow-hidden rounded-full border-2 border-white dark:border-gray-800">
                       <img
                         src={member.image}
-                        alt={member.name}
+                        alt={txn(member.name)}
                         className="w-full h-full object-cover"
                       />
                     </div>
                   </div>
                   <p className="text-xs font-medium text-theme-600 dark:text-theme-400 text-center mb-1">
-                    {member.role}
+                    {txn(member.role)}
                   </p>
                   <p className="text-sm font-semibold text-gray-800 dark:text-white/90 text-center">
-                    {member.name}
+                    {txn(member.name)}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1">
-                    {member.specialty}
+                    {txn(member.specialty)}
                   </p>
                 </div>
               </div>
@@ -348,10 +349,10 @@ export default function Hospitalisation() {
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Suivi des soins d'aujourd'hui
+              {tx("Suivi des soins d'aujourd'hui")}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Activités médicales et traitements
+              {tx("Activités médicales et traitements")}
             </p>
           </div>
 
@@ -363,19 +364,19 @@ export default function Hospitalisation() {
                   className="flex items-start gap-4 rounded-lg border border-gray-100 p-4 dark:border-gray-800"
                 >
                   <div className="flex-shrink-0">
-                    {getStatusIcon(item.status)}
+                    {txn(getStatusIcon(item.status))}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <p className="font-semibold text-gray-800 dark:text-white/90">
-                        {item.time}
+                        {txn(item.time)}
                       </p>
                       <Badge size="sm" color={getStatusColor(item.status)}>
-                        {item.status}
+                        {txn(item.status)}
                       </Badge>
                     </div>
                     <p className="text-sm text-gray-600 dark:text-gray-300">
-                      {item.activity}
+                      {txn(item.activity)}
                     </p>
                   </div>
                 </div>
@@ -388,10 +389,10 @@ export default function Hospitalisation() {
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Timeline médicale
+              {tx("Timeline médicale")}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Chronologie de votre séjour
+              {tx("Chronologie de votre séjour")}
             </p>
           </div>
 
@@ -410,13 +411,13 @@ export default function Hospitalisation() {
                   {/* Content */}
                   <div className="pt-0.5 pb-6">
                     <p className="text-sm font-semibold text-theme-600 dark:text-theme-400">
-                      {item.date}
+                      {txn(item.date)}
                     </p>
                     <p className="text-base font-semibold text-gray-800 dark:text-white/90 mt-1">
-                      {item.event}
+                      {txn(item.event)}
                     </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      {item.details}
+                      {txn(item.details)}
                     </p>
                   </div>
                 </div>
@@ -429,10 +430,10 @@ export default function Hospitalisation() {
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Examens prévus
+              {tx("Examens prévus")}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Tests médicaux à venir
+              {tx("Tests médicaux à venir")}
             </p>
           </div>
 
@@ -441,16 +442,16 @@ export default function Hospitalisation() {
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    Examen
+                    {tx("Examen")}
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    Date et heure
+                    {tx("Date et heure")}
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    Raison
+                    {tx("Raison")}
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    Priorité
+                    {tx("Priorité")}
                   </th>
                 </tr>
               </thead>
@@ -461,17 +462,17 @@ export default function Hospitalisation() {
                     className="border-b border-gray-100 dark:border-gray-800 last:border-0"
                   >
                     <td className="px-6 py-4 text-sm text-gray-800 dark:text-white/90">
-                      {exam.exam}
+                      {txn(exam.exam)}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
-                      {exam.scheduledFor}
+                      {txn(exam.scheduledFor)}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
-                      {exam.reason}
+                      {txn(exam.reason)}
                     </td>
                     <td className="px-6 py-4 text-sm">
                       <Badge size="sm" color="info">
-                        {exam.priority}
+                        {txn(exam.priority)}
                       </Badge>
                     </td>
                   </tr>
@@ -485,10 +486,10 @@ export default function Hospitalisation() {
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Consignes médicales
+              {tx("Consignes médicales")}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              À respecter pendant votre séjour
+              {tx("À respecter pendant votre séjour")}
             </p>
           </div>
 
@@ -496,12 +497,12 @@ export default function Hospitalisation() {
             {medicalInstructions.map((instruction, index) => (
               <div key={index} className="col-span-12 sm:col-span-6 lg:col-span-3">
                 <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 dark:border-amber-900/30 dark:bg-amber-900/10">
-                  <p className="mb-3 text-2xl">{instruction.icon}</p>
+                  <p className="mb-3 text-2xl">{txn(instruction.icon)}</p>
                   <p className="font-semibold text-gray-800 dark:text-white/90 text-sm mb-2">
-                    {instruction.title}
+                    {txn(instruction.title)}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-300">
-                    {instruction.description}
+                    {txn(instruction.description)}
                   </p>
                 </div>
               </div>

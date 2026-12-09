@@ -11,6 +11,7 @@ import {
   PV_STATUS, receiveRequisition, requestRequisition, REQUISITION_STATUS, returnFromDispense, returnFromWard, searchMedications, serveRequisition, setDotation, transmitReaction,
   type Med, type MedicationReturn, type PvReference, type PvReport, type Requisition, type ReturnableDispense, type WardStockRow,
 } from "../../api/hospitalFlows";
+import { tr, tx, txn } from "../../i18n";
 
 type Tab = "ward" | "requisitions" | "returns" | "pv";
 const medName = (med: Med | null | undefined) => (med ? `${med.name}${med.strength ? ` ${med.strength}` : ""}` : "—");
@@ -26,8 +27,8 @@ function MedicationPicker({ onPick }: { onPick: (med: Med) => void }) {
   }, [query]);
   return (
     <div className="relative">
-      <input className={input} placeholder="Rechercher un médicament…" value={query} onChange={(event) => setQuery(event.target.value)} />
-      {results.length > 0 && <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white text-sm shadow dark:border-slate-700 dark:bg-slate-900">{results.map((med) => <li key={med.id}><button type="button" className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => { onPick(med); setQuery(""); setResults([]); }}>{medName(med)}</button></li>)}</ul>}
+      <input className={input} placeholder={tx("Rechercher un médicament…")} value={query} onChange={(event) => setQuery(event.target.value)} />
+      {results.length > 0 && <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white text-sm shadow dark:border-slate-700 dark:bg-slate-900">{results.map((med) => <li key={med.id}><button type="button" className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => { onPick(med); setQuery(""); setResults([]); }}>{txn(medName(med))}</button></li>)}</ul>}
     </div>
   );
 }
@@ -83,59 +84,59 @@ export default function FluxPharmacie() {
   const addToCart = (med: Med, quantity = 1) => setCart((current) => current.some((item) => item.med.id === med.id) ? current : [...current, { med, quantity }]);
 
   return (
-    <AdminPageShell title="Circuit du médicament" subtitle="Armoires de service, demandes à la pharmacie, retours de médicaments non utilisés et pharmacovigilance."
+    <AdminPageShell title={tx("Circuit du médicament")} subtitle={tx("Armoires de service, demandes à la pharmacie, retours de médicaments non utilisés et pharmacovigilance.")}
       actions={<button className={ghost} onClick={() => void load()}><RefreshCw size={16} /></button>}>
-      <PageMeta title="Circuit du médicament" description="Dotations, retours et pharmacovigilance" />
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+      <PageMeta title={tx("Circuit du médicament")} description={tx("Dotations, retours et pharmacovigilance")} />
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{txn(error)}</p>}
+      {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{txn(message)}</p>}
       <div className="flex flex-wrap gap-2">
-        <button className={tab === "ward" ? btn : ghost} onClick={() => setTab("ward")}><Boxes size={16} /> Armoire de service</button>
-        <button className={tab === "requisitions" ? btn : ghost} onClick={() => setTab("requisitions")}><ClipboardList size={16} /> Demandes</button>
-        {oversight && <button className={tab === "returns" ? btn : ghost} onClick={() => setTab("returns")}><PackageX size={16} /> Retours</button>}
-        <button className={tab === "pv" ? btn : ghost} onClick={() => setTab("pv")}><ShieldAlert size={16} /> Pharmacovigilance</button>
+        <button className={tab === "ward" ? btn : ghost} onClick={() => setTab("ward")}><Boxes size={16} /> {tx("Armoire de service")}</button>
+        <button className={tab === "requisitions" ? btn : ghost} onClick={() => setTab("requisitions")}><ClipboardList size={16} /> {tx("Demandes")}</button>
+        {oversight && <button className={tab === "returns" ? btn : ghost} onClick={() => setTab("returns")}><PackageX size={16} /> {tx("Retours")}</button>}
+        <button className={tab === "pv" ? btn : ghost} onClick={() => setTab("pv")}><ShieldAlert size={16} /> {tx("Pharmacovigilance")}</button>
       </div>
 
       {(tab === "ward" || tab === "returns") && (
-        <select className={`${input} max-w-sm`} value={unitId} onChange={(event) => setUnitId(event.target.value)}>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select>
+        <select className={`${input} max-w-sm`} value={unitId} onChange={(event) => setUnitId(event.target.value)}>{units.map((unit) => <option key={unit.id} value={unit.id}>{txn(unit.name)}</option>)}</select>
       )}
 
       {tab === "ward" && (
         <>
-          <Panel title="Stock de l’armoire" subtitle="Dotation = quantité convenue avec la pharmacie ; « à commander » = ce qu’il manque pour y revenir.">
+          <Panel title={tx("Stock de l’armoire")} subtitle={tx("Dotation = quantité convenue avec la pharmacie ; « à commander » = ce qu’il manque pour y revenir.")}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-slate-500"><th className="p-2">Médicament</th><th className="p-2">Utilisable</th><th className="p-2">Périmé</th><th className="p-2">Lots</th><th className="p-2">Dotation</th><th className="p-2">À commander</th></tr></thead>
+                <thead><tr className="text-left text-xs text-slate-500"><th className="p-2">{tx("Médicament")}</th><th className="p-2">{tx("Utilisable")}</th><th className="p-2">{tx("Périmé")}</th><th className="p-2">{tx("Lots")}</th><th className="p-2">{tx("Dotation")}</th><th className="p-2">{tx("À commander")}</th></tr></thead>
                 <tbody>
                   {stock.map((row) => (
                     <tr key={row.medication.id} className="border-t border-slate-100 dark:border-slate-800">
-                      <td className="p-2 font-semibold">{medName(row.medication)}</td>
-                      <td className="p-2">{row.usable}</td>
-                      <td className={`p-2 ${row.expired ? "font-semibold text-rose-600" : ""}`}>{row.expired}</td>
-                      <td className="p-2 text-xs">{row.lots.map((lot) => `${lot.batchNumber ?? "?"} (${lot.quantity}, ${day(lot.expiryDate)})`).join(" · ")}</td>
-                      <td className="p-2">{canDotation ? <input type="number" min={0} className={`${input} w-24`} defaultValue={row.dotation ?? ""} onBlur={(event) => { const value = Number(event.target.value); if (event.target.value !== "" && value !== row.dotation) void act(() => setDotation(unitId, row.medication.id, value), "Dotation mise à jour."); }} /> : row.dotation ?? "—"}</td>
-                      <td className="p-2">{row.toOrder ? <button className={ghost} onClick={() => addToCart(row.medication, row.toOrder ?? 1)}>+ {row.toOrder}</button> : "—"}</td>
+                      <td className="p-2 font-semibold">{txn(medName(row.medication))}</td>
+                      <td className="p-2">{txn(row.usable)}</td>
+                      <td className={`p-2 ${row.expired ? "font-semibold text-rose-600" : ""}`}>{txn(row.expired)}</td>
+                      <td className="p-2 text-xs">{txn(row.lots.map((lot) => `${lot.batchNumber ?? "?"} (${lot.quantity}, ${day(lot.expiryDate)})`).join(" · "))}</td>
+                      <td className="p-2">{canDotation ? <input type="number" min={0} className={`${input} w-24`} defaultValue={row.dotation ?? ""} onBlur={(event) => { const value = Number(event.target.value); if (event.target.value !== "" && value !== row.dotation) void act(() => setDotation(unitId, row.medication.id, value), "Dotation mise à jour."); }} /> : txn(row.dotation) ?? "—"}</td>
+                      <td className="p-2">{row.toOrder ? <button className={ghost} onClick={() => addToCart(row.medication, row.toOrder ?? 1)}>+ {txn(row.toOrder)}</button> : "—"}</td>
                     </tr>
                   ))}
-                  {!stock.length && <tr><td colSpan={6} className="p-4 text-center text-xs text-slate-500">Armoire vide : faites une demande à la pharmacie.</td></tr>}
+                  {!stock.length && <tr><td colSpan={6} className="p-4 text-center text-xs text-slate-500">{tx("Armoire vide : faites une demande à la pharmacie.")}</td></tr>}
                 </tbody>
               </table>
             </div>
-            {canDotation && <div className="mt-3 max-w-md"><p className="mb-1 text-xs text-slate-500">Ajouter un médicament à la dotation</p><MedicationPicker onPick={(med) => { const value = Number(window.prompt(`Dotation pour ${medName(med)}`) ?? ""); if (value > 0) void act(() => setDotation(unitId, med.id, value), "Dotation ajoutée."); }} /></div>}
+            {canDotation && <div className="mt-3 max-w-md"><p className="mb-1 text-xs text-slate-500">{tx("Ajouter un médicament à la dotation")}</p><MedicationPicker onPick={(med) => { const value = Number(window.prompt(tr("Dotation pour {0}", medName(med))) ?? ""); if (value > 0) void act(() => setDotation(unitId, med.id, value), "Dotation ajoutée."); }} /></div>}
           </Panel>
 
           {ward && (
             <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="Demande à la pharmacie">
+              <Panel title={tx("Demande à la pharmacie")}>
                 <MedicationPicker onPick={(med) => addToCart(med)} />
-                <ul className="mt-2 space-y-1">{cart.map((item) => <li key={item.med.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{medName(item.med)}</span><input type="number" min={1} className={`${input} w-24`} value={item.quantity} onChange={(event) => setCart((current) => current.map((row) => row.med.id === item.med.id ? { ...row, quantity: Number(event.target.value) } : row))} /><button className={ghost} onClick={() => setCart((current) => current.filter((row) => row.med.id !== item.med.id))}>×</button></li>)}</ul>
-                <button className={`${btn} mt-2`} disabled={!cart.length || !unitId} onClick={() => void act(() => requestRequisition(unitId, cart.map((item) => ({ medicationId: item.med.id, quantity: item.quantity }))), "Demande envoyée à la pharmacie.").then((ok) => ok && setCart([]))}>Envoyer la demande</button>
+                <ul className="mt-2 space-y-1">{cart.map((item) => <li key={item.med.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{txn(medName(item.med))}</span><input type="number" min={1} className={`${input} w-24`} value={item.quantity} onChange={(event) => setCart((current) => current.map((row) => row.med.id === item.med.id ? { ...row, quantity: Number(event.target.value) } : row))} /><button className={ghost} onClick={() => setCart((current) => current.filter((row) => row.med.id !== item.med.id))}>×</button></li>)}</ul>
+                <button className={`${btn} mt-2`} disabled={!cart.length || !unitId} onClick={() => void act(() => requestRequisition(unitId, cart.map((item) => ({ medicationId: item.med.id, quantity: item.quantity }))), "Demande envoyée à la pharmacie.").then((ok) => ok && setCart([]))}>{tx("Envoyer la demande")}</button>
               </Panel>
-              <Panel title="Utiliser un médicament de l’armoire" subtitle="Sortie du lot qui périme le plus tôt ; un lot périmé n’est jamais utilisé.">
+              <Panel title={tx("Utiliser un médicament de l’armoire")} subtitle={tx("Sortie du lot qui périme le plus tôt ; un lot périmé n’est jamais utilisé.")}>
                 <div className="grid gap-2">
-                  <select className={input} value={consume.medicationId} onChange={(event) => setConsume({ ...consume, medicationId: event.target.value })}><option value="">Médicament…</option>{stock.filter((row) => row.usable > 0).map((row) => <option key={row.medication.id} value={row.medication.id}>{medName(row.medication)} ({row.usable})</option>)}</select>
+                  <select className={input} value={consume.medicationId} onChange={(event) => setConsume({ ...consume, medicationId: event.target.value })}><option value="">{tx("Médicament…")}</option>{stock.filter((row) => row.usable > 0).map((row) => <option key={row.medication.id} value={row.medication.id}>{txn(medName(row.medication))} ({txn(row.usable)})</option>)}</select>
                   <input type="number" min={1} className={input} value={consume.quantity} onChange={(event) => setConsume({ ...consume, quantity: Number(event.target.value) })} />
-                  {consume.patient ? <p className="text-sm">Patient : <b>{consume.patient.lastName} {consume.patient.firstName}</b> <button className={ghost} onClick={() => setConsume({ ...consume, patient: null })}>×</button></p> : <PatientSearch onPick={(patient) => setConsume({ ...consume, patient })} placeholder="Patient (facultatif)" />}
-                  <button className={btn} disabled={!consume.medicationId || consume.quantity < 1} onClick={() => void act(() => consumeWardStock({ serviceUnitId: unitId, medicationId: consume.medicationId, quantity: consume.quantity, patientId: consume.patient?.id }), "Sortie d’armoire enregistrée.").then((ok) => ok && setConsume({ medicationId: "", quantity: 1, patient: null, note: "" }))}>Enregistrer</button>
+                  {consume.patient ? <p className="text-sm">{tx("Patient :")} <b>{txn(consume.patient.lastName)} {txn(consume.patient.firstName)}</b> <button className={ghost} onClick={() => setConsume({ ...consume, patient: null })}>×</button></p> : <PatientSearch onPick={(patient) => setConsume({ ...consume, patient })} placeholder={tx("Patient (facultatif)")} />}
+                  <button className={btn} disabled={!consume.medicationId || consume.quantity < 1} onClick={() => void act(() => consumeWardStock({ serviceUnitId: unitId, medicationId: consume.medicationId, quantity: consume.quantity, patientId: consume.patient?.id }), "Sortie d’armoire enregistrée.").then((ok) => ok && setConsume({ medicationId: "", quantity: 1, patient: null, note: "" }))}>{tx("Enregistrer")}</button>
                 </div>
               </Panel>
             </div>
@@ -144,27 +145,27 @@ export default function FluxPharmacie() {
       )}
 
       {tab === "requisitions" && (
-        <Panel title="Demandes des services">
+        <Panel title={tx("Demandes des services")}>
           <ul className="space-y-3">
             {requisitions.map((req) => (
               <li key={req.id} className="rounded-lg border border-slate-100 p-3 text-sm dark:border-slate-800">
-                <p className="font-semibold">{req.number} · {req.unitName} · {REQUISITION_STATUS[req.status] ?? req.status} <span className="text-xs font-normal text-slate-500">demandée le {when(req.requestedAt)}</span></p>
+                <p className="font-semibold">{txn(req.number)} · {txn(req.unitName)} · {txn(REQUISITION_STATUS[req.status]) ?? txn(req.status)} <span className="text-xs font-normal text-slate-500">{tx("demandée le")} {txn(when(req.requestedAt))}</span></p>
                 <ul className="mt-1 space-y-1">
                   {req.lines.map((line) => (
                     <li key={line.id} className="flex flex-wrap items-center gap-2">
-                      <span className="flex-1">{medName(line.medication)} — demandé {line.requested}{req.status !== "DEMANDEE" ? `, servi ${line.served}` : ""}{line.refusalReason ? ` (${line.refusalReason})` : ""}</span>
+                      <span className="flex-1">{txn(medName(line.medication))} {tx("— demandé")} {txn(line.requested)}{req.status !== "DEMANDEE" ? tr(", servi {0}", line.served) : ""}{line.refusalReason ? ` (${line.refusalReason})` : ""}</span>
                       {pharmacist && req.status === "DEMANDEE" && <>
                         <input type="number" min={0} max={line.requested} className={`${input} w-20`} value={serving[line.id]?.served ?? line.requested} onChange={(event) => setServing({ ...serving, [line.id]: { served: Number(event.target.value), refusalReason: serving[line.id]?.refusalReason ?? "" } })} />
-                        {(serving[line.id]?.served ?? line.requested) < line.requested && <input className={`${input} w-56`} placeholder="Motif (rupture, non justifié…)" value={serving[line.id]?.refusalReason ?? ""} onChange={(event) => setServing({ ...serving, [line.id]: { served: serving[line.id]?.served ?? line.requested, refusalReason: event.target.value } })} />}
+                        {(serving[line.id]?.served ?? line.requested) < line.requested && <input className={`${input} w-56`} placeholder={tx("Motif (rupture, non justifié…)")} value={serving[line.id]?.refusalReason ?? ""} onChange={(event) => setServing({ ...serving, [line.id]: { served: serving[line.id]?.served ?? line.requested, refusalReason: event.target.value } })} />}
                       </>}
                     </li>
                   ))}
                 </ul>
-                {pharmacist && req.status === "DEMANDEE" && <button className={`${btn} mt-2`} onClick={() => void act(() => serveRequisition(req.id, req.lines.map((line) => ({ lineId: line.id, served: serving[line.id]?.served ?? line.requested, refusalReason: serving[line.id]?.refusalReason || undefined }))), "Demande servie : stock central sorti (premier périmé, premier sorti).")}>Servir</button>}
-                {ward && ["SERVIE", "PARTIELLE"].includes(req.status) && <button className={`${btn} mt-2`} onClick={() => void act(() => receiveRequisition(req.id), "Réception confirmée.")}>Confirmer la réception</button>}
+                {pharmacist && req.status === "DEMANDEE" && <button className={`${btn} mt-2`} onClick={() => void act(() => serveRequisition(req.id, req.lines.map((line) => ({ lineId: line.id, served: serving[line.id]?.served ?? line.requested, refusalReason: serving[line.id]?.refusalReason || undefined }))), "Demande servie : stock central sorti (premier périmé, premier sorti).")}>{tx("Servir")}</button>}
+                {ward && ["SERVIE", "PARTIELLE"].includes(req.status) && <button className={`${btn} mt-2`} onClick={() => void act(() => receiveRequisition(req.id), "Réception confirmée.")}>{tx("Confirmer la réception")}</button>}
               </li>
             ))}
-            {!requisitions.length && <li className="text-sm text-slate-500">Aucune demande.</li>}
+            {!requisitions.length && <li className="text-sm text-slate-500">{tx("Aucune demande.")}</li>}
           </ul>
         </Panel>
       )}
@@ -173,77 +174,77 @@ export default function FluxPharmacie() {
         <>
           {pharmacist && (
             <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="Retour d’un patient (médicaments délivrés)" subtitle="Intact et non périmé : remis en stock (et remboursé si payé). Sinon : détruit.">
-                <div className="flex gap-2"><input className={input} placeholder="Nom du patient" value={dispenseQuery} onChange={(event) => setDispenseQuery(event.target.value)} /><button className={ghost} onClick={() => void fetchReturnableDispenses(dispenseQuery).then(setDispenses).catch((caught) => setError(errorText(caught, "Recherche impossible.")))}>Chercher</button></div>
+              <Panel title={tx("Retour d’un patient (médicaments délivrés)")} subtitle={tx("Intact et non périmé : remis en stock (et remboursé si payé). Sinon : détruit.")}>
+                <div className="flex gap-2"><input className={input} placeholder={tx("Nom du patient")} value={dispenseQuery} onChange={(event) => setDispenseQuery(event.target.value)} /><button className={ghost} onClick={() => void fetchReturnableDispenses(dispenseQuery).then(setDispenses).catch((caught) => setError(errorText(caught, "Recherche impossible.")))}>{tx("Chercher")}</button></div>
                 <ul className="mt-2 space-y-3">
                   {dispenses.map((dispense) => (
                     <li key={dispense.id} className="rounded-lg border border-slate-100 p-2 text-sm dark:border-slate-800">
-                      <p className="font-semibold">{dispense.patient.lastName} {dispense.patient.firstName} · {when(dispense.dispensedAt)}</p>
+                      <p className="font-semibold">{txn(dispense.patient.lastName)} {txn(dispense.patient.firstName)} · {txn(when(dispense.dispensedAt))}</p>
                       {dispense.lines.map((line) => { const key = `${dispense.id}:${line.medication.id}`; const max = line.dispensed - line.returned; return (
                         <div key={key} className="mt-1 flex flex-wrap items-center gap-2">
-                          <span className="flex-1">{medName(line.medication)} · délivré {line.dispensed}, déjà rendu {line.returned}</span>
+                          <span className="flex-1">{txn(medName(line.medication))} {tx("· délivré")} {txn(line.dispensed)}{tx(", déjà rendu")} {txn(line.returned)}</span>
                           <input type="number" min={0} max={max} className={`${input} w-20`} value={returnLines[key]?.quantity ?? 0} onChange={(event) => setReturnLines({ ...returnLines, [key]: { quantity: Number(event.target.value), condition: returnLines[key]?.condition ?? "REINTEGRABLE" } })} />
-                          <select className={`${input} w-40`} value={returnLines[key]?.condition ?? "REINTEGRABLE"} onChange={(event) => setReturnLines({ ...returnLines, [key]: { quantity: returnLines[key]?.quantity ?? 0, condition: event.target.value } })}><option value="REINTEGRABLE">Remis en stock</option><option value="A_DETRUIRE">À détruire</option></select>
+                          <select className={`${input} w-40`} value={returnLines[key]?.condition ?? "REINTEGRABLE"} onChange={(event) => setReturnLines({ ...returnLines, [key]: { quantity: returnLines[key]?.quantity ?? 0, condition: event.target.value } })}><option value="REINTEGRABLE">{tx("Remis en stock")}</option><option value="A_DETRUIRE">{tx("À détruire")}</option></select>
                         </div>
                       ); })}
-                      <label className="mt-1 flex items-center gap-2 text-xs"><input type="checkbox" checked={refund} onChange={(event) => setRefund(event.target.checked)} /> Demander le remboursement (lignes remises en stock)</label>
-                      <button className={`${btn} mt-1`} onClick={() => { const lines = dispense.lines.map((line) => ({ medicationId: line.medication.id, ...(returnLines[`${dispense.id}:${line.medication.id}`] ?? { quantity: 0, condition: "REINTEGRABLE" }) })).filter((line) => line.quantity > 0); void act(() => returnFromDispense({ dispenseId: dispense.id, lines, refund }), "Retour enregistré.").then((ok) => ok && setDispenses([])); }}>Enregistrer le retour</button>
+                      <label className="mt-1 flex items-center gap-2 text-xs"><input type="checkbox" checked={refund} onChange={(event) => setRefund(event.target.checked)} /> {tx("Demander le remboursement (lignes remises en stock)")}</label>
+                      <button className={`${btn} mt-1`} onClick={() => { const lines = dispense.lines.map((line) => ({ medicationId: line.medication.id, ...(returnLines[`${dispense.id}:${line.medication.id}`] ?? { quantity: 0, condition: "REINTEGRABLE" }) })).filter((line) => line.quantity > 0); void act(() => returnFromDispense({ dispenseId: dispense.id, lines, refund }), "Retour enregistré.").then((ok) => ok && setDispenses([])); }}>{tx("Enregistrer le retour")}</button>
                     </li>
                   ))}
                 </ul>
               </Panel>
-              <Panel title="Retour d’une armoire de service" subtitle="Médicaments en surplus ou périmés rapportés par le service sélectionné.">
+              <Panel title={tx("Retour d’une armoire de service")} subtitle={tx("Médicaments en surplus ou périmés rapportés par le service sélectionné.")}>
                 <ul className="space-y-1 text-sm">
                   {stock.flatMap((row) => row.lots.map((lot) => (
                     <li key={lot.lotId} className="flex flex-wrap items-center gap-2">
-                      <span className="flex-1">{medName(row.medication)} · lot {lot.batchNumber ?? "?"} ({lot.quantity}, {day(lot.expiryDate)})</span>
+                      <span className="flex-1">{txn(medName(row.medication))} {tx("· lot")} {txn(lot.batchNumber) ?? "?"} ({txn(lot.quantity)}, {txn(day(lot.expiryDate))})</span>
                       <input type="number" min={0} max={lot.quantity} className={`${input} w-20`} value={wardReturn[lot.lotId]?.quantity ?? 0} onChange={(event) => setWardReturn({ ...wardReturn, [lot.lotId]: { quantity: Number(event.target.value), condition: wardReturn[lot.lotId]?.condition ?? "REINTEGRABLE" } })} />
-                      <select className={`${input} w-40`} value={wardReturn[lot.lotId]?.condition ?? "REINTEGRABLE"} onChange={(event) => setWardReturn({ ...wardReturn, [lot.lotId]: { quantity: wardReturn[lot.lotId]?.quantity ?? 0, condition: event.target.value } })}><option value="REINTEGRABLE">Remis en stock</option><option value="A_DETRUIRE">À détruire</option></select>
+                      <select className={`${input} w-40`} value={wardReturn[lot.lotId]?.condition ?? "REINTEGRABLE"} onChange={(event) => setWardReturn({ ...wardReturn, [lot.lotId]: { quantity: wardReturn[lot.lotId]?.quantity ?? 0, condition: event.target.value } })}><option value="REINTEGRABLE">{tx("Remis en stock")}</option><option value="A_DETRUIRE">{tx("À détruire")}</option></select>
                     </li>
                   )))}
-                  {!stock.length && <li className="text-slate-500">Armoire vide.</li>}
+                  {!stock.length && <li className="text-slate-500">{tx("Armoire vide.")}</li>}
                 </ul>
-                <button className={`${btn} mt-2`} disabled={!Object.values(wardReturn).some((line) => line.quantity > 0)} onClick={() => void act(() => returnFromWard({ serviceUnitId: unitId, lines: Object.entries(wardReturn).filter(([, line]) => line.quantity > 0).map(([lotId, line]) => ({ lotId, ...line })) }), "Retour d’armoire enregistré.").then((ok) => ok && setWardReturn({}))}>Enregistrer le retour</button>
+                <button className={`${btn} mt-2`} disabled={!Object.values(wardReturn).some((line) => line.quantity > 0)} onClick={() => void act(() => returnFromWard({ serviceUnitId: unitId, lines: Object.entries(wardReturn).filter(([, line]) => line.quantity > 0).map(([lotId, line]) => ({ lotId, ...line })) }), "Retour d’armoire enregistré.").then((ok) => ok && setWardReturn({}))}>{tx("Enregistrer le retour")}</button>
               </Panel>
             </div>
           )}
-          <Panel title="Retours enregistrés">
-            <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{returns.map((item) => <li key={item.id} className="py-2">{item.number} · {item.source === "DISPENSATION" ? "Patient" : "Service"} · {when(item.receivedAt)} · {item.lines.reduce((sum, line) => sum + line.quantity, 0)} unité(s){Number(item.creditAmount) > 0 ? ` · avoir ${fc(item.creditAmount)}${item.refundRequestId ? " (remboursement demandé)" : ""}` : ""}</li>)}{!returns.length && <li className="py-2 text-slate-500">Aucun retour.</li>}</ul>
+          <Panel title={tx("Retours enregistrés")}>
+            <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{returns.map((item) => <li key={item.id} className="py-2">{txn(item.number)} · {item.source === "DISPENSATION" ? tx("Patient") : tx("Service")} · {txn(when(item.receivedAt))} · {txn(item.lines.reduce((sum, line) => sum + line.quantity, 0))} {tx("unité(s)")}{Number(item.creditAmount) > 0 ? tr(" · avoir {0}{1}", fc(item.creditAmount), item.refundRequestId ? " (remboursement demandé)" : "") : ""}</li>)}{!returns.length && <li className="py-2 text-slate-500">{tx("Aucun retour.")}</li>}</ul>
           </Panel>
         </>
       )}
 
       {tab === "pv" && reference && (
         <>
-          <Panel title="Déclarer un effet indésirable" subtitle="Un effet grave est signalé aux pharmaciens et doit être transmis au centre national dans les délais (7 jours si décès ou menace vitale, 15 jours sinon).">
+          <Panel title={tx("Déclarer un effet indésirable")} subtitle={tx("Un effet grave est signalé aux pharmaciens et doit être transmis au centre national dans les délais (7 jours si décès ou menace vitale, 15 jours sinon).")}>
             <div className="grid gap-2 sm:grid-cols-2">
-              {pv.patient ? <p className="text-sm">Patient : <b>{pv.patient.lastName} {pv.patient.firstName}</b> <button className={ghost} onClick={() => setPv({ ...pv, patient: null })}>×</button></p> : <PatientSearch onPick={(patient) => setPv({ ...pv, patient })} />}
-              {pv.med ? <p className="text-sm">Médicament : <b>{medName(pv.med)}</b> <button className={ghost} onClick={() => setPv({ ...pv, med: null })}>×</button></p> : <div className="grid gap-1"><MedicationPicker onPick={(med) => setPv({ ...pv, med })} /><input className={input} placeholder="…ou nom du médicament suspecté" value={pv.suspectedDrug} onChange={(event) => setPv({ ...pv, suspectedDrug: event.target.value })} /></div>}
-              <input className={input} placeholder="N° de lot (si connu)" value={pv.lotNumber} onChange={(event) => setPv({ ...pv, lotNumber: event.target.value })} />
-              <label className="text-xs text-slate-500">Survenue<input type="datetime-local" className={input} value={pv.onsetAt} onChange={(event) => setPv({ ...pv, onsetAt: event.target.value })} /></label>
-              <textarea className={`${input} h-20 sm:col-span-2`} placeholder="Description de l’effet (signes, intensité, chronologie)" value={pv.reaction} onChange={(event) => setPv({ ...pv, reaction: event.target.value })} />
-              <div className="flex flex-wrap gap-3 text-xs sm:col-span-2">{Object.entries(reference.seriousness).map(([key, label]) => <label key={key} className="flex items-center gap-1"><input type="checkbox" checked={pv.seriousness.includes(key)} onChange={(event) => setPv({ ...pv, seriousness: event.target.checked ? [...pv.seriousness, key] : pv.seriousness.filter((item) => item !== key) })} />{label}</label>)}</div>
-              <select className={input} value={pv.outcome} onChange={(event) => setPv({ ...pv, outcome: event.target.value })}>{Object.entries(reference.outcomes).map(([key, label]) => <option key={key} value={key}>Évolution : {label}</option>)}</select>
-              <select className={input} value={pv.actionTaken} onChange={(event) => setPv({ ...pv, actionTaken: event.target.value })}>{Object.entries(reference.actionsTaken).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-              <select className={input} value={pv.dechallenge} onChange={(event) => setPv({ ...pv, dechallenge: event.target.value })}><option value="">Amélioration à l’arrêt ?</option>{Object.entries(reference.challenge).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-              <input className={input} placeholder="Autres médicaments pris" value={pv.otherDrugs} onChange={(event) => setPv({ ...pv, otherDrugs: event.target.value })} />
+              {pv.patient ? <p className="text-sm">{tx("Patient :")} <b>{txn(pv.patient.lastName)} {txn(pv.patient.firstName)}</b> <button className={ghost} onClick={() => setPv({ ...pv, patient: null })}>×</button></p> : <PatientSearch onPick={(patient) => setPv({ ...pv, patient })} />}
+              {pv.med ? <p className="text-sm">{tx("Médicament :")} <b>{txn(medName(pv.med))}</b> <button className={ghost} onClick={() => setPv({ ...pv, med: null })}>×</button></p> : <div className="grid gap-1"><MedicationPicker onPick={(med) => setPv({ ...pv, med })} /><input className={input} placeholder={tx("…ou nom du médicament suspecté")} value={pv.suspectedDrug} onChange={(event) => setPv({ ...pv, suspectedDrug: event.target.value })} /></div>}
+              <input className={input} placeholder={tx("N° de lot (si connu)")} value={pv.lotNumber} onChange={(event) => setPv({ ...pv, lotNumber: event.target.value })} />
+              <label className="text-xs text-slate-500">{tx("Survenue")}<input type="datetime-local" className={input} value={pv.onsetAt} onChange={(event) => setPv({ ...pv, onsetAt: event.target.value })} /></label>
+              <textarea className={`${input} h-20 sm:col-span-2`} placeholder={tx("Description de l’effet (signes, intensité, chronologie)")} value={pv.reaction} onChange={(event) => setPv({ ...pv, reaction: event.target.value })} />
+              <div className="flex flex-wrap gap-3 text-xs sm:col-span-2">{Object.entries(reference.seriousness).map(([key, label]) => <label key={key} className="flex items-center gap-1"><input type="checkbox" checked={pv.seriousness.includes(key)} onChange={(event) => setPv({ ...pv, seriousness: event.target.checked ? [...pv.seriousness, key] : pv.seriousness.filter((item) => item !== key) })} />{txn(label)}</label>)}</div>
+              <select className={input} value={pv.outcome} onChange={(event) => setPv({ ...pv, outcome: event.target.value })}>{Object.entries(reference.outcomes).map(([key, label]) => <option key={key} value={key}>{tx("Évolution :")} {txn(label)}</option>)}</select>
+              <select className={input} value={pv.actionTaken} onChange={(event) => setPv({ ...pv, actionTaken: event.target.value })}>{Object.entries(reference.actionsTaken).map(([key, label]) => <option key={key} value={key}>{txn(label)}</option>)}</select>
+              <select className={input} value={pv.dechallenge} onChange={(event) => setPv({ ...pv, dechallenge: event.target.value })}><option value="">{tx("Amélioration à l’arrêt ?")}</option>{Object.entries(reference.challenge).map(([key, label]) => <option key={key} value={key}>{txn(label)}</option>)}</select>
+              <input className={input} placeholder={tx("Autres médicaments pris")} value={pv.otherDrugs} onChange={(event) => setPv({ ...pv, otherDrugs: event.target.value })} />
             </div>
-            <button className={`${btn} mt-2`} disabled={!pv.patient || (!pv.med && pv.suspectedDrug.trim().length < 2) || pv.reaction.trim().length < 10 || !pv.onsetAt} onClick={() => void act(() => declareReaction({ patientId: pv.patient?.id, medicationId: pv.med?.id, suspectedDrug: pv.med ? undefined : pv.suspectedDrug, lotNumber: pv.lotNumber || undefined, reaction: pv.reaction, onsetAt: new Date(pv.onsetAt).toISOString(), seriousness: pv.seriousness, outcome: pv.outcome, actionTaken: pv.actionTaken, dechallenge: pv.dechallenge || undefined, otherDrugs: pv.otherDrugs || undefined }), "Déclaration enregistrée.").then((ok) => ok && setPv({ ...pv, med: null, suspectedDrug: "", lotNumber: "", reaction: "", onsetAt: "", seriousness: [] }))}>Déclarer</button>
+            <button className={`${btn} mt-2`} disabled={!pv.patient || (!pv.med && pv.suspectedDrug.trim().length < 2) || pv.reaction.trim().length < 10 || !pv.onsetAt} onClick={() => void act(() => declareReaction({ patientId: pv.patient?.id, medicationId: pv.med?.id, suspectedDrug: pv.med ? undefined : pv.suspectedDrug, lotNumber: pv.lotNumber || undefined, reaction: pv.reaction, onsetAt: new Date(pv.onsetAt).toISOString(), seriousness: pv.seriousness, outcome: pv.outcome, actionTaken: pv.actionTaken, dechallenge: pv.dechallenge || undefined, otherDrugs: pv.otherDrugs || undefined }), "Déclaration enregistrée.").then((ok) => ok && setPv({ ...pv, med: null, suspectedDrug: "", lotNumber: "", reaction: "", onsetAt: "", seriousness: [] }))}>{tx("Déclarer")}</button>
           </Panel>
-          <Panel title="Déclarations">
+          <Panel title={tx("Déclarations")}>
             <ul className="space-y-2">
               {reactions.map((item) => (
                 <li key={item.id} className="rounded-lg border border-slate-100 p-3 text-sm dark:border-slate-800">
-                  <p className="font-semibold">{item.number} · {item.suspectedDrug} · {item.patient.lastName} {item.patient.firstName} · {PV_STATUS[item.status] ?? item.status}{item.seriousness.length ? <span className="ml-1 rounded bg-rose-100 px-1 text-xs text-rose-700">grave</span> : null}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{item.reaction}</p>
-                  <p className="text-xs text-slate-500">Survenue {when(item.onsetAt)}{item.transmitBy ? ` · à transmettre avant le ${day(item.transmitBy)}` : ""}{item.late ? <b className="text-rose-600"> · en retard</b> : ""}{item.causality ? ` · imputabilité : ${reference.causality[item.causality] ?? item.causality}` : ""}{item.allergyId ? " · allergie inscrite au dossier" : ""}{item.transmissionReference ? ` · réf. ${item.transmissionReference}` : ""}</p>
+                  <p className="font-semibold">{txn(item.number)} · {txn(item.suspectedDrug)} · {txn(item.patient.lastName)} {txn(item.patient.firstName)} · {txn(PV_STATUS[item.status]) ?? txn(item.status)}{item.seriousness.length ? <span className="ml-1 rounded bg-rose-100 px-1 text-xs text-rose-700">{tx("grave")}</span> : null}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{txn(item.reaction)}</p>
+                  <p className="text-xs text-slate-500">{tx("Survenue")} {txn(when(item.onsetAt))}{item.transmitBy ? tr(" · à transmettre avant le {0}", day(item.transmitBy)) : ""}{item.late ? <b className="text-rose-600"> {tx("· en retard")}</b> : ""}{item.causality ? tr(" · imputabilité : {0}", reference.causality[item.causality] ?? item.causality) : ""}{item.allergyId ? tx(" · allergie inscrite au dossier") : ""}{item.transmissionReference ? tr(" · réf. {0}", item.transmissionReference) : ""}</p>
                   {item.status === "DECLAREE" && (pharmacist || role("MEDICAL_DIRECTOR") || role("PHYSICIAN")) && (
-                    <div className="mt-2 flex flex-wrap gap-2">{Object.entries(reference.causality).map(([key, label]) => <button key={key} className={ghost} onClick={() => { const note = window.prompt(`Imputabilité « ${label} » — commentaire (facultatif)`) ?? undefined; const recordAllergy = ["CERTAIN", "PROBABLE"].includes(key) && window.confirm("Inscrire ce médicament comme allergie / intolérance du patient ?"); void act(() => assessReaction(item.id, { causality: key, note, recordAllergy }), "Évaluation enregistrée."); }}>{label}</button>)}</div>
+                    <div className="mt-2 flex flex-wrap gap-2">{Object.entries(reference.causality).map(([key, label]) => <button key={key} className={ghost} onClick={() => { const note = window.prompt(tr("Imputabilité « {0} » — commentaire (facultatif)", label)) ?? undefined; const recordAllergy = ["CERTAIN", "PROBABLE"].includes(key) && window.confirm(tx("Inscrire ce médicament comme allergie / intolérance du patient ?")); void act(() => assessReaction(item.id, { causality: key, note, recordAllergy }), "Évaluation enregistrée."); }}>{txn(label)}</button>)}</div>
                   )}
-                  {item.status === "EVALUEE" && pharmacist && <button className={`${btn} mt-2`} onClick={() => { const reference = window.prompt("Référence de transmission au centre national de pharmacovigilance")?.trim(); if (reference) void act(() => transmitReaction(item.id, reference), "Transmission enregistrée."); }}>Marquer transmise</button>}
+                  {item.status === "EVALUEE" && pharmacist && <button className={`${btn} mt-2`} onClick={() => { const reference = window.prompt(tx("Référence de transmission au centre national de pharmacovigilance"))?.trim(); if (reference) void act(() => transmitReaction(item.id, reference), "Transmission enregistrée."); }}>{tx("Marquer transmise")}</button>}
                 </li>
               ))}
-              {!reactions.length && <li className="text-sm text-slate-500">Aucune déclaration.</li>}
+              {!reactions.length && <li className="text-sm text-slate-500">{tx("Aucune déclaration.")}</li>}
             </ul>
           </Panel>
         </>

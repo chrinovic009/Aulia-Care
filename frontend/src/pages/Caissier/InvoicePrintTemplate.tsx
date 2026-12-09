@@ -3,6 +3,7 @@ import React from "react";
 import { formatInvoiceId } from "../../utils/formatId";
 import type { ClinicDocumentBranding } from "../../utils/clinicDocumentBranding";
 import type { FiscalInvoice } from "../../api/hospitalFlows";
+import { appLocale, tr, tx, txn } from "../../i18n";
 
 interface InvoicePrintProps {
   /** DGI mention and, once normalised, the elements printed by the fiscal device. */
@@ -157,20 +158,20 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8mm" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{ width: 72, height: 72, background: BRAND_COLORS.printHeading, color: BRAND_COLORS.paper, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 6 }}>
-            <img src={resolvedBranding.documentLogoUrl || "/images/logo/icone.png"} alt="logo de l'établissement" style={{ width: 54, height: 54, objectFit: "contain" }} />
+            <img src={resolvedBranding.documentLogoUrl || "/images/logo/icone.png"} alt={tx("logo de l'établissement")} style={{ width: 54, height: 54, objectFit: "contain" }} />
           </div>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: BRAND_COLORS.primary }}>{clinicDisplayName}</div>
-            <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted, lineHeight: 1.4 }}>{clinicDisplayAddress}</div>
-            <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>Tel: {clinicDisplayPhone} | {clinicDisplayEmail}</div>
-            {legalReferences && <div style={{ fontSize: 10, color: BRAND_COLORS.printMuted, marginTop: 3 }}>{legalReferences}</div>}
+            <div style={{ fontSize: 20, fontWeight: 800, color: BRAND_COLORS.primary }}>{txn(clinicDisplayName)}</div>
+            <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted, lineHeight: 1.4 }}>{txn(clinicDisplayAddress)}</div>
+            <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{tx("Tel:")} {txn(clinicDisplayPhone)} | {txn(clinicDisplayEmail)}</div>
+            {legalReferences && <div style={{ fontSize: 10, color: BRAND_COLORS.printMuted, marginTop: 3 }}>{txn(legalReferences)}</div>}
           </div>
         </div>
         <div style={{ textAlign: "right" }}>
           <div style={{ background: BRAND_COLORS.printHeading, color: BRAND_COLORS.paper, padding: "10px 14px", borderRadius: 6, minWidth: 200 }}>
-            <div style={{ fontSize: 12, opacity: 0.9 }}>N° DOCUMENT</div>
-            <div style={{ fontSize: 18, fontWeight: 800 }}>{displayInvoiceId}</div>
-            <div style={{ marginTop: 6, fontSize: 11, opacity: 0.85 }}>DATE {new Date(issuedAt).toLocaleDateString("fr-FR")}</div>
+            <div style={{ fontSize: 12, opacity: 0.9 }}>{tx("N° DOCUMENT")}</div>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>{txn(displayInvoiceId)}</div>
+            <div style={{ marginTop: 6, fontSize: 11, opacity: 0.85 }}>{tx("DATE")} {txn(new Date(issuedAt).toLocaleDateString(appLocale()))}</div>
           </div>
         </div>
       </div>
@@ -178,17 +179,17 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
       {/* Invoice Details (Invoice To / Invoice To layout) */}
       <div style={{ display: "flex", gap: "12px", marginBottom: "10mm" }}>
         <div style={{ flex: 1, border: `1px solid ${BRAND_COLORS.printBorder}`, padding: "8px" }}>
-          <div style={{ fontSize: 10, fontWeight: 800, color: BRAND_COLORS.printHeading }}>PATIENT</div>
-          <div style={{ marginTop: 6, fontSize: 11, fontWeight: 700 }}>{patientName}</div>
-          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{patientPhone || "-"}</div>
-          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{patientEmail || "-"}</div>
-          {patientCompany && <div style={{ marginTop: 5, fontSize: 11, fontWeight: 700, color: BRAND_COLORS.primary }}>Entreprise abonnée : {patientCompany}</div>}
+          <div style={{ fontSize: 10, fontWeight: 800, color: BRAND_COLORS.printHeading }}>{tx("PATIENT")}</div>
+          <div style={{ marginTop: 6, fontSize: 11, fontWeight: 700 }}>{txn(patientName)}</div>
+          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{txn(patientPhone) || "-"}</div>
+          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{txn(patientEmail) || "-"}</div>
+          {patientCompany && <div style={{ marginTop: 5, fontSize: 11, fontWeight: 700, color: BRAND_COLORS.primary }}>{tx("Entreprise abonnée :")} {txn(patientCompany)}</div>}
         </div>
         <div style={{ flex: 1, border: `1px solid ${BRAND_COLORS.printBorder}`, padding: "8px" }}>
-          <div style={{ fontSize: 10, fontWeight: 800, color: BRAND_COLORS.printHeading }}>ÉTABLISSEMENT ÉMETTEUR</div>
-          <div style={{ marginTop: 6, fontSize: 11, fontWeight: 700, color: BRAND_COLORS.primary }}>{clinicDisplayName}</div>
-          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{clinicDisplayAddress}</div>
-          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>Tel: {clinicDisplayPhone}</div>
+          <div style={{ fontSize: 10, fontWeight: 800, color: BRAND_COLORS.printHeading }}>{tx("ÉTABLISSEMENT ÉMETTEUR")}</div>
+          <div style={{ marginTop: 6, fontSize: 11, fontWeight: 700, color: BRAND_COLORS.primary }}>{txn(clinicDisplayName)}</div>
+          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{txn(clinicDisplayAddress)}</div>
+          <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{tx("Tel:")} {txn(clinicDisplayPhone)}</div>
         </div>
       </div>
 
@@ -196,42 +197,42 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
         <tbody>
           <tr>
             <td style={{ paddingBottom: "3mm" }}>
-              <strong>Numéro de facture:</strong>
+              <strong>{tx("Numéro de facture:")}</strong>
             </td>
             <td style={{ paddingBottom: "3mm", textAlign: "right" }}>
-              {displayInvoiceId}
+              {txn(displayInvoiceId)}
             </td>
           </tr>
           <tr>
             <td style={{ paddingBottom: "3mm" }}>
-              <strong>Type de facture:</strong>
+              <strong>{tx("Type de facture:")}</strong>
             </td>
             <td style={{ paddingBottom: "3mm", textAlign: "right" }}>
-              {invoiceTypeLabel}
+              {txn(invoiceTypeLabel)}
             </td>
           </tr>
           <tr>
             <td style={{ paddingBottom: "3mm" }}>
-              <strong>Statut:</strong>
+              <strong>{tx("Statut:")}</strong>
             </td>
             <td style={{ paddingBottom: "3mm", textAlign: "right" }}>
-              {status}
+              {txn(status)}
             </td>
           </tr>
           <tr>
             <td style={{ paddingBottom: "3mm" }}>
-              <strong>Date d'émission:</strong>
+              <strong>{tx("Date d'émission:")}</strong>
             </td>
             <td style={{ paddingBottom: "3mm", textAlign: "right" }}>
-              {new Date(issuedAt).toLocaleDateString("fr-FR")}
+              {txn(new Date(issuedAt).toLocaleDateString(appLocale()))}
             </td>
           </tr>
           <tr>
             <td style={{ paddingBottom: "3mm" }}>
-              <strong>Date d'échéance:</strong>
+              <strong>{tx("Date d'échéance:")}</strong>
             </td>
             <td style={{ paddingBottom: "3mm", textAlign: "right" }}>
-              {new Date(dueDate).toLocaleDateString("fr-FR")}
+              {txn(new Date(dueDate).toLocaleDateString(appLocale()))}
             </td>
           </tr>
           <tr>
@@ -244,37 +245,37 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
       <table style={{ width: "100%", marginBottom: "10mm", borderCollapse: "collapse", fontSize: "11px", pageBreakInside: "avoid" }}>
         <thead>
           <tr style={{ backgroundColor: BRAND_COLORS.printHeading, color: BRAND_COLORS.paper }}>
-            <th style={{ padding: "10px", textAlign: "left" }}>DESCRIPTION</th>
-            <th style={{ padding: "10px", textAlign: "center", width: 80 }}>QTY</th>
-            <th style={{ padding: "10px", textAlign: "right", width: 120 }}>PRIX (CDF)</th>
-            <th style={{ padding: "10px", textAlign: "right", width: 120 }}>TOTAL (CDF)</th>
+            <th style={{ padding: "10px", textAlign: "left" }}>{tx("DESCRIPTION")}</th>
+            <th style={{ padding: "10px", textAlign: "center", width: 80 }}>{tx("QTY")}</th>
+            <th style={{ padding: "10px", textAlign: "right", width: 120 }}>{tx("PRIX (CDF)")}</th>
+            <th style={{ padding: "10px", textAlign: "right", width: 120 }}>{tx("TOTAL (CDF)")}</th>
           </tr>
         </thead>
         <tbody>
           {invoiceLines && invoiceLines.length > 0 ? (
             invoiceLines.map((line) => (
               <tr key={line.id} style={{ borderBottom: `1px solid ${BRAND_COLORS.printBorder}` }}>
-                <td style={{ padding: "8px" }}>{line.label}</td>
-                <td style={{ padding: "8px", textAlign: "center" }}>{line.quantity ?? 1}</td>
-                <td style={{ padding: "8px", textAlign: "right" }}>{Number(line.unitPrice || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
-                <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{Number(line.totalAmount || (line.unitPrice * (line.quantity || 1))).toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
+                <td style={{ padding: "8px" }}>{txn(line.label)}</td>
+                <td style={{ padding: "8px", textAlign: "center" }}>{txn(line.quantity) ?? 1}</td>
+                <td style={{ padding: "8px", textAlign: "right" }}>{txn(Number(line.unitPrice || 0).toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
+                <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{txn(Number(line.totalAmount || (line.unitPrice * (line.quantity || 1))).toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
               </tr>
             ))
           ) : visitItems && visitItems.length > 0 ? (
             visitItems.map((item, index) => (
               <tr key={`${item.description}-${index}`} style={{ borderBottom: `1px solid ${BRAND_COLORS.printBorder}` }}>
-                <td style={{ padding: "8px" }}>{(item.description || defaultDescription.label).split("||")[0]}</td>
+                <td style={{ padding: "8px" }}>{txn((item.description || defaultDescription.label).split("||")[0])}</td>
                 <td style={{ padding: "8px", textAlign: "center" }}>1</td>
-                <td style={{ padding: "8px", textAlign: "right" }}>{Number(item.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
-                <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{Number(item.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
+                <td style={{ padding: "8px", textAlign: "right" }}>{txn(Number(item.amount || 0).toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
+                <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{txn(Number(item.amount || 0).toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
               </tr>
             ))
           ) : (
             <tr style={{ borderBottom: `1px solid ${BRAND_COLORS.printBorder}` }}>
-              <td style={{ padding: "8px" }}>{defaultDescription.label}</td>
+              <td style={{ padding: "8px" }}>{txn(defaultDescription.label)}</td>
               <td style={{ padding: "8px", textAlign: "center" }}>1</td>
-              <td style={{ padding: "8px", textAlign: "right" }}>{totalAmount.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
-              <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{totalAmount.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} CDF</td>
+              <td style={{ padding: "8px", textAlign: "right" }}>{txn(totalAmount.toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
+              <td style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{txn(totalAmount.toLocaleString(appLocale(), { minimumFractionDigits: 0 }))} {tx("CDF")}</td>
             </tr>
           )}
         </tbody>
@@ -285,30 +286,30 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
       <div style={{ display: "flex", gap: "12px", alignItems: "flex-start", marginBottom: "14mm" }}>
         <div style={{ flex: 1 }}>
           <div style={{ border: `1px solid ${BRAND_COLORS.printBorder}`, padding: "10px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>PAYMENT METHOD</div>
+            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>{tx("PAYMENT METHOD")}</div>
             {payments && payments.length > 0 ? (
               payments.map((p) => (
                 <div key={p.id} style={{ fontSize: 11, color: BRAND_COLORS.printSecondary, marginBottom: 4 }}>
-                  {p.method} — {Number(p.amount).toLocaleString("fr-FR")} CDF {p.reference ? `(${p.reference})` : ""}
+                  {txn(p.method)} — {txn(Number(p.amount).toLocaleString(appLocale()))} {tx("CDF")} {p.reference ? `(${p.reference})` : ""}
                 </div>
               ))
             ) : (
-              <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>Cash / Carte / Virement</div>
+              <div style={{ fontSize: 11, color: BRAND_COLORS.printMuted }}>{tx("Cash / Carte / Virement")}</div>
             )}
           </div>
         </div>
         <div style={{ width: 320 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <div style={{ fontSize: 12 }}>Subtotal</div>
-            <div style={{ fontWeight: 700 }}>{(visitItems ? visitTotalAmount ?? totalAmount : totalAmount).toLocaleString("fr-FR")} CDF</div>
+            <div style={{ fontSize: 12 }}>{tx("Subtotal")}</div>
+            <div style={{ fontWeight: 700 }}>{txn((visitItems ? visitTotalAmount ?? totalAmount : totalAmount).toLocaleString(appLocale()))} {tx("CDF")}</div>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <div style={{ fontSize: 12 }}>Tax</div>
-            <div style={{ fontWeight: 700 }}>0 CDF</div>
+            <div style={{ fontSize: 12 }}>{tx("Tax")}</div>
+            <div style={{ fontWeight: 700 }}>{tx("0 CDF")}</div>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: BRAND_COLORS.printTotal, padding: "10px", borderRadius: 6 }}>
-            <div style={{ fontSize: 14, fontWeight: 800 }}>TOTAL À PAYER</div>
-            <div style={{ fontSize: 16, fontWeight: 900 }}>{(visitItems ? visitTotalAmount ?? totalAmount : totalAmount).toLocaleString("fr-FR")} CDF</div>
+            <div style={{ fontSize: 14, fontWeight: 800 }}>{tx("TOTAL À PAYER")}</div>
+            <div style={{ fontSize: 16, fontWeight: 900 }}>{txn((visitItems ? visitTotalAmount ?? totalAmount : totalAmount).toLocaleString(appLocale()))} {tx("CDF")}</div>
           </div>
         </div>
       </div>
@@ -316,18 +317,18 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
       {/* Remarks */}
       {remarks && (
         <div style={{ marginBottom: "10mm", fontSize: "10px", borderTop: `1px solid ${BRAND_COLORS.printRule}`, paddingTop: "5mm" }}>
-          <strong>Remarques:</strong>
-          <p style={{ margin: "2mm 0", whiteSpace: "pre-wrap" }}>{remarks}</p>
+          <strong>{tx("Remarques:")}</strong>
+          <p style={{ margin: "2mm 0", whiteSpace: "pre-wrap" }}>{txn(remarks)}</p>
         </div>
       )}
 
       {fiscal?.mention && (
         <div style={{ marginBottom: "6mm", fontSize: "10px", border: `1px solid ${BRAND_COLORS.printRule}`, padding: "3mm" }}>
-          <strong>{fiscal.mention}</strong>
+          <strong>{txn(fiscal.mention)}</strong>
           {fiscal.normalization && (
             <p style={{ margin: "2mm 0 0" }}>
-              Code DEF/DGI : {fiscal.normalization.defCode} · Compteurs : {fiscal.normalization.defCounters} · DEF : {fiscal.normalization.defNim} · {new Date(fiscal.normalization.defDateTime).toLocaleString("fr-FR")}
-              {fiscal.normalization.buyerNif ? ` · NIF acheteur : ${fiscal.normalization.buyerNif}` : ""}{fiscal.nif ? ` · NIF vendeur : ${fiscal.nif}` : ""}
+              {tx("Code DEF/DGI :")} {txn(fiscal.normalization.defCode)} {tx("· Compteurs :")} {txn(fiscal.normalization.defCounters)} {tx("· DEF :")} {txn(fiscal.normalization.defNim)} · {txn(new Date(fiscal.normalization.defDateTime).toLocaleString(appLocale()))}
+              {fiscal.normalization.buyerNif ? tr(" · NIF acheteur : {0}", fiscal.normalization.buyerNif) : ""}{fiscal.nif ? tr(" · NIF vendeur : {0}", fiscal.nif) : ""}
             </p>
           )}
         </div>
@@ -335,9 +336,9 @@ export const InvoicePrintTemplate: React.FC<InvoicePrintProps> = ({
 
       {/* Footer */}
       <div style={{ marginTop: "15mm", textAlign: "center", fontSize: "10px", color: BRAND_COLORS.printFooter, borderTop: `1px solid ${BRAND_COLORS.printRule}`, paddingTop: "5mm" }}>
-        <p style={{ margin: "0" }}>{resolvedBranding.documentFooter || "Merci de votre confiance. Document officiel généré par Aulia Care."}</p>
-        <p style={{ margin: "2mm 0" }}>{clinicDisplayName} — Tous droits réservés</p>
-        <p style={{ margin: "2mm 0", color: BRAND_COLORS.printFaint }}>Facture n° {displayInvoiceId}</p>
+        <p style={{ margin: "0" }}>{txn(resolvedBranding.documentFooter) || tx("Merci de votre confiance. Document officiel généré par Aulia Care.")}</p>
+        <p style={{ margin: "2mm 0" }}>{txn(clinicDisplayName)} {tx("— Tous droits réservés")}</p>
+        <p style={{ margin: "2mm 0", color: BRAND_COLORS.printFaint }}>{tx("Facture n°")} {txn(displayInvoiceId)}</p>
       </div>
 
       {/* Print Styles */}

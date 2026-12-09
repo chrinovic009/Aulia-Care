@@ -1,5 +1,6 @@
 import { apiFetch } from "../config/api";
 import type { NursingServiceCode } from "./nursing";
+import { appLocale } from "../i18n";
 
 export type RoundRecord = { dueAt: string; status: "DONE" | "PROBLEM" | "MISSED"; note: string | null; performedAt: string; by: string };
 
@@ -65,4 +66,4 @@ export const WATCHABLE_ACTS: Record<string, number> = {
   FLUID_BALANCE: 240, INCUBATOR: 180, GLYCEMIA: 360, PAIN: 240, DEHYDRATION: 120, PEDIATRIC_VITALS: 240, TRIAGE: 30,
 };
 
-export const money = (value: number | null | undefined) => (value === null || value === undefined ? "—" : `${new Intl.NumberFormat("fr-FR").format(value)} CDF`);
+export const money = (value: number | null | undefined) => (value === null || value === undefined ? "—" : `${new Intl.NumberFormat(appLocale()).format(value)} CDF`);

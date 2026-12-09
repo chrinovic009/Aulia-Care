@@ -1,7 +1,11 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsInt, IsNumber, IsOptional, IsString, Matches, Max, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, Min, MinLength } from 'class-validator';
 import { EmployeeShiftPattern, RoleSlug, UserStatus } from '@prisma/client';
 
 export class UpdateUserDto {
+  @IsIn(['fr', 'en'])
+  @IsOptional()
+  preferredLanguage?: 'fr' | 'en';
+
   @IsString()
   @IsOptional()
   displayName?: string;

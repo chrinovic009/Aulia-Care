@@ -28,11 +28,12 @@ import {
 import { apiFetch } from "../../config/api";
 import { finishWorkflow, startWorkflow } from "../../config/workflowTimer";
 import PatientSummaryPanel from "../../components/patient/PatientSummaryPanel";
+import { appLocale, tx, txn } from "../../i18n";
 
 // Petit hook utilitaire pour gérer l'état d'une modale
 const formatDateTime = (value?: string | null) => {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 };
 
 const latestVital = (patient: DoctorPatient, type: string) =>
@@ -210,7 +211,6 @@ function summarizeExam(form: any, module: ConsultationModuleState) {
   if (module.orderedExams?.length) parts.push(`Examens prescrits: ${module.orderedExams.map((e) => e.testName).join(', ')}`);
   return parts.length ? parts.join(" \n") : "";
 }
-
 
 type ConsultationModuleState = {
   consultationMode: string;
@@ -1055,7 +1055,7 @@ export default function DashboardMedecin() {
       return;
     }
 
-    if (!window.confirm("Autorisez-vous la capture vocale temporaire pour préparer un brouillon clinique ? Vérifiez chaque information avant validation.")) {
+    if (!window.confirm(tx("Autorisez-vous la capture vocale temporaire pour préparer un brouillon clinique ? Vérifiez chaque information avant validation."))) {
       setVoiceMessage("Assistance vocale non activée : consentement non accordé.");
       return;
     }
@@ -1063,7 +1063,7 @@ export default function DashboardMedecin() {
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = "fr-FR";
+    recognition.lang = appLocale();
 
     speechFinalTextRef.current = "";
     setVoiceTranscript("");
@@ -1194,7 +1194,7 @@ export default function DashboardMedecin() {
       const speakWithVoice = (voices: SpeechSynthesisVoice[]) => {
         const frenchVoice = findFrenchVoice(voices);
         const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'fr-FR';
+        utter.lang = appLocale();
         if (frenchVoice) {
           utter.voice = frenchVoice;
         }
@@ -1260,34 +1260,34 @@ export default function DashboardMedecin() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <PageMeta title="Dashboard medecin | Aulia Care" description="File medecin alimentee par PostgreSQL." />
+      <PageMeta title={tx("Dashboard medecin | Aulia Care")} description={tx("File medecin alimentee par PostgreSQL.")} />
 
       <div className="mb-5">
-        <DashboardWelcome eyebrow="Aulia Care · Espace médical" description="Consultez votre file de patients, les consultations en cours et les tâches médicales à traiter." actionLabel="Voir mes patients" to="/doctor/patients" />
+        <DashboardWelcome eyebrow={tx("Aulia Care · Espace médical")} description={tx("Consultez votre file de patients, les consultations en cours et les tâches médicales à traiter.")} actionLabel={tx("Voir mes patients")} to="/doctor/patients" />
       </div>
 
       <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              File triee en premier arrive, premier servi selon l'orientation vers le medecin.
+              {tx("File triee en premier arrive, premier servi selon l'orientation vers le medecin.")}
             </p>
           </div>
           <button onClick={loadPatients} className="rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
-            Actualiser
+            {tx("Actualiser")}
           </button>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-4">
-          <Metric label="Patients" value={metrics.patients} />
-          <Metric label="Consultations ouvertes" value={metrics.openConsultations} tone="blue" />
-          <Metric label="Urgents" value={metrics.urgent} tone="red" />
-          <Metric label="Prescriptions" value={metrics.prescriptions} tone="green" />
+          <Metric label={tx("Patients")} value={metrics.patients} />
+          <Metric label={tx("Consultations ouvertes")} value={metrics.openConsultations} tone="blue" />
+          <Metric label={tx("Urgents")} value={metrics.urgent} tone="red" />
+          <Metric label={tx("Prescriptions")} value={metrics.prescriptions} tone="green" />
         </div>
       </section>
 
-      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-      {actionMessage && <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">{actionMessage}</div>}
+      {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{txn(error)}</div>}
+      {actionMessage && <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">{txn(actionMessage)}</div>}
       {saveFeedback && <SaveFeedbackModal {...saveFeedback} onClose={() => setSaveFeedback(null)} />}
       {confirmation && <ConfirmationModal {...confirmation} onClose={() => { confirmation.onCancel?.(); setConfirmation(null); }} />}
       {exitConsultationModal && <ExitConsultationModal onCancel={() => setExitConsultationModal(false)} onDiscard={discardConsultationChanges} onSave={() => { setExitConsultationModal(false); void saveDraftConsultation(); }} />}
@@ -1297,14 +1297,14 @@ export default function DashboardMedecin() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher patient, service, priorite..."
+            placeholder={tx("Rechercher patient, service, priorite...")}
             className="mb-4 w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
 
           {isLoading ? (
-            <p className="text-sm text-slate-500">Chargement...</p>
+            <p className="text-sm text-slate-500">{tx("Chargement...")}</p>
           ) : filteredPatients.length === 0 ? (
-            <p className="text-sm text-slate-500">Aucun patient oriente vers vous.</p>
+            <p className="text-sm text-slate-500">{tx("Aucun patient oriente vers vous.")}</p>
           ) : (
             <div className="space-y-3">
               {filteredPatients.map((patient) => (
@@ -1317,9 +1317,9 @@ export default function DashboardMedecin() {
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
                   }`}
                 >
-                  <p className="font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(patient)}</p>
-                  <p className="mt-1 text-xs text-slate-500">{serviceName(patient) || "Service non renseigne"}</p>
-                  <p className="mt-1 text-xs text-slate-500">Priorite: {patient.priority || "Normale"}</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(patient))}</p>
+                  <p className="mt-1 text-xs text-slate-500">{txn(serviceName(patient)) || tx("Service non renseigne")}</p>
+                  <p className="mt-1 text-xs text-slate-500">{tx("Priorite:")} {txn(patient.priority) || tx("Normale")}</p>
                 </button>
               ))}
             </div>
@@ -1328,14 +1328,14 @@ export default function DashboardMedecin() {
 
         <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           {!selectedPatient ? (
-            <p className="text-sm text-slate-500">Selectionnez un patient.</p>
+            <p className="text-sm text-slate-500">{tx("Selectionnez un patient.")}</p>
           ) : (
             <div>
               <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{formatDoctorPatientName(selectedPatient)}</h2>
+                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{txn(formatDoctorPatientName(selectedPatient))}</h2>
                   <p className="mt-1 text-sm text-slate-500">
-                    {selectedPatient.gender || "-"} - {selectedPatient.phone || "Telephone non renseigne"} - {serviceName(selectedPatient) || "Service non renseigne"}
+                    {txn(selectedPatient.gender) || "-"} - {txn(selectedPatient.phone) || tx("Telephone non renseigne")} - {txn(serviceName(selectedPatient)) || tx("Service non renseigne")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -1344,44 +1344,44 @@ export default function DashboardMedecin() {
                     onClick={() => callPatient(selectedPatient)}
                     className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600"
                   >
-                    Appeler le patient
+                    {tx("Appeler le patient")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeathModalOpen(true)}
                     className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
                   >
-                    Déclarer un décès
+                    {tx("Déclarer un décès")}
                   </button>
                   <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                    {workflowStatusLabel(selectedPatient.workflowStatus)}
+                    {txn(workflowStatusLabel(selectedPatient.workflowStatus))}
                   </span>
                 </div>
               </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-5">
-                <Vital label="Temperature" value={latestVital(selectedPatient, "TEMPERATURE")} />
-                <Vital label="Tension" value={latestVital(selectedPatient, "BLOOD_PRESSURE")} />
-                <Vital label="SpO2" value={latestVital(selectedPatient, "OXYGEN_SATURATION")} />
-                <Vital label="Pouls" value={latestVital(selectedPatient, "HEART_RATE")} />
-                <Vital label="Respiration" value={latestVital(selectedPatient, "RESPIRATORY_RATE")} />
-                <Vital label="Poids" value={latestVital(selectedPatient, "WEIGHT")} />
-                <Vital label="Taille" value={latestVital(selectedPatient, "HEIGHT")} />
-                <Vital label="P. thoracique" value={latestVital(selectedPatient, "CHEST_CIRCUMFERENCE")} />
-                <Vital label="P. brachial" value={latestVital(selectedPatient, "ARM_CIRCUMFERENCE")} />
+                <Vital label={tx("Temperature")} value={latestVital(selectedPatient, "TEMPERATURE")} />
+                <Vital label={tx("Tension")} value={latestVital(selectedPatient, "BLOOD_PRESSURE")} />
+                <Vital label={tx("SpO2")} value={latestVital(selectedPatient, "OXYGEN_SATURATION")} />
+                <Vital label={tx("Pouls")} value={latestVital(selectedPatient, "HEART_RATE")} />
+                <Vital label={tx("Respiration")} value={latestVital(selectedPatient, "RESPIRATORY_RATE")} />
+                <Vital label={tx("Poids")} value={latestVital(selectedPatient, "WEIGHT")} />
+                <Vital label={tx("Taille")} value={latestVital(selectedPatient, "HEIGHT")} />
+                <Vital label={tx("P. thoracique")} value={latestVital(selectedPatient, "CHEST_CIRCUMFERENCE")} />
+                <Vital label={tx("P. brachial")} value={latestVital(selectedPatient, "ARM_CIRCUMFERENCE")} />
               </div>
 
               {isConsultationPage ? (
               <div className="mt-6">
                 <Panel
-                  title="Consultation medicale"
+                  title={tx("Consultation medicale")}
                   actions={
                     <button
                       type="button"
                       onClick={requestConsultationClose}
                       className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700"
                     >
-                      {isConsultationOpen ? "Fermer la consultation" : "Ouvrir la consultation"}
+                      {isConsultationOpen ? tx("Fermer la consultation") : tx("Ouvrir la consultation")}
                     </button>
                   }
                 >
@@ -1391,10 +1391,10 @@ export default function DashboardMedecin() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p className="flex items-center gap-2 text-sm font-semibold text-blue-900 dark:text-blue-100">
-                          <Sparkles size={16} /> Assistance vocale clinique
+                          <Sparkles size={16} /> {tx("Assistance vocale clinique")}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-blue-700 dark:text-blue-200">
-                          Capture l'echange medecin-patient, transcrit localement via le navigateur et pre-remplit les champs detectes.
+                          {tx("Capture l'echange medecin-patient, transcrit localement via le navigateur et pre-remplit les champs detectes.")}
                         </p>
                       </div>
                       <button
@@ -1407,23 +1407,23 @@ export default function DashboardMedecin() {
                         }`}
                       >
                         {isVoiceListening ? <MicOff size={16} /> : <Mic size={16} />}
-                        {!diagnosticEnabled ? "🔒 Assistance vocale · Aulia Care Diagnostic Agent" : isVoiceListening ? "Desactiver" : "Activer l'assistance vocale"}
+                        {!diagnosticEnabled ? tx("🔒 Assistance vocale · Aulia Care Diagnostic Agent") : isVoiceListening ? tx("Desactiver") : tx("Activer l'assistance vocale")}
                       </button>
                     </div>
-                    {voiceMessage && <p className="mt-3 text-xs font-medium text-blue-800 dark:text-blue-100">{voiceMessage}</p>}
-                    {voiceTargetLabel && <p className="mt-1 text-xs text-blue-700 dark:text-blue-200">Champ ciblé : {voiceTargetLabel}.</p>}
+                    {voiceMessage && <p className="mt-3 text-xs font-medium text-blue-800 dark:text-blue-100">{txn(voiceMessage)}</p>}
+                    {voiceTargetLabel && <p className="mt-1 text-xs text-blue-700 dark:text-blue-200">{tx("Champ ciblé :")} {txn(voiceTargetLabel)}.</p>}
                     {voiceTranscript && (
                       <div className="mt-3 max-h-28 overflow-y-auto rounded-lg border border-blue-100 bg-white p-3 text-xs leading-5 text-slate-700 dark:border-blue-900/60 dark:bg-slate-950 dark:text-slate-200">
-                        {voiceTranscript}
+                        {txn(voiceTranscript)}
                       </div>
                     )}
                   </div>
 
-                  <SectionBox title="Mode de consultation">
+                  <SectionBox title={tx("Mode de consultation")}>
                     <div className="grid gap-3 md:grid-cols-3">
-                      <FormSelect label="Mode" value={consultationModule.consultationMode} onChange={(value) => { if (!diagnosticEnabled && value === "TELECONSULTATION") { setAiFeatureNotice("TELEHEALTH"); return; } void changeConsultationMode(value); }} options={[['PRESENTIAL','Présentiel'], ['TELECONSULTATION', diagnosticEnabled ? 'Télésanté' : '🔒 Télésanté'], ['HOME_VISIT','Visite à domicile'], ['EMERGENCY','Urgence']]} />
-                      <FormSelect label="Mode d'arrivée" value={consultationModule.arrivalMode} onChange={(value) => setConsultationModule((current) => ({ ...current, arrivalMode: value }))} options={[['SPONTANEOUS','Spontané'], ['AMBULATORY','Ambulatoire'], ['REFERRED','Orienté'], ['EMERGENCY_TRANSFER','Transfert urgence']]} />
-                      <FormSelect label="Priorité de triage" value={consultationModule.triagePriority} onChange={(value) => setConsultationModule((current) => ({ ...current, triagePriority: value }))} options={[['GREEN','Normal'], ['YELLOW','Prioritaire'], ['RED','Urgent']]} />
+                      <FormSelect label={tx("Mode")} value={consultationModule.consultationMode} onChange={(value) => { if (!diagnosticEnabled && value === "TELECONSULTATION") { setAiFeatureNotice("TELEHEALTH"); return; } void changeConsultationMode(value); }} options={[['PRESENTIAL','Présentiel'], ['TELECONSULTATION', diagnosticEnabled ? 'Télésanté' : '🔒 Télésanté'], ['HOME_VISIT','Visite à domicile'], ['EMERGENCY','Urgence']]} />
+                      <FormSelect label={tx("Mode d'arrivée")} value={consultationModule.arrivalMode} onChange={(value) => setConsultationModule((current) => ({ ...current, arrivalMode: value }))} options={[['SPONTANEOUS','Spontané'], ['AMBULATORY','Ambulatoire'], ['REFERRED','Orienté'], ['EMERGENCY_TRANSFER','Transfert urgence']]} />
+                      <FormSelect label={tx("Priorité de triage")} value={consultationModule.triagePriority} onChange={(value) => setConsultationModule((current) => ({ ...current, triagePriority: value }))} options={[['GREEN','Normal'], ['YELLOW','Prioritaire'], ['RED','Urgent']]} />
                     </div>
                     {consultationModule.consultationMode === "TELECONSULTATION" && telehealthReady && (
                       <DoctorTelehealthCall
@@ -1465,116 +1465,116 @@ export default function DashboardMedecin() {
                     />
                   ) : !telehealthReady ? (
                     <div className="mt-4 rounded-xl border border-aulia-teal/25 bg-aulia-mist p-4 text-sm text-aulia-navy dark:bg-aulia-teal/10 dark:text-aulia-mist">
-                      La télésanté est préparée après vérification de la consultation. Aucun champ clinique n’est affiché pendant l’appel.
+                      {tx("La télésanté est préparée après vérification de la consultation. Aucun champ clinique n’est affiché pendant l’appel.")}
                     </div>
                   ) : null}
 
                   {consultationModule.consultationMode === "__legacy_disabled__" && <>
-                  <SectionBox title="Motif, triage et plainte principale">
-                    <FormInput label="Motif de consultation" value={consultationModule.chiefComplaint} onChange={(value) => { setConsultationModule((current) => ({ ...current, chiefComplaint: value })); setClinicalForm((currentForm) => ({ ...currentForm, chiefComplaint: value })); }} />
+                  <SectionBox title={tx("Motif, triage et plainte principale")}>
+                    <FormInput label={tx("Motif de consultation")} value={consultationModule.chiefComplaint} onChange={(value) => { setConsultationModule((current) => ({ ...current, chiefComplaint: value })); setClinicalForm((currentForm) => ({ ...currentForm, chiefComplaint: value })); }} />
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <FormInput label="Durée d'apparition" value={consultationModule.onsetDuration} onChange={(value) => setConsultationModule((current) => ({ ...current, onsetDuration: value }))} placeholder="Ex : 3 jours" />
-                      <FormSelect label="Mode d'apparition" value={consultationModule.onsetMode} onChange={(value) => setConsultationModule((current) => ({ ...current, onsetMode: value }))} options={[['SUDDEN','Brutal'], ['PROGRESSIVE','Progressif'], ['RECURRENT','Récurrent'], ['EPISODIC','Épisodique']]} />
-                      <FormInput label="Facteurs déclenchants" value={consultationModule.triggeringFactors.join(", ")} onChange={(value) => setConsultationModule((current) => ({ ...current, triggeringFactors: splitList(value) }))} placeholder="Ex : froid, effort" />
-                      <FormSelect label="Évolution" value={consultationModule.evolution} onChange={(value) => setConsultationModule((current) => ({ ...current, evolution: value }))} options={[['IMPROVING', "S'améliore"], ['STATIONARY', 'Stable'], ['WORSENING', "S'aggrave"]]} />
+                      <FormInput label={tx("Durée d'apparition")} value={consultationModule.onsetDuration} onChange={(value) => setConsultationModule((current) => ({ ...current, onsetDuration: value }))} placeholder={tx("Ex : 3 jours")} />
+                      <FormSelect label={tx("Mode d'apparition")} value={consultationModule.onsetMode} onChange={(value) => setConsultationModule((current) => ({ ...current, onsetMode: value }))} options={[['SUDDEN','Brutal'], ['PROGRESSIVE','Progressif'], ['RECURRENT','Récurrent'], ['EPISODIC','Épisodique']]} />
+                      <FormInput label={tx("Facteurs déclenchants")} value={consultationModule.triggeringFactors.join(", ")} onChange={(value) => setConsultationModule((current) => ({ ...current, triggeringFactors: splitList(value) }))} placeholder={tx("Ex : froid, effort")} />
+                      <FormSelect label={tx("Évolution")} value={consultationModule.evolution} onChange={(value) => setConsultationModule((current) => ({ ...current, evolution: value }))} options={[['IMPROVING', "S'améliore"], ['STATIONARY', 'Stable'], ['WORSENING', "S'aggrave"]]} />
                     </div>
-                    <FormTextArea label="Description HPI" value={consultationModule.hpiDescription} onChange={(value) => { setConsultationModule((current) => ({ ...current, hpiDescription: value })); setClinicalForm((currentForm) => ({ ...currentForm, associatedSymptoms: value })); }} placeholder="Narratif clinique détaillé" />
+                    <FormTextArea label={tx("Description HPI")} value={consultationModule.hpiDescription} onChange={(value) => { setConsultationModule((current) => ({ ...current, hpiDescription: value })); setClinicalForm((currentForm) => ({ ...currentForm, associatedSymptoms: value })); }} placeholder={tx("Narratif clinique détaillé")} />
                   </SectionBox>
 
-                    <SectionBox title="Histoire de la maladie">
+                    <SectionBox title={tx("Histoire de la maladie")}>
                       <div className="grid gap-3 md:grid-cols-2">
-                        <FormInput label="Depuis quand ?" value={clinicalForm.onset} onChange={(value) => setClinicalForm((current) => ({ ...current, onset: value }))} placeholder="Ex: 3 jours" />
-                        <FormSelect label="Intensité" value={clinicalForm.intensity} onChange={(value) => setClinicalForm((current) => ({ ...current, intensity: value }))} options={[["","Non precisee"],["1-3","Faible 1-3"],["4-6","Moderee 4-6"],["7-10","Severe 7-10"]]} />
-                        <FormInput label="Localisation de la douleur / zone" value={clinicalForm.painLocation} onChange={(value) => setClinicalForm((current) => ({ ...current, painLocation: value }))} />
-                        <SuggestionInput label="Symptômes associés" value={clinicalForm.associatedSymptoms} onChange={(value) => setClinicalForm((current) => ({ ...current, associatedSymptoms: value }))} suggestions={["Fievre","Nausees","Vomissements","Fatigue","Cephalees","Dyspnee","Toux"]} />
-                        <FormTextArea label="Facteurs aggravants / soulageants" value={clinicalForm.aggravatingFactors} onChange={(value) => setClinicalForm((current) => ({ ...current, aggravatingFactors: value }))} />
-                        <FormInput label="Traitements antérieurs (si existants)" value={clinicalForm.previousTreatments} onChange={(value) => setClinicalForm((current) => ({ ...current, previousTreatments: value }))} />
-                        <FormTextArea label="Impact fonctionnel / activités" value={clinicalForm.functionalImpact} onChange={(value) => setClinicalForm((current) => ({ ...current, functionalImpact: value }))} />
-                        <FormTextArea label="Description médicale (générée)" value={historyDescription} onChange={(value) => setHistoryDescription(value)} placeholder="Résumé médical automatique" />
+                        <FormInput label={tx("Depuis quand ?")} value={clinicalForm.onset} onChange={(value) => setClinicalForm((current) => ({ ...current, onset: value }))} placeholder={tx("Ex: 3 jours")} />
+                        <FormSelect label={tx("Intensité")} value={clinicalForm.intensity} onChange={(value) => setClinicalForm((current) => ({ ...current, intensity: value }))} options={[["","Non precisee"],["1-3","Faible 1-3"],["4-6","Moderee 4-6"],["7-10","Severe 7-10"]]} />
+                        <FormInput label={tx("Localisation de la douleur / zone")} value={clinicalForm.painLocation} onChange={(value) => setClinicalForm((current) => ({ ...current, painLocation: value }))} />
+                        <SuggestionInput label={tx("Symptômes associés")} value={clinicalForm.associatedSymptoms} onChange={(value) => setClinicalForm((current) => ({ ...current, associatedSymptoms: value }))} suggestions={["Fievre","Nausees","Vomissements","Fatigue","Cephalees","Dyspnee","Toux"]} />
+                        <FormTextArea label={tx("Facteurs aggravants / soulageants")} value={clinicalForm.aggravatingFactors} onChange={(value) => setClinicalForm((current) => ({ ...current, aggravatingFactors: value }))} />
+                        <FormInput label={tx("Traitements antérieurs (si existants)")} value={clinicalForm.previousTreatments} onChange={(value) => setClinicalForm((current) => ({ ...current, previousTreatments: value }))} />
+                        <FormTextArea label={tx("Impact fonctionnel / activités")} value={clinicalForm.functionalImpact} onChange={(value) => setClinicalForm((current) => ({ ...current, functionalImpact: value }))} />
+                        <FormTextArea label={tx("Description médicale (générée)")} value={historyDescription} onChange={(value) => setHistoryDescription(value)} placeholder={tx("Résumé médical automatique")} />
                       </div>
                     </SectionBox>
 
-                  <SectionBox title="Antécédents et habitudes">
+                  <SectionBox title={tx("Antécédents et habitudes")}>
                     <div className="grid gap-3 md:grid-cols-2">
-                      <SuggestionInput label="Maladies connues" value={clinicalForm.knownDiseases} onChange={(value) => setClinicalForm((current) => ({ ...current, knownDiseases: value }))} suggestions={["Diabète", "Hypertension artérielle", "Asthme", "Epilepsie", "Insuffisance rénale", "VIH"]} />
-                      <FormTextArea label="Chirurgies antérieures" value={clinicalForm.surgeries} onChange={(value) => setClinicalForm((current) => ({ ...current, surgeries: value }))} placeholder="Liste des interventions et dates" />
-                      <FormTextArea label="Antécédents familiaux importants" value={clinicalForm.familyHistory} onChange={(value) => setClinicalForm((current) => ({ ...current, familyHistory: value }))} placeholder="Antécédents familiaux pertinents" />
+                      <SuggestionInput label={tx("Maladies connues")} value={clinicalForm.knownDiseases} onChange={(value) => setClinicalForm((current) => ({ ...current, knownDiseases: value }))} suggestions={["Diabète", "Hypertension artérielle", "Asthme", "Epilepsie", "Insuffisance rénale", "VIH"]} />
+                      <FormTextArea label={tx("Chirurgies antérieures")} value={clinicalForm.surgeries} onChange={(value) => setClinicalForm((current) => ({ ...current, surgeries: value }))} placeholder={tx("Liste des interventions et dates")} />
+                      <FormTextArea label={tx("Antécédents familiaux importants")} value={clinicalForm.familyHistory} onChange={(value) => setClinicalForm((current) => ({ ...current, familyHistory: value }))} placeholder={tx("Antécédents familiaux pertinents")} />
                       <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Allergies</p>
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{tx("Allergies")}</p>
                         <div className="mt-2 flex gap-2">
-                          <input value={draftAllergy.allergen} onChange={(event) => setDraftAllergy((current) => ({ ...current, allergen: event.target.value }))} placeholder="Allergène" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
-                          <input value={draftAllergy.reactionType} onChange={(event) => setDraftAllergy((current) => ({ ...current, reactionType: event.target.value }))} placeholder="Réaction" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                          <input value={draftAllergy.allergen} onChange={(event) => setDraftAllergy((current) => ({ ...current, allergen: event.target.value }))} placeholder={tx("Allergène")} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                          <input value={draftAllergy.reactionType} onChange={(event) => setDraftAllergy((current) => ({ ...current, reactionType: event.target.value }))} placeholder={tx("Réaction")} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
                         </div>
-                        <button type="button" onClick={addAllergy} className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Ajouter</button>
-                        <div className="mt-3 space-y-2">{consultationModule.allergies.map((item, index) => <div key={`${item.allergen}-${index}`} className="rounded-lg bg-white p-2 text-xs dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{item.allergen}</span><button type="button" onClick={() => removeEntry("allergies", index)} className="text-red-600">Suppr.</button></div><p className="mt-1 text-slate-500">{item.reactionType}</p></div>)}</div>
+                        <button type="button" onClick={addAllergy} className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">{tx("Ajouter")}</button>
+                        <div className="mt-3 space-y-2">{consultationModule.allergies.map((item, index) => <div key={`${item.allergen}-${index}`} className="rounded-lg bg-white p-2 text-xs dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{txn(item.allergen)}</span><button type="button" onClick={() => removeEntry("allergies", index)} className="text-red-600">{tx("Suppr.")}</button></div><p className="mt-1 text-slate-500">{txn(item.reactionType)}</p></div>)}</div>
                       </div>
                       <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Médicaments en cours</p>
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{tx("Médicaments en cours")}</p>
                         <div className="mt-2 flex flex-col gap-2">
-                          <input value={draftMedication.drugName} onChange={(event) => setDraftMedication((current) => ({ ...current, drugName: event.target.value }))} placeholder="Nom du médicament" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
-                          <input value={draftMedication.dosage} onChange={(event) => setDraftMedication((current) => ({ ...current, dosage: event.target.value }))} placeholder="Dosage" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
-                          <FormSelect label="Observance" value={draftMedication.compliance} onChange={(value) => setDraftMedication((current) => ({ ...current, compliance: value as "GOOD" | "IRREGULAR" | "STOPPED" }))} options={[['GOOD','Bonne'], ['IRREGULAR','Irrégulière'], ['STOPPED','Arrêtée']]} />
+                          <input value={draftMedication.drugName} onChange={(event) => setDraftMedication((current) => ({ ...current, drugName: event.target.value }))} placeholder={tx("Nom du médicament")} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                          <input value={draftMedication.dosage} onChange={(event) => setDraftMedication((current) => ({ ...current, dosage: event.target.value }))} placeholder={tx("Dosage")} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                          <FormSelect label={tx("Observance")} value={draftMedication.compliance} onChange={(value) => setDraftMedication((current) => ({ ...current, compliance: value as "GOOD" | "IRREGULAR" | "STOPPED" }))} options={[['GOOD','Bonne'], ['IRREGULAR','Irrégulière'], ['STOPPED','Arrêtée']]} />
                         </div>
-                        <button type="button" onClick={addMedication} className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Ajouter</button>
-                        <div className="mt-3 space-y-2">{consultationModule.currentMedications.map((item, index) => <div key={`${item.drugName}-${index}`} className="rounded-lg bg-white p-2 text-xs dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{item.drugName}</span><button type="button" onClick={() => removeEntry("currentMedications", index)} className="text-red-600">Suppr.</button></div><p className="mt-1 text-slate-500">{item.dosage} • {item.compliance}</p></div>)}</div>
+                        <button type="button" onClick={addMedication} className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">{tx("Ajouter")}</button>
+                        <div className="mt-3 space-y-2">{consultationModule.currentMedications.map((item, index) => <div key={`${item.drugName}-${index}`} className="rounded-lg bg-white p-2 text-xs dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{txn(item.drugName)}</span><button type="button" onClick={() => removeEntry("currentMedications", index)} className="text-red-600">{tx("Suppr.")}</button></div><p className="mt-1 text-slate-500">{txn(item.dosage)} • {txn(item.compliance)}</p></div>)}</div>
                       </div>
                     </div>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <FormTextArea label="Pathologies chroniques" value={consultationModule.chronicPathologies.map((item) => `${item.code} - ${item.label}`).join("\n")} onChange={(value) => setConsultationModule((current) => ({ ...current, chronicPathologies: splitList(value).map((item) => ({ code: item, label: item })) }))} placeholder="Code - libellé" />
+                      <FormTextArea label={tx("Pathologies chroniques")} value={consultationModule.chronicPathologies.map((item) => `${item.code} - ${item.label}`).join("\n")} onChange={(value) => setConsultationModule((current) => ({ ...current, chronicPathologies: splitList(value).map((item) => ({ code: item, label: item })) }))} placeholder={tx("Code - libellé")} />
                       <div className="grid gap-3">
-                        <FormSelect label="Tabagisme" value={consultationModule.lifestyle.smoking} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, smoking: value } }))} options={[['NON_FUMEUR','Non fumeur'], ['OCCASIONAL','Occasionnel'], ['REGULAR','Régulier']]} />
-                        <FormSelect label="Alcool" value={consultationModule.lifestyle.alcohol} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, alcohol: value } }))} options={[['AUCUNE','Aucune'], ['OCCASIONAL','Occasionnel'], ['REGULAR','Régulier']]} />
-                        <FormSelect label="Grossesse" value={consultationModule.lifestyle.pregnancyStatus ? "true" : "false"} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, pregnancyStatus: value === 'true' } }))} options={[['false','Non'], ['true','Oui']]} />
+                        <FormSelect label={tx("Tabagisme")} value={consultationModule.lifestyle.smoking} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, smoking: value } }))} options={[['NON_FUMEUR','Non fumeur'], ['OCCASIONAL','Occasionnel'], ['REGULAR','Régulier']]} />
+                        <FormSelect label={tx("Alcool")} value={consultationModule.lifestyle.alcohol} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, alcohol: value } }))} options={[['AUCUNE','Aucune'], ['OCCASIONAL','Occasionnel'], ['REGULAR','Régulier']]} />
+                        <FormSelect label={tx("Grossesse")} value={consultationModule.lifestyle.pregnancyStatus ? "true" : "false"} onChange={(value) => setConsultationModule((current) => ({ ...current, lifestyle: { ...current.lifestyle, pregnancyStatus: value === 'true' } }))} options={[['false','Non'], ['true','Oui']]} />
                       </div>
                     </div>
                   </SectionBox>
 
-                  <SectionBox title="Examens complémentaires et procédures">
+                  <SectionBox title={tx("Examens complémentaires et procédures")}>
                     {diagnosticEnabled ? (
                       <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 dark:border-sky-900/40 dark:bg-sky-950/30">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">Suggestions du Diagnostic Agent</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">{tx("Suggestions du Diagnostic Agent")}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {diagnosticSuggestions.exams.map((item) => (
-                            <span key={`${item.testName}-${item.category}`} className="rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-sky-700">{item.testName}</span>
+                            <span key={`${item.testName}-${item.category}`} className="rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-sky-700">{txn(item.testName)}</span>
                           ))}
                         </div>
                       </div>
                     ) : (
                       <button type="button" onClick={() => setAiFeatureNotice("DIAGNOSTIC_SUGGESTIONS")} className="flex w-full items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-3 text-left text-amber-900 transition hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
-                        <span className="text-xs font-semibold uppercase tracking-wide">🔒 Suggestions du Diagnostic Agent</span>
-                        <span className="text-xs font-medium">Voir la licence</span>
+                        <span className="text-xs font-semibold uppercase tracking-wide">{tx("🔒 Suggestions du Diagnostic Agent")}</span>
+                        <span className="text-xs font-medium">{tx("Voir la licence")}</span>
                       </button>
                     )}
-                    <div className="mt-3 space-y-2">{consultationModule.orderedExams.map((item, index) => <div key={`${item.testName}-${index}`} className="rounded-lg bg-white p-3 text-sm dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{item.testName}</span><button type="button" onClick={() => removeEntry("orderedExams", index)} className="text-red-600">Suppr.</button></div><p className="mt-1 text-slate-500">{item.category} • {item.urgency} • {item.clinicalIndication}</p></div>)}</div>
+                    <div className="mt-3 space-y-2">{consultationModule.orderedExams.map((item, index) => <div key={`${item.testName}-${index}`} className="rounded-lg bg-white p-3 text-sm dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{txn(item.testName)}</span><button type="button" onClick={() => removeEntry("orderedExams", index)} className="text-red-600">{tx("Suppr.")}</button></div><p className="mt-1 text-slate-500">{txn(item.category)} • {txn(item.urgency)} • {txn(item.clinicalIndication)}</p></div>)}</div>
                   </SectionBox>
 
-                  <SectionBox title="Ordonnance, sécurité et pharmacie">
+                  <SectionBox title={tx("Ordonnance, sécurité et pharmacie")}>
                     {diagnosticEnabled ? (
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Suggestions du Diagnostic Agent</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{tx("Suggestions du Diagnostic Agent")}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {diagnosticSuggestions.prescriptions.map((item) => (
-                            <button key={`${item.drugId}-${item.innName}`} type="button" onClick={() => addPrescriptionSuggestion(item)} className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">{item.innName} • {item.form}</button>
+                            <button key={`${item.drugId}-${item.innName}`} type="button" onClick={() => addPrescriptionSuggestion(item)} className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">{txn(item.innName)} • {txn(item.form)}</button>
                           ))}
                         </div>
                       </div>
                     ) : (
                       <button type="button" onClick={() => setAiFeatureNotice("DIAGNOSTIC_SUGGESTIONS")} className="flex w-full items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-3 text-left text-amber-900 transition hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
-                        <span className="text-xs font-semibold uppercase tracking-wide">🔒 Suggestions du Diagnostic Agent</span>
-                        <span className="text-xs font-medium">Voir la licence</span>
+                        <span className="text-xs font-semibold uppercase tracking-wide">{tx("🔒 Suggestions du Diagnostic Agent")}</span>
+                        <span className="text-xs font-medium">{tx("Voir la licence")}</span>
                       </button>
                     )}
-                    <div className="mt-3 space-y-2">{consultationModule.prescriptions.map((item, index) => <div key={`${item.drugId}-${index}`} className="rounded-lg bg-white p-3 text-sm dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{item.innName}</span><button type="button" onClick={() => removeEntry("prescriptions", index)} className="text-red-600">Suppr.</button></div><p className="mt-1 text-slate-500">{item.dosage} • {item.route} • {item.durationDays} jours • Stock {item.pharmacyStockStatus}</p></div>)}</div>
-                    <div className="mt-3 space-y-2">{consultationModule.safetyAlerts.map((item, index) => <div key={`${item.type}-${index}`} className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm text-red-700">{item.message}</div>)}</div>
+                    <div className="mt-3 space-y-2">{consultationModule.prescriptions.map((item, index) => <div key={`${item.drugId}-${index}`} className="rounded-lg bg-white p-3 text-sm dark:bg-slate-900"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-700 dark:text-slate-200">{txn(item.innName)}</span><button type="button" onClick={() => removeEntry("prescriptions", index)} className="text-red-600">{tx("Suppr.")}</button></div><p className="mt-1 text-slate-500">{txn(item.dosage)} • {txn(item.route)} • {txn(item.durationDays)} {tx("jours • Stock")} {txn(item.pharmacyStockStatus)}</p></div>)}</div>
+                    <div className="mt-3 space-y-2">{consultationModule.safetyAlerts.map((item, index) => <div key={`${item.type}-${index}`} className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm text-red-700">{txn(item.message)}</div>)}</div>
                   </SectionBox>
 
-                  <SectionBox title="Consignes, arrêt de travail et suivi">
-                    <FormTextArea label="Consignes de sécurité" value={consultationModule.safetyConsignes} onChange={(value) => setConsultationModule((current) => ({ ...current, safetyConsignes: value }))} placeholder="Signes d'alerte et conduite à tenir" />
+                  <SectionBox title={tx("Consignes, arrêt de travail et suivi")}>
+                    <FormTextArea label={tx("Consignes de sécurité")} value={consultationModule.safetyConsignes} onChange={(value) => setConsultationModule((current) => ({ ...current, safetyConsignes: value }))} placeholder={tx("Signes d'alerte et conduite à tenir")} />
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <FormSelect label="Arrêt de travail" value={consultationModule.sickLeave.active ? "true" : "false"} onChange={(value) => setConsultationModule((current) => ({ ...current, sickLeave: { ...current.sickLeave, active: value === 'true' } }))} options={[['false','Non'], ['true','Oui']]} />
-                      <FormInput label="Durée (jours)" value={consultationModule.sickLeave.durationDays?.toString() || ""} onChange={(value) => setConsultationModule((current) => ({ ...current, sickLeave: { ...current.sickLeave, durationDays: Number(value) || 0 } }))} />
-                      <FormInput label="Intervalle de suivi" value={consultationModule.followUp.recommendedInterval} onChange={(value) => setConsultationModule((current) => ({ ...current, followUp: { ...current.followUp, recommendedInterval: value } }))} />
-                      <FormInput label="Date de suivi" value={consultationModule.followUp.specificDate || ""} onChange={(value) => setConsultationModule((current) => ({ ...current, followUp: { ...current.followUp, specificDate: value } }))} placeholder="YYYY-MM-DD" />
+                      <FormSelect label={tx("Arrêt de travail")} value={consultationModule.sickLeave.active ? "true" : "false"} onChange={(value) => setConsultationModule((current) => ({ ...current, sickLeave: { ...current.sickLeave, active: value === 'true' } }))} options={[['false','Non'], ['true','Oui']]} />
+                      <FormInput label={tx("Durée (jours)")} value={consultationModule.sickLeave.durationDays?.toString() || ""} onChange={(value) => setConsultationModule((current) => ({ ...current, sickLeave: { ...current.sickLeave, durationDays: Number(value) || 0 } }))} />
+                      <FormInput label={tx("Intervalle de suivi")} value={consultationModule.followUp.recommendedInterval} onChange={(value) => setConsultationModule((current) => ({ ...current, followUp: { ...current.followUp, recommendedInterval: value } }))} />
+                      <FormInput label={tx("Date de suivi")} value={consultationModule.followUp.specificDate || ""} onChange={(value) => setConsultationModule((current) => ({ ...current, followUp: { ...current.followUp, specificDate: value } }))} placeholder={tx("YYYY-MM-DD")} />
                     </div>
                   </SectionBox>
                   </>}
@@ -1582,77 +1582,77 @@ export default function DashboardMedecin() {
                   </>
                   ) : (
                     <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                      La consultation est actuellement fermée. Ouvrez-la pour saisir le dossier clinique et les actes associés.
+                      {tx("La consultation est actuellement fermée. Ouvrez-la pour saisir le dossier clinique et les actes associés.")}
                     </div>
                   )}
                   {consultationModule.consultationMode !== "TELECONSULTATION" && (
                     <div className="sticky bottom-3 z-10 mt-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-                      <button type="button" onClick={() => setConfirmation({ title: "Réinitialiser la consultation ?", message: "Les données non enregistrées de cette consultation seront effacées. Cette action ne peut pas être annulée.", confirmLabel: "Oui, effacer", tone: "danger", onConfirm: () => { resetConsultationModule(); setConfirmation(null); } })} disabled={isSavingConsultation} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200">Effacer / réinitialiser</button>
-                      <button type="button" onClick={() => void saveDraftConsultation("IN_PROGRESS")} disabled={isSavingConsultation} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{isSavingConsultation ? "Enregistrement…" : "Enregistrer et continuer plus tard"}</button>
-                      <button type="button" onClick={() => void validateConsultation()} disabled={isSavingConsultation} className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60">{isSavingConsultation ? "Enregistrement…" : "Valider et signer"}</button>
+                      <button type="button" onClick={() => setConfirmation({ title: "Réinitialiser la consultation ?", message: "Les données non enregistrées de cette consultation seront effacées. Cette action ne peut pas être annulée.", confirmLabel: "Oui, effacer", tone: "danger", onConfirm: () => { resetConsultationModule(); setConfirmation(null); } })} disabled={isSavingConsultation} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200">{tx("Effacer / réinitialiser")}</button>
+                      <button type="button" onClick={() => void saveDraftConsultation("IN_PROGRESS")} disabled={isSavingConsultation} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{isSavingConsultation ? tx("Enregistrement…") : tx("Enregistrer et continuer plus tard")}</button>
+                      <button type="button" onClick={() => void validateConsultation()} disabled={isSavingConsultation} className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60">{isSavingConsultation ? tx("Enregistrement…") : tx("Valider et signer")}</button>
                     </div>
                   )}
                 </Panel>
               </div>
               ) : (
                 <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                  Le dossier complet de tous les patients est disponible dans l'onglet Patients. Les formulaires d'ecriture sont dans Consultations.
+                  {tx("Le dossier complet de tous les patients est disponible dans l'onglet Patients. Les formulaires d'ecriture sont dans Consultations.")}
                 </div>
               )}
 
               <div className="mt-6 grid gap-4 xl:grid-cols-2">
-                <Panel title="Consultations">
+                <Panel title={tx("Consultations")}>
                   {(selectedPatient.consultations || []).length === 0 ? (
                     <Empty />
                   ) : (
                     selectedPatient.consultations?.slice(0, recentSectionLimit).map((consultation) => (
                       <Item
                         key={consultation.id}
-                        title={consultation.chiefComplaint || consultation.status}
-                        subtitle={formatDateTime(consultation.createdAt)}
-                        text={summarizeClinicalSummary(consultation.clinicalSummary, consultation.diagnosis)}
+                        title={txn(consultation.chiefComplaint) || txn(consultation.status)}
+                        subtitle={txn(formatDateTime(consultation.createdAt))}
+                        text={txn(summarizeClinicalSummary(consultation.clinicalSummary, consultation.diagnosis))}
                       />
                     ))
                   )}
                 </Panel>
 
-                <Panel title="Prescriptions">
+                <Panel title={tx("Prescriptions")}>
                   {(selectedPatient.prescriptions || []).length === 0 ? (
                     <Empty />
                   ) : (
                     selectedPatient.prescriptions?.slice(0, recentSectionLimit).map((prescription) => (
-                      <Item key={prescription.id} title={translatePrescriptionStatus(prescription.status)} subtitle={formatDateTime(prescription.prescribingDate)} text={prescription.instruction || prescription.lineItems?.map((line: any) => [line.dosage, line.frequency, line.notes].filter(Boolean).join(" - ")).join(", ") || "Prescription sans detail."} />
+                      <Item key={prescription.id} title={txn(translatePrescriptionStatus(prescription.status))} subtitle={txn(formatDateTime(prescription.prescribingDate))} text={txn(prescription.instruction) || txn(prescription.lineItems?.map((line: any) => [line.dosage, line.frequency, line.notes].filter(Boolean).join(" - ")).join(", ")) || tx("Prescription sans detail.")} />
                     ))
                   )}
                 </Panel>
 
-                <Panel title="Examens laboratoire">
+                <Panel title={tx("Examens laboratoire")}>
                   {(selectedPatient.labRequests || []).length === 0 ? (
                     <Empty />
                   ) : (
                     selectedPatient.labRequests?.slice(0, recentSectionLimit).map((request) => (
                       <Item
                         key={request.id}
-                        title={request.specimenType || request.status}
-                        subtitle={formatDateTime(request.requestedAt)}
+                        title={txn(request.specimenType) || txn(request.status)}
+                        subtitle={txn(formatDateTime(request.requestedAt))}
                         text={
                           request.results?.length
-                            ? request.results
+                            ? txn(request.results
                                 .map((result: any) => formatLabResultTextWithReference(result))
-                                .join("\n")
-                            : "Resultat en attente."
+                                .join("\n"))
+                            : tx("Resultat en attente.")
                         }
                       />
                     ))
                   )}
                 </Panel>
 
-                <Panel title="Imagerie">
+                <Panel title={tx("Imagerie")}>
                   {(selectedPatient.imagingRequests || []).length === 0 ? (
                     <Empty />
                   ) : (
                     selectedPatient.imagingRequests?.slice(0, recentSectionLimit).map((request) => (
-                      <Item key={request.id} title={`${request.modality} - ${request.bodyPart}`} subtitle={formatDateTime(request.createdAt)} text={request.report?.impression || request.status} />
+                      <Item key={request.id} title={`${request.modality} - ${request.bodyPart}`} subtitle={txn(formatDateTime(request.createdAt))} text={txn(request.report?.impression) || txn(request.status)} />
                     ))
                   )}
                 </Panel>
@@ -1664,27 +1664,27 @@ export default function DashboardMedecin() {
       {aiFeatureNotice && (
         <div className="fixed inset-0 z-[100000] grid place-items-center bg-slate-950/60 p-4">
           <section role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950">
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{featureNoticeCopy.product}</p>
-            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">Fonctionnalité non incluse dans cette licence</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{featureNoticeCopy.detail}</p>
-            <button type="button" onClick={() => setAiFeatureNotice(null)} className="mt-6 rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">Retour</button>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-aulia-teal">{txn(featureNoticeCopy.product)}</p>
+            <h2 className="mt-2 text-xl font-bold text-aulia-navy dark:text-white">{tx("Fonctionnalité non incluse dans cette licence")}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{txn(featureNoticeCopy.detail)}</p>
+            <button type="button" onClick={() => setAiFeatureNotice(null)} className="mt-6 rounded-xl bg-aulia-teal px-4 py-2 font-semibold text-white">{tx("Retour")}</button>
           </section>
         </div>
       )}
       {deathModalOpen && selectedPatient && (
         <div className="fixed inset-0 z-[100001] grid place-items-center bg-slate-950/60 p-4">
           <section role="dialog" aria-modal="true" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950">
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-red-700">Certification médicale</p>
-            <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">Déclarer le décès de {formatDoctorPatientName(selectedPatient)}</h2>
-            <label className="mt-5 block text-sm font-medium">Date et heure du décès<input type="datetime-local" value={deathForm.occurredAt} onChange={(event) => setDeathForm((current) => ({ ...current, occurredAt: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label>
-            <label className="mt-4 block text-sm font-medium">Cause médicale du décès<textarea required rows={3} value={deathForm.causeOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, causeOfDeath: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="mt-3 block text-sm font-medium">Cause initiale (partie I, à l’origine de l’enchaînement)<input value={deathForm.underlyingCause} onChange={(event) => setDeathForm((current) => ({ ...current, underlyingCause: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="mt-3 block text-sm font-medium">Autres états morbides (partie II)<input value={deathForm.contributingConditions} onChange={(event) => setDeathForm((current) => ({ ...current, contributingConditions: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><div className="mt-3 grid gap-2 sm:grid-cols-3"><label className="text-sm font-medium">Nature<select value={deathForm.mannerOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, mannerOfDeath: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900">{["Naturelle", "Accident", "Violence", "Suicide", "Indéterminée", "En attente d’enquête"].map((item) => <option key={item}>{item}</option>)}</select></label><label className="text-sm font-medium">Lieu du décès<input value={deathForm.placeOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, placeOfDeath: event.target.value }))} placeholder="Service, domicile…" className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="flex items-end gap-2 text-sm font-medium"><input type="checkbox" checked={deathForm.autopsyRequested} onChange={(event) => setDeathForm((current) => ({ ...current, autopsyRequested: event.target.checked }))} />Autopsie demandée</label></div>
-            <label className="mt-4 block text-sm font-medium">Résumé clinique (optionnel)<textarea rows={4} value={deathForm.clinicalSummary} onChange={(event) => setDeathForm((current) => ({ ...current, clinicalSummary: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label>
-            <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={deathSaving} onClick={() => setDeathModalOpen(false)} className="rounded-xl border px-4 py-2 font-semibold">Annuler</button><button type="button" disabled={deathSaving} onClick={() => void certifyDeath()} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{deathSaving ? "Certification…" : "Certifier médicalement"}</button></div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-red-700">{tx("Certification médicale")}</p>
+            <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">{tx("Déclarer le décès de")} {txn(formatDoctorPatientName(selectedPatient))}</h2>
+            <label className="mt-5 block text-sm font-medium">{tx("Date et heure du décès")}<input type="datetime-local" value={deathForm.occurredAt} onChange={(event) => setDeathForm((current) => ({ ...current, occurredAt: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label>
+            <label className="mt-4 block text-sm font-medium">{tx("Cause médicale du décès")}<textarea required rows={3} value={deathForm.causeOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, causeOfDeath: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="mt-3 block text-sm font-medium">{tx("Cause initiale (partie I, à l’origine de l’enchaînement)")}<input value={deathForm.underlyingCause} onChange={(event) => setDeathForm((current) => ({ ...current, underlyingCause: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="mt-3 block text-sm font-medium">{tx("Autres états morbides (partie II)")}<input value={deathForm.contributingConditions} onChange={(event) => setDeathForm((current) => ({ ...current, contributingConditions: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><div className="mt-3 grid gap-2 sm:grid-cols-3"><label className="text-sm font-medium">{tx("Nature")}<select value={deathForm.mannerOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, mannerOfDeath: event.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900">{["Naturelle", "Accident", "Violence", "Suicide", "Indéterminée", "En attente d’enquête"].map((item) => <option key={item}>{txn(item)}</option>)}</select></label><label className="text-sm font-medium">{tx("Lieu du décès")}<input value={deathForm.placeOfDeath} onChange={(event) => setDeathForm((current) => ({ ...current, placeOfDeath: event.target.value }))} placeholder={tx("Service, domicile…")} className="mt-1 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label><label className="flex items-end gap-2 text-sm font-medium"><input type="checkbox" checked={deathForm.autopsyRequested} onChange={(event) => setDeathForm((current) => ({ ...current, autopsyRequested: event.target.checked }))} />{tx("Autopsie demandée")}</label></div>
+            <label className="mt-4 block text-sm font-medium">{tx("Résumé clinique (optionnel)")}<textarea rows={4} value={deathForm.clinicalSummary} onChange={(event) => setDeathForm((current) => ({ ...current, clinicalSummary: event.target.value }))} className="mt-2 w-full rounded-xl border px-3 py-2 dark:bg-slate-900" /></label>
+            <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={deathSaving} onClick={() => setDeathModalOpen(false)} className="rounded-xl border px-4 py-2 font-semibold">{tx("Annuler")}</button><button type="button" disabled={deathSaving} onClick={() => void certifyDeath()} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{deathSaving ? tx("Certification…") : tx("Certifier médicalement")}</button></div>
           </section>
         </div>
       )}
       {deathCertificate && (
-        <><style>{`@media print { body * { visibility: hidden; } #death-certificate, #death-certificate * { visibility: visible; } #death-certificate { position: fixed; inset: 0; padding: 24mm; background: white; } }`}</style><section id="death-certificate" className="fixed inset-0 z-[100002] overflow-auto bg-white p-8 text-slate-900"><div className="mx-auto max-w-2xl border-2 border-slate-900 p-8"><p className="text-center text-xs font-bold uppercase tracking-[.2em]">Certificat médical de décès</p><h2 className="mt-5 text-center text-2xl font-bold">{deathCertificate.patient?.firstName} {deathCertificate.patient?.middleName || ""} {deathCertificate.patient?.lastName}</h2><dl className="mt-8 grid gap-4 text-sm"><div><dt className="font-bold">N° certificat</dt><dd>{deathCertificate.certificateNumber}</dd></div><div><dt className="font-bold">Date et heure du décès</dt><dd>{formatDateTime(deathCertificate.occurredAt)}</dd></div><div><dt className="font-bold">Cause médicale</dt><dd>{deathCertificate.causeOfDeath}</dd></div>{deathCertificate.underlyingCause && <div><dt className="font-bold">Cause initiale</dt><dd>{deathCertificate.underlyingCause}</dd></div>}{deathCertificate.contributingConditions && <div><dt className="font-bold">Autres états morbides</dt><dd>{deathCertificate.contributingConditions}</dd></div>}{deathCertificate.mannerOfDeath && <div><dt className="font-bold">Nature · lieu</dt><dd>{deathCertificate.mannerOfDeath}{deathCertificate.placeOfDeath ? ` · ${deathCertificate.placeOfDeath}` : ""}{deathCertificate.autopsyRequested ? " · autopsie demandée" : ""}</dd></div>}<div><dt className="font-bold">Médecin certificateur</dt><dd>{deathCertificate.certifiedBy?.displayName || `${deathCertificate.certifiedBy?.firstName || ""} ${deathCertificate.certifiedBy?.lastName || ""}`.trim()}</dd></div></dl><p className="mt-10 whitespace-pre-wrap text-sm">{deathCertificate.clinicalSummary || ""}</p></div><div className="mx-auto mt-6 flex max-w-2xl justify-end gap-3 print:hidden"><button onClick={() => setDeathCertificate(null)} className="rounded-xl border px-4 py-2 font-semibold">Fermer</button><button onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white">Imprimer le certificat</button></div></section></>
+        <><style>{`@media print { body * { visibility: hidden; } #death-certificate, #death-certificate * { visibility: visible; } #death-certificate { position: fixed; inset: 0; padding: 24mm; background: white; } }`}</style><section id="death-certificate" className="fixed inset-0 z-[100002] overflow-auto bg-white p-8 text-slate-900"><div className="mx-auto max-w-2xl border-2 border-slate-900 p-8"><p className="text-center text-xs font-bold uppercase tracking-[.2em]">{tx("Certificat médical de décès")}</p><h2 className="mt-5 text-center text-2xl font-bold">{txn(deathCertificate.patient?.firstName)} {txn(deathCertificate.patient?.middleName) || ""} {txn(deathCertificate.patient?.lastName)}</h2><dl className="mt-8 grid gap-4 text-sm"><div><dt className="font-bold">{tx("N° certificat")}</dt><dd>{txn(deathCertificate.certificateNumber)}</dd></div><div><dt className="font-bold">{tx("Date et heure du décès")}</dt><dd>{txn(formatDateTime(deathCertificate.occurredAt))}</dd></div><div><dt className="font-bold">{tx("Cause médicale")}</dt><dd>{txn(deathCertificate.causeOfDeath)}</dd></div>{deathCertificate.underlyingCause && <div><dt className="font-bold">{tx("Cause initiale")}</dt><dd>{txn(deathCertificate.underlyingCause)}</dd></div>}{deathCertificate.contributingConditions && <div><dt className="font-bold">{tx("Autres états morbides")}</dt><dd>{txn(deathCertificate.contributingConditions)}</dd></div>}{deathCertificate.mannerOfDeath && <div><dt className="font-bold">{tx("Nature · lieu")}</dt><dd>{txn(deathCertificate.mannerOfDeath)}{deathCertificate.placeOfDeath ? ` · ${deathCertificate.placeOfDeath}` : ""}{deathCertificate.autopsyRequested ? tx(" · autopsie demandée") : ""}</dd></div>}<div><dt className="font-bold">{tx("Médecin certificateur")}</dt><dd>{txn(deathCertificate.certifiedBy?.displayName) || txn(`${deathCertificate.certifiedBy?.firstName || ""} ${deathCertificate.certifiedBy?.lastName || ""}`.trim())}</dd></div></dl><p className="mt-10 whitespace-pre-wrap text-sm">{txn(deathCertificate.clinicalSummary) || ""}</p></div><div className="mx-auto mt-6 flex max-w-2xl justify-end gap-3 print:hidden"><button onClick={() => setDeathCertificate(null)} className="rounded-xl border px-4 py-2 font-semibold">{tx("Fermer")}</button><button onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white">{tx("Imprimer le certificat")}</button></div></section></>
       )}
     </div>
   );

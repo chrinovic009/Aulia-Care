@@ -1,5 +1,6 @@
 import { apiFetch } from "../config/api";
 import type { AntenatalBillingMode } from "./antenatal";
+import { appLocale } from "../i18n";
 
 /** A service of a unit, at any depth (unit › service › sub-service › act). */
 export type OfferingNode = {
@@ -62,6 +63,6 @@ export const fetchConsultationTariffs = () => apiFetch<ConsultationTariffs>("/ca
 export const saveConsultationTariffs = (payload: { general?: number | null; special?: number | null; antenatal?: { mode: AntenatalBillingMode; amount?: number | null }; fiche?: { validityDays: number | null; returningDiscountPercent: number | null } }) =>
   apiFetch<ConsultationTariffs>("/care-offerings/consultation-tariffs", { method: "PUT", ...json(payload) });
 
-export const money = (value: number | null | undefined) => (value === null || value === undefined ? "Sans tarif" : `${new Intl.NumberFormat("fr-FR").format(value)} CDF`);
+export const money = (value: number | null | undefined) => (value === null || value === undefined ? "Sans tarif" : `${new Intl.NumberFormat(appLocale()).format(value)} CDF`);
 export type BillingPatient = { id: string; name: string; gender: string; dateOfBirth: string | null; phone: string | null };
 export const searchBillingPatients = (search: string) => apiFetch<BillingPatient[]>(`/care-offerings/patients?search=${encodeURIComponent(search.trim())}`);

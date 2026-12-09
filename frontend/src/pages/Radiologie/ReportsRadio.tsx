@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { apiFetch } from "../../config/api";
+import { tx, txn } from "../../i18n";
 type Overview = {
   metrics: {
     totalScheduled: number;
@@ -44,20 +45,19 @@ export default function ReportsRadio() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Radiologie | Rapports"
-        description="Indicateurs réels du service radiologie"
+        title={tx("Radiologie | Rapports")}
+        description={tx("Indicateurs réels du service radiologie")}
       />
-      <PageBreadcrumb pageTitle="Rapports & Analyses Statistiques" />
+      <PageBreadcrumb pageTitle={tx("Rapports & Analyses Statistiques")} />
       <section className="rounded-xl bg-slate-900 p-6 text-white">
-        <h1 className="text-2xl font-semibold">Rapports & analyses</h1>
+        <h1 className="text-2xl font-semibold">{tx("Rapports & analyses")}</h1>
         <p className="mt-2 text-sm text-slate-300">
-          Indicateurs calculés depuis les demandes, réalisations et rapports du
-          mois.
+          {tx("Indicateurs calculés depuis les demandes, réalisations et rapports du mois.")}
         </p>
       </section>
       {error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {error}
+          {txn(error)}
         </p>
       )}
       <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -66,9 +66,9 @@ export default function ReportsRadio() {
             key={c.l}
             className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
-            <p className="text-sm text-slate-500">{c.l}</p>
+            <p className="text-sm text-slate-500">{txn(c.l)}</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-              {c.v}
+              {txn(c.v)}
             </p>
           </div>
         ))}
@@ -76,26 +76,26 @@ export default function ReportsRadio() {
       {data && (
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <section className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-900">
-            <h2 className="font-semibold">Activité par modalité</h2>
+            <h2 className="font-semibold">{tx("Activité par modalité")}</h2>
             {data.modalityBreakdown.map((m) => (
               <p key={m.modality} className="mt-3 flex justify-between text-sm">
-                <span>{m.modality}</span>
+                <span>{txn(m.modality)}</span>
                 <span>
-                  {m.count} · {m.percentage}%
+                  {txn(m.count)} · {txn(m.percentage)}%
                 </span>
               </p>
-            )) || <p>Aucune donnée.</p>}
+            )) || <p>{tx("Aucune donnée.")}</p>}
           </section>
           <section className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-900">
-            <h2 className="font-semibold">Alertes SLA / interprétation</h2>
+            <h2 className="font-semibold">{tx("Alertes SLA / interprétation")}</h2>
             {data.workflowAlerts.length ? (
               data.workflowAlerts.map((a) => (
                 <p key={a.id} className="mt-3 text-sm">
-                  {a.patientName} · {a.severity} · {a.waitingMinutes} min
+                  {txn(a.patientName)} · {txn(a.severity)} · {txn(a.waitingMinutes)} {tx("min")}
                 </p>
               ))
             ) : (
-              <p className="mt-3 text-sm text-slate-500">Aucune alerte.</p>
+              <p className="mt-3 text-sm text-slate-500">{tx("Aucune alerte.")}</p>
             )}
           </section>
         </div>

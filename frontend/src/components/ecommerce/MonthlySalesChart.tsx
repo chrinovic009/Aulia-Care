@@ -5,6 +5,7 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { MoreDotIcon } from "../../icons";
 import { useState } from "react";
+import { tx } from "../../i18n";
 
 export default function MonthlySalesChart() {
   const options: ApexOptions = {
@@ -106,10 +107,10 @@ export default function MonthlySalesChart() {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Visites à l'hôpital
+            {tx("Visites à l'hôpital")}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Fréquentation mensuelle pour l'année en cours
+            {tx("Fréquentation mensuelle pour l'année en cours")}
           </p>
         </div>
         <div className="relative inline-block">
@@ -125,13 +126,13 @@ export default function MonthlySalesChart() {
               onItemClick={closeDropdown}
               className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              Voir plus
+              {tx("Voir plus")}
             </DropdownItem>
             <DropdownItem
               onItemClick={closeDropdown}
               className="flex w-full font-normal text-left text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
-              Supprimer
+              {tx("Supprimer")}
             </DropdownItem>
           </Dropdown>
         </div>

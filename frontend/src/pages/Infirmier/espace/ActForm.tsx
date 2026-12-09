@@ -19,6 +19,7 @@ import {
   type TeamMember,
 } from "../../../api/nursing";
 import { type FamilyTheme, iconFor, initials } from "./nursingTheme";
+import { appLocale, tr, tx, txn } from "../../../i18n";
 
 type Props = {
   service: NursingServiceCode;
@@ -77,14 +78,14 @@ function PatientPicker({ value, onChange }: { value: NursingPatient | null; onCh
   if (value) {
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-700 dark:bg-slate-900">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-100">{initials(value.name)}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-100">{txn(initials(value.name))}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-slate-900 dark:text-white">{value.name}</p>
+          <p className="truncate font-semibold text-slate-900 dark:text-white">{txn(value.name)}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {[value.age !== null ? `${value.age} ans` : null, value.gender, value.bed ? `Lit ${value.bed}` : value.hospitalized ? "Hospitalisé" : null].filter(Boolean).join(" · ")}
+            {txn([value.age !== null ? `${value.age} ans` : null, value.gender, value.bed ? `Lit ${value.bed}` : value.hospitalized ? "Hospitalisé" : null].filter(Boolean).join(" · "))}
           </p>
         </div>
-        <button type="button" onClick={() => onChange(null)} className="rounded-xl p-2 text-slate-500 transition hover:bg-white hover:text-slate-800 dark:hover:bg-slate-800" aria-label="Changer de patient">
+        <button type="button" onClick={() => onChange(null)} className="rounded-xl p-2 text-slate-500 transition hover:bg-white hover:text-slate-800 dark:hover:bg-slate-800" aria-label={tx("Changer de patient")}>
           <X size={16} />
         </button>
       </div>
@@ -95,19 +96,19 @@ function PatientPicker({ value, onChange }: { value: NursingPatient | null; onCh
     <div className="space-y-2">
       <label className="relative block">
         <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un patient par son nom…" className={`${inputClass} pl-10`} />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tx("Rechercher un patient par son nom…")} className={`${inputClass} pl-10`} />
       </label>
       <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-1.5 dark:border-slate-800 dark:bg-slate-900/60">
-        {loading && <p className="flex items-center gap-2 px-3 py-3 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Recherche…</p>}
+        {loading && <p className="flex items-center gap-2 px-3 py-3 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> {tx("Recherche…")}</p>}
         {!loading && patients.length === 0 && (
-          <p className="px-3 py-3 text-sm text-slate-500">{search ? "Aucun patient trouvé." : "Aucun patient hospitalisé ou en attente. Recherchez par nom."}</p>
+          <p className="px-3 py-3 text-sm text-slate-500">{search ? tx("Aucun patient trouvé.") : tx("Aucun patient hospitalisé ou en attente. Recherchez par nom.")}</p>
         )}
         {!loading && patients.map((patient) => (
           <button key={patient.id} type="button" onClick={() => onChange(patient)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white hover:shadow-sm dark:hover:bg-slate-800">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-200">{initials(patient.name)}</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-200">{txn(initials(patient.name))}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{patient.name}</span>
-              <span className="block text-xs text-slate-500">{[patient.age !== null ? `${patient.age} ans` : null, patient.bed ? `Lit ${patient.bed}` : null, patient.hospitalized ? "Hospitalisé" : patient.workflowStatus === "EN_ATTENTE_INFIRMERIE" ? "En attente infirmier" : null].filter(Boolean).join(" · ")}</span>
+              <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{txn(patient.name)}</span>
+              <span className="block text-xs text-slate-500">{txn([patient.age !== null ? `${patient.age} ans` : null, patient.bed ? `Lit ${patient.bed}` : null, patient.hospitalized ? "Hospitalisé" : patient.workflowStatus === "EN_ATTENTE_INFIRMERIE" ? "En attente infirmier" : null].filter(Boolean).join(" · "))}</span>
             </span>
           </button>
         ))}
@@ -124,8 +125,8 @@ function StaffPicker({ value, onChange, service }: { value: string; onChange: (i
   const members = useMemo(() => (service ? team.filter((member) => member.assignment?.primaryService === service) : team), [team, service]);
   return (
     <select value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>
-      <option value="">Choisir l’infirmier évalué…</option>
-      {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+      <option value="">{tx("Choisir l’infirmier évalué…")}</option>
+      {members.map((member) => <option key={member.id} value={member.id}>{txn(member.name)}</option>)}
     </select>
   );
 }
@@ -134,31 +135,31 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
   const warn = fieldAlert(field, value);
   const label = (
     <span className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
-      <span>{field.label}{field.required ? <span className="text-rose-500"> *</span> : null}</span>
-      {field.type === "number" && field.unit ? <span className="text-xs font-normal text-slate-400">{field.unit}</span> : null}
+      <span>{txn(field.label)}{field.required ? <span className="text-rose-500"> *</span> : null}</span>
+      {field.type === "number" && field.unit ? <span className="text-xs font-normal text-slate-400">{txn(field.unit)}</span> : null}
     </span>
   );
   const hint = warn ? (
-    <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"><AlertTriangle size={13} />{warn}</span>
-  ) : field.help ? <span className="mt-1.5 block text-xs text-slate-400">{field.help}</span> : null;
+    <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"><AlertTriangle size={13} />{txn(warn)}</span>
+  ) : field.help ? <span className="mt-1.5 block text-xs text-slate-400">{txn(field.help)}</span> : null;
   const warnRing = warn ? "border-rose-300 ring-4 ring-rose-100 dark:border-rose-500/60 dark:ring-rose-500/10" : "";
 
   switch (field.type) {
     case "number":
       return (
         <label className="block">
-          {label}
+          {txn(label)}
           <input type="number" inputMode="decimal" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined ? "" : String(value)}
             onChange={(event) => onChange(event.target.value === "" ? undefined : event.target.value)} className={`${inputClass} ${warnRing}`} />
-          {hint}
+          {txn(hint)}
         </label>
       );
     case "select":
       if (field.options.length <= 4 && field.options.every((option) => option.label.length <= 28)) {
         return (
           <div>
-            {label}
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={field.label}>
+            {txn(label)}
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={txn(field.label)}>
               {field.options.map((option) => {
                 const active = value === option.value;
                 return (
@@ -166,23 +167,23 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
                     className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${active
                       ? option.alert ? "border-rose-500 bg-rose-600 text-white shadow-sm" : `border-transparent ${theme.solid} shadow-sm`
                       : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"}`}>
-                    {option.label}
+                    {txn(option.label)}
                   </button>
                 );
               })}
             </div>
-            {hint}
+            {txn(hint)}
           </div>
         );
       }
       return (
         <label className="block">
-          {label}
+          {txn(label)}
           <select value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value || undefined)} className={`${inputClass} ${warnRing}`}>
-            <option value="">Choisir…</option>
-            {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            <option value="">{tx("Choisir…")}</option>
+            {field.options.map((option) => <option key={option.value} value={option.value}>{txn(option.label)}</option>)}
           </select>
-          {hint}
+          {txn(hint)}
         </label>
       );
     case "checklist": {
@@ -191,8 +192,8 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
       return (
         <div className="sm:col-span-2">
           <span className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
-            <span>{field.label}{field.requireAll ? <span className="ml-1.5 text-xs font-normal text-slate-400">tout doit être coché</span> : null}</span>
-            <span className={`text-xs ${field.requireAll && done === field.items.length ? theme.accent : "text-slate-400"}`}>{done}/{field.items.length}</span>
+            <span>{txn(field.label)}{field.requireAll ? <span className="ml-1.5 text-xs font-normal text-slate-400">{tx("tout doit être coché")}</span> : null}</span>
+            <span className={`text-xs ${field.requireAll && done === field.items.length ? theme.accent : "text-slate-400"}`}>{txn(done)}/{field.items.length}</span>
           </span>
           <div className="grid gap-2 sm:grid-cols-2">
             {field.items.map((item) => {
@@ -206,7 +207,7 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
                   <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${checked ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 dark:border-slate-600"}`}>
                     {checked && <Check size={13} strokeWidth={3} />}
                   </span>
-                  {item.label}
+                  {txn(item.label)}
                 </button>
               );
             })}
@@ -217,7 +218,7 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
     case "boolean":
       return (
         <div>
-          {label}
+          {txn(label)}
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900">
             {[true, false].map((option) => {
               const active = value === option;
@@ -227,18 +228,18 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
                   className={`min-w-16 rounded-lg px-4 py-1.5 text-sm font-medium transition ${active
                     ? alerting ? "bg-rose-600 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
                     : "text-slate-500 hover:text-slate-800 dark:text-slate-400"}`}>
-                  {option ? "Oui" : "Non"}
+                  {option ? tx("Oui") : tx("Non")}
                 </button>
               );
             })}
           </div>
-          {hint}
+          {txn(hint)}
         </div>
       );
     case "textarea":
       return (
         <label className="block sm:col-span-2">
-          {label}
+          {txn(label)}
           <textarea rows={3} maxLength={field.maxLength} value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value)} className={`${inputClass} resize-y`} />
           <div className="mt-1 flex justify-end"><DictationButton value={typeof value === "string" ? value : ""} onChange={(next) => onChange(next.slice(0, field.maxLength ?? 2000))} /></div>
         </label>
@@ -247,14 +248,14 @@ function Field({ field, value, onChange, theme }: { field: ActField; value: ActV
     case "time":
       return (
         <label className="block">
-          {label}
+          {txn(label)}
           <input type={field.type} value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value || undefined)} className={inputClass} />
         </label>
       );
     default:
       return (
         <label className="block">
-          {label}
+          {txn(label)}
           <input maxLength={field.maxLength} value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value)} className={inputClass} />
         </label>
       );
@@ -329,28 +330,28 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
       <header className="flex items-start gap-4">
         <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ${theme.soft}`}><Icon size={22} /></span>
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{act.label}</h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{act.description}</p>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{txn(act.label)}</h2>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{txn(act.description)}</p>
         </div>
       </header>
 
       {saved?.earlyWarning && (
         saved.earlyWarning.computed ? (
           <div className={`mt-3 rounded-2xl p-4 text-sm ${saved.earlyWarning.risk === "ELEVE" ? "bg-rose-600 text-white" : saved.earlyWarning.risk === "MOYEN" ? "bg-orange-100 text-orange-900" : saved.earlyWarning.risk === "FAIBLE_ALERTE_ROUGE" ? "bg-amber-100 text-amber-900" : "bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-100"}`} role="status">
-            <p className="font-semibold">NEWS2 : {saved.earlyWarning.score ?? "?"} — {saved.earlyWarning.riskLabel}</p>
-            <p className="mt-1">{saved.earlyWarning.response}</p>
-            {saved.earlyWarning.missing.length > 0 && <p className="mt-1 text-xs">Paramètres manquants : {saved.earlyWarning.missing.join(", ")}</p>}
-            {saved.earlyWarning.escalate && <p className="mt-1 text-xs font-semibold">Le médecin du patient (et le médecin de garde si le risque est élevé) a été prévenu.</p>}
-            <p className="mt-1 text-xs">Prochaines constantes avant {new Date(saved.earlyWarning.nextObservationDue).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.</p>
+            <p className="font-semibold">{tx("NEWS2 :")} {txn(saved.earlyWarning.score) ?? "?"} — {txn(saved.earlyWarning.riskLabel)}</p>
+            <p className="mt-1">{txn(saved.earlyWarning.response)}</p>
+            {saved.earlyWarning.missing.length > 0 && <p className="mt-1 text-xs">{tx("Paramètres manquants :")} {txn(saved.earlyWarning.missing.join(", "))}</p>}
+            {saved.earlyWarning.escalate && <p className="mt-1 text-xs font-semibold">{tx("Le médecin du patient (et le médecin de garde si le risque est élevé) a été prévenu.")}</p>}
+            <p className="mt-1 text-xs">{tx("Prochaines constantes avant")} {txn(new Date(saved.earlyWarning.nextObservationDue).toLocaleString(appLocale(), { dateStyle: "short", timeStyle: "short" }))}.</p>
           </div>
-        ) : <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">NEWS2 non calculé : {saved.earlyWarning.reason}</p>
+        ) : <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{tx("NEWS2 non calculé :")} {txn(saved.earlyWarning.reason)}</p>
       )}
       {saved && (
         <div className={`mt-5 flex items-start gap-3 rounded-2xl p-4 text-sm ${saved.alert ? "bg-rose-50 text-rose-900 dark:bg-rose-500/10 dark:text-rose-100" : "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100"}`} role="status">
           {saved.alert ? <AlertTriangle size={18} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0" />}
           <div>
-            <p className="font-semibold">{saved.title ?? (saved.alert ? "Geste enregistré — situation à signaler au médecin" : "Geste enregistré")}</p>
-            {saved.alertReasons.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4">{saved.alertReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+            <p className="font-semibold">{txn(saved.title) ?? (saved.alert ? tx("Geste enregistré — situation à signaler au médecin") : tx("Geste enregistré"))}</p>
+            {saved.alertReasons.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4">{saved.alertReasons.map((reason) => <li key={reason}>{txn(reason)}</li>)}</ul>}
           </div>
         </div>
       )}
@@ -358,14 +359,14 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
       <div className="mt-6 space-y-6">
         {act.subject === "patient" && !fixedPatient && (
           <div>
-            <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> Patient</p>
+            <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> {tx("Patient")}</p>
             <PatientPicker value={patient} onChange={setPatient} />
             {patient && <div className="mt-2"><PatientSummaryPanel patientId={patient.id} compact /></div>}
           </div>
         )}
         {act.subject === "staff" && (
           <div>
-            <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> Infirmier évalué</p>
+            <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><UserRound size={15} /> {tx("Infirmier évalué")}</p>
             <StaffPicker value={subjectUserId} onChange={setSubjectUserId} service={staffService} />
           </div>
         )}
@@ -377,26 +378,26 @@ export default function ActForm({ service, act, theme, presetPatient, staffServi
         {act.compute && (
           <div className={`flex items-center justify-between gap-4 rounded-2xl px-5 py-4 ${previewAlert ? "bg-rose-50 text-rose-900 dark:bg-rose-500/10 dark:text-rose-100" : "bg-slate-50 text-slate-800 dark:bg-slate-800/60 dark:text-slate-100"}`}>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide opacity-70">{act.compute.label}</p>
-              {previewAlert && <p className="mt-0.5 text-sm font-medium">{act.compute.alertLabel ?? "À signaler"}</p>}
+              <p className="text-xs font-semibold uppercase tracking-wide opacity-70">{txn(act.compute.label)}</p>
+              {previewAlert && <p className="mt-0.5 text-sm font-medium">{txn(act.compute.alertLabel) ?? tx("À signaler")}</p>}
             </div>
-            <p className="text-3xl font-semibold tabular-nums">{preview === null ? "—" : preview}<span className="ml-1 text-base font-medium opacity-60">{act.compute.unit}</span></p>
+            <p className="text-3xl font-semibold tabular-nums">{preview === null ? "—" : txn(preview)}<span className="ml-1 text-base font-medium opacity-60">{txn(act.compute.unit)}</span></p>
           </div>
         )}
 
-        {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">{error}</p>}
+        {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">{txn(error)}</p>}
 
         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {subjectMissing ? (act.subject === "patient" ? "Choisissez d’abord le patient." : "Choisissez l’infirmier évalué.")
-              : missing.length ? `À compléter : ${missing.map((field) => field.label).join(", ")}.`
-              : liveAlerts ? `${liveAlerts} point${liveAlerts > 1 ? "s" : ""} à signaler ${liveAlerts > 1 ? "seront mis" : "sera mis"} en évidence.`
-              : "Prêt à enregistrer."}
+            {subjectMissing ? (act.subject === "patient" ? tx("Choisissez d’abord le patient.") : tx("Choisissez l’infirmier évalué."))
+              : missing.length ? tr("À compléter : {0}.", missing.map((field) => field.label).join(", "))
+              : liveAlerts ? tr("{0} point{1} à signaler {2} en évidence.", liveAlerts, liveAlerts > 1 ? "s" : "", liveAlerts > 1 ? "seront mis" : "sera mis")
+              : tx("Prêt à enregistrer.")}
           </p>
           <button type="button" disabled={saving || subjectMissing || missing.length > 0} onClick={submit}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${theme.solid}`}>
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-            {submitLabel}
+            {txn(submitLabel)}
           </button>
         </div>
       </div>

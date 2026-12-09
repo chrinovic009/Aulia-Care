@@ -20,6 +20,7 @@ import AntenatalTab from "./AntenatalTab";
 import ServiceBanner from "./ServiceBanner";
 import { FAMILY_THEME, iconFor } from "./nursingTheme";
 import { CompetenciesTab, OverviewTab, PatientsTab, TeamTab } from "./WorkspaceTabs";
+import { tr, tx, txn } from "../../../i18n";
 
 type Tab = { key: string; label: string; icon: ReturnType<typeof iconFor> };
 
@@ -104,7 +105,7 @@ export default function NurseWorkspace() {
   }, [service, act]);
 
   if (error) {
-    return <div className="mx-auto max-w-xl rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800">{error}</div>;
+    return <div className="mx-auto max-w-xl rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800">{txn(error)}</div>;
   }
 
   if (!catalogue || !workspace) {
@@ -120,17 +121,17 @@ export default function NurseWorkspace() {
   if (!service || !active) {
     return (
       <>
-        <PageMeta title="Mon service | Aulia Care" description="Espace infirmier" />
+        <PageMeta title={tx("Mon service | Aulia Care")} description={tx("Espace infirmier")} />
         <section className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0a1d3a] via-[#0b4f5c] to-[#0d9488] p-8 text-white shadow-xl sm:p-12">
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><Stethoscope size={30} strokeWidth={1.75} /></span>
-          <h1 className="mt-6 text-2xl font-semibold sm:text-3xl">Votre service n’est pas encore attribué</h1>
+          <h1 className="mt-6 text-2xl font-semibold sm:text-3xl">{tx("Votre service n’est pas encore attribué")}</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/80">
-            L’administration choisit le service de chaque infirmier (urgences, pédiatrie, dialyse…). Dès que le vôtre est fixé, vous retrouvez ici ses gestes et ses compétences. En attendant, la prise des constantes reste disponible.
+            {tx("L’administration choisit le service de chaque infirmier (urgences, pédiatrie, dialyse…). Dès que le vôtre est fixé, vous retrouvez ici ses gestes et ses compétences. En attendant, la prise des constantes reste disponible.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/nurse/patients" className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-teal-50">Prendre les constantes</Link>
-            <Link to="/nurse/hospitalized" className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">Hospitalisations</Link>
+            <Link to="/nurse/patients" className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-teal-50">{tx("Prendre les constantes")}</Link>
+            <Link to="/nurse/hospitalized" className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">{tx("Hospitalisations")}</Link>
           </div>
         </section>
       </>
@@ -141,11 +142,11 @@ export default function NurseWorkspace() {
 
   return (
     <div className="space-y-6">
-      <PageMeta title={`${service.label} | Aulia Care`} description={`Espace infirmier — ${service.label}`} />
+      <PageMeta title={tr("{0} | Aulia Care", service.label)} description={tr("Espace infirmier — {0}", service.label)} />
       <ServiceBanner service={service} family={family} active={active} services={workspace.services} catalogueServices={catalogue.services} workspace={workspace}
         onSwitch={(code) => go({ service: code })} />
 
-      <nav aria-label="Onglets du service" className="sticky top-[4.5rem] z-20 -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={tx("Onglets du service")} className="sticky top-[4.5rem] z-20 -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="inline-flex min-w-full gap-1 rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/90" role="tablist">
           {tabs.map((item) => {
             const current = item.key === tab;
@@ -154,7 +155,7 @@ export default function NurseWorkspace() {
                 className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition ${current
                   ? `${theme.solid} shadow-sm`
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"}`}>
-                <item.icon size={16} />{item.label}
+                <item.icon size={16} />{txn(item.label)}
               </button>
             );
           })}
@@ -174,7 +175,7 @@ export default function NurseWorkspace() {
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <ActForm service={service.code} act={act} theme={theme} presetPatient={presetPatient} staffService={service.code === "HEAD_NURSE" ? ledService : null}
               onSaved={(saved) => { setHistory((current) => [saved, ...current].slice(0, 20)); if (saved.patient) setLastPatient(saved.patient); void loadWorkspace(); }} />
-            <ActHistory entries={history} act={act} loading={historyLoading} title={`Historique — ${act.label}`} />
+            <ActHistory entries={history} act={act} loading={historyLoading} title={tr("Historique — {0}", act.label)} />
           </div>
         )}
         {tab === "competences" && <CompetenciesTab service={service} theme={theme} />}

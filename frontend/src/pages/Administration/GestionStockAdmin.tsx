@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Boxes, PackageCheck, Truck } from "lucide-react";
 import { apiFetch } from "../../config/api";
 import { AdminPageShell, DataTable, Panel, StatCard, StatusBadge, formatDate, formatMoney } from "./adminUi";
+import { tx, txn } from "../../i18n";
 
 type StockPayload = {
   medications?: Array<{ id: string; code: string; name: string; unit?: string; strength?: string; manufacturer?: string }>;
@@ -45,15 +46,15 @@ export default function GestionStockAdmin() {
   }), [medications.length, stocks, suppliers.length]);
 
   return (
-    <AdminPageShell title="Stock" subtitle="Vue administrative du stock pharmaceutique, lots, alertes et fournisseurs.">
+    <AdminPageShell title={tx("Stock")} subtitle={tx("Vue administrative du stock pharmaceutique, lots, alertes et fournisseurs.")}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<Boxes size={20} />} label="Catalogue" value={metrics.catalog} />
-        <StatCard icon={<PackageCheck size={20} />} label="Lots suivis" value={metrics.lots} tone="blue" />
-        <StatCard icon={<AlertTriangle size={20} />} label="Alertes stock" value={metrics.low} tone={metrics.low ? "red" : "green"} />
-        <StatCard icon={<Truck size={20} />} label="Fournisseurs" value={metrics.suppliers} tone="violet" />
+        <StatCard icon={<Boxes size={20} />} label={tx("Catalogue")} value={metrics.catalog} />
+        <StatCard icon={<PackageCheck size={20} />} label={tx("Lots suivis")} value={metrics.lots} tone="blue" />
+        <StatCard icon={<AlertTriangle size={20} />} label={tx("Alertes stock")} value={metrics.low} tone={metrics.low ? "red" : "green"} />
+        <StatCard icon={<Truck size={20} />} label={tx("Fournisseurs")} value={metrics.suppliers} tone="violet" />
       </div>
 
-      <Panel title="Lots et niveaux de stock">
+      <Panel title={tx("Lots et niveaux de stock")}>
         <DataTable
           headers={["Medicament", "Lot", "Quantite", "Seuil", "Prix achat", "Expiration", "Statut"]}
           empty={isLoading ? "Chargement du stock..." : "Aucun lot de stock enregistre."}
@@ -68,30 +69,30 @@ export default function GestionStockAdmin() {
             return [
               stock.medication?.name || (medication ? `${medication.name} ${medication.strength || ""}` : stock.medicationId),
               stock.batchNumber || "-",
-              low ? <span key="qty" className="font-bold text-red-600 dark:text-red-400">{stock.quantity}</span> : stock.quantity,
+              low ? <span key="qty" className="font-bold text-red-600 dark:text-red-400">{txn(stock.quantity)}</span> : stock.quantity,
               `${criticalLevel}/${lowStockLevel}`,
               stock.purchasePrice ? formatMoney(stock.purchasePrice) : "-",
               formatDate(stock.expiryDate),
-              critical ? <StatusBadge key="status" label="Critique" tone="red" /> : low ? <StatusBadge key="status" label="Sous le seuil" tone="red" /> : <StatusBadge key="status" label="Normal" tone="green" />,
+              critical ? <StatusBadge key="status" label={tx("Critique")} tone="red" /> : low ? <StatusBadge key="status" label={tx("Sous le seuil")} tone="red" /> : <StatusBadge key="status" label={tx("Normal")} tone="green" />,
             ];
           })}
         />
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Fournisseurs">
+        <Panel title={tx("Fournisseurs")}>
           <DataTable
             headers={["Nom", "Telephone", "Email", "Statut"]}
             rows={suppliers.map((supplier) => [
               supplier.name,
               supplier.phone || "-",
               supplier.email || "-",
-              <StatusBadge key="status" label={supplier.status || "ACTIVE"} tone={supplier.status === "ACTIVE" ? "green" : "amber"} />,
+              <StatusBadge key="status" label={txn(supplier.status) || tx("ACTIVE")} tone={supplier.status === "ACTIVE" ? "green" : "amber"} />,
             ])}
           />
         </Panel>
 
-        <Panel title="Mouvements recents">
+        <Panel title={tx("Mouvements recents")}>
           <DataTable
             headers={["Medicament", "Type", "Quantite", "Motif", "Date"]}
             rows={(transactions.length ? transactions : movements).slice(0, 20).map((movement: any) => [
@@ -106,29 +107,29 @@ export default function GestionStockAdmin() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Bons de commande">
+        <Panel title={tx("Bons de commande")}>
           <DataTable headers={["Numero", "Fournisseur", "Lignes", "Montant", "Statut"]} rows={(payload.purchaseOrders || []).map((order) => [
             order.orderNumber,
             order.supplier?.name || "-",
             order.lines?.length || 0,
             order.totalAmount ? formatMoney(order.totalAmount) : "-",
-            <StatusBadge key="status" label={order.status} tone={order.status === "PAID" || order.status === "RECEIVED" ? "green" : "amber"} />,
+            <StatusBadge key="status" label={txn(order.status)} tone={order.status === "PAID" || order.status === "RECEIVED" ? "green" : "amber"} />,
           ])} />
         </Panel>
-        <Panel title="Receptions">
+        <Panel title={tx("Receptions")}>
           <DataTable headers={["Fournisseur", "Lignes", "Date", "Statut"]} rows={(payload.goodsReceipts || []).map((receipt) => [
             receipt.supplier?.name || "-",
             receipt.lines?.length || 0,
             formatDate(receipt.receivedAt),
-            <StatusBadge key="status" label={receipt.status} tone="green" />,
+            <StatusBadge key="status" label={txn(receipt.status)} tone="green" />,
           ])} />
         </Panel>
-        <Panel title="Dispenses">
+        <Panel title={tx("Dispenses")}>
           <DataTable headers={["Patient", "Lignes", "Date", "Statut"]} rows={(payload.dispenses || []).map((dispense) => [
             [dispense.prescription?.patient?.firstName, dispense.prescription?.patient?.lastName].filter(Boolean).join(" ") || "-",
             dispense.lines?.length || 0,
             formatDate(dispense.dispensedAt),
-            <StatusBadge key="status" label={dispense.status} tone="blue" />,
+            <StatusBadge key="status" label={txn(dispense.status)} tone="blue" />,
           ])} />
         </Panel>
       </div>

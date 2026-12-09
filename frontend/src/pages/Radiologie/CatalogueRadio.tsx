@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { apiFetch } from "../../config/api";
+import { tx, txn } from "../../i18n";
 type Item = {
   id: string;
   code: string;
@@ -114,25 +115,25 @@ export default function CatalogueRadio() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
       <PageMeta
-        title="Radiologie | Catalogue"
-        description="Catalogue et tarification CDF"
+        title={tx("Radiologie | Catalogue")}
+        description={tx("Catalogue et tarification CDF")}
       />
-      <PageBreadcrumb pageTitle="Catalogue & tarification" />
+      <PageBreadcrumb pageTitle={tx("Catalogue & tarification")} />
       <section className="rounded-xl bg-slate-900 p-6 text-white">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold">
-              Catalogue des examens & tarification
+              {tx("Catalogue des examens & tarification")}
             </h1>
             <p className="mt-2 text-sm text-slate-300">
-              Le paiement reste géré par Caisse.
+              {tx("Le paiement reste géré par Caisse.")}
             </p>
           </div>
           <button
             onClick={() => setOpen((v) => !v)}
             className="rounded-lg border border-slate-500 px-3 py-2 text-sm font-semibold hover:bg-slate-800"
           >
-            {open ? "Fermer" : "+ Ajouter un examen"}
+            {open ? tx("Fermer") : tx("+ Ajouter un examen")}
           </button>
         </div>
       </section>
@@ -141,34 +142,34 @@ export default function CatalogueRadio() {
           onSubmit={submit}
           className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="font-semibold">Nouvel examen</h2>
+          <h2 className="font-semibold">{tx("Nouvel examen")}</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Field
-              label="Code"
+              label={tx("Code")}
               value={form.code}
               onChange={(v) => change("code", v)}
               required
             />
             <Field
-              label="Examen"
+              label={tx("Examen")}
               value={form.name}
               onChange={(v) => change("name", v)}
               required
             />
             <label className="text-sm">
-              Modalité
+              {tx("Modalité")}
               <select
                 value={form.modality}
                 onChange={(e) => change("modality", e.target.value)}
                 className="mt-1 w-full rounded border border-slate-300 bg-white p-2 dark:bg-slate-950"
               >
                 {modalities.map((m) => (
-                  <option key={m}>{m}</option>
+                  <option key={m}>{txn(m)}</option>
                 ))}
               </select>
             </label>
             <label className="text-sm">
-              Catégorie
+              {tx("Catégorie")}
               <select
                 required
                 value={form.category}
@@ -176,30 +177,30 @@ export default function CatalogueRadio() {
                 className="mt-1 w-full rounded border border-slate-300 bg-white p-2 dark:bg-slate-950"
               >
                 <option value="" disabled>
-                  Choisir une catégorie
+                  {tx("Choisir une catégorie")}
                 </option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {txn(c)}
                   </option>
                 ))}
               </select>
             </label>
             <Field
-              label="Tarif (CDF)"
+              label={tx("Tarif (CDF)")}
               type="number"
               value={form.price}
               onChange={(v) => change("price", v)}
               required
             />
             <Field
-              label="Délai résultat (minutes)"
+              label={tx("Délai résultat (minutes)")}
               type="number"
               value={form.turnaroundTimeMinutes}
               onChange={(v) => change("turnaroundTimeMinutes", v)}
             />
             <label className="text-sm md:col-span-2 xl:col-span-3">
-              Instructions de préparation
+              {tx("Instructions de préparation")}
               <textarea
                 value={form.preparationInstructions}
                 onChange={(e) =>
@@ -214,47 +215,47 @@ export default function CatalogueRadio() {
                 checked={form.supportsContrast}
                 onChange={(e) => change("supportsContrast", e.target.checked)}
               />{" "}
-              Contraste possible
+              {tx("Contraste possible")}
             </label>
           </div>
           <button
             disabled={saving}
             className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:bg-slate-400"
           >
-            {saving ? "Enregistrement…" : "Enregistrer"}
+            {saving ? tx("Enregistrement…") : tx("Enregistrer")}
           </button>
         </form>
       )}
       {error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {error}
+          {txn(error)}
         </p>
       )}
       <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <tr>
-              <th className="p-3">Code</th>
-              <th className="p-3">Examen</th>
-              <th className="p-3">Modalité</th>
-              <th className="p-3">Catégorie</th>
-              <th className="p-3">Tarif CDF</th>
-              <th className="p-3">Délai</th>
-              <th className="p-3">Contraste</th>
-              <th className="p-3">Statut</th>
+              <th className="p-3">{tx("Code")}</th>
+              <th className="p-3">{tx("Examen")}</th>
+              <th className="p-3">{tx("Modalité")}</th>
+              <th className="p-3">{tx("Catégorie")}</th>
+              <th className="p-3">{tx("Tarif CDF")}</th>
+              <th className="p-3">{tx("Délai")}</th>
+              <th className="p-3">{tx("Contraste")}</th>
+              <th className="p-3">{tx("Statut")}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
                 <td className="p-4" colSpan={8}>
-                  Chargement…
+                  {tx("Chargement…")}
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
                 <td className="p-4" colSpan={8}>
-                  Aucun examen actif dans le catalogue.
+                  {tx("Aucun examen actif dans le catalogue.")}
                 </td>
               </tr>
             ) : (
@@ -263,28 +264,28 @@ export default function CatalogueRadio() {
                   key={i.id}
                   className="border-t border-slate-100 dark:border-slate-800"
                 >
-                  <td className="p-3 font-mono text-xs">{i.code}</td>
+                  <td className="p-3 font-mono text-xs">{txn(i.code)}</td>
                   <td className="p-3 font-medium">
-                    {i.name}
+                    {txn(i.name)}
                     <span className="block text-xs font-normal text-slate-500">
-                      {i.preparationInstructions ||
-                        "Aucune préparation renseignée"}
+                      {txn(i.preparationInstructions) ||
+                        tx("Aucune préparation renseignée")}
                     </span>
                   </td>
-                  <td className="p-3">{i.modality}</td>
-                  <td className="p-3">{i.category || "—"}</td>
+                  <td className="p-3">{txn(i.modality)}</td>
+                  <td className="p-3">{txn(i.category) || "—"}</td>
                   <td className="p-3 font-semibold">
-                    {cdf.format(Number(i.price))}
+                    {txn(cdf.format(Number(i.price)))}
                   </td>
                   <td className="p-3">
                     {i.turnaroundTimeMinutes
-                      ? formatDuration(i.turnaroundTimeMinutes)
+                      ? txn(formatDuration(i.turnaroundTimeMinutes))
                       : "—"}
                   </td>
                   <td className="p-3">
-                    {i.supportsContrast ? "Possible" : "Non"}
+                    {i.supportsContrast ? tx("Possible") : tx("Non")}
                   </td>
-                  <td className="p-3">{i.active ? "Actif" : "Désactivé"}</td>
+                  <td className="p-3">{i.active ? tx("Actif") : tx("Désactivé")}</td>
                 </tr>
               ))
             )}
@@ -309,7 +310,7 @@ function Field({
 }) {
   return (
     <label className="text-sm">
-      {label}
+      {txn(label)}
       <input
         required={required}
         type={type}

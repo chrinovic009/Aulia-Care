@@ -7,6 +7,7 @@ import { EventInput, DateSelectArg, EventClickArg } from "@fullcalendar/core";
 import { Modal } from "../components/ui/modal";
 import { useModal } from "../hooks/useModal";
 import PageMeta from "../components/common/PageMeta";
+import { tx, txn } from "../i18n";
 
 interface CalendarEvent extends EventInput {
   extendedProps: Record<string, any>;
@@ -106,15 +107,15 @@ const Calendar: React.FC = () => {
   const handleAddOrUpdateEvent = () => {
     // Basic validation for appointment
     if (!patientName.trim()) {
-      alert("Veuillez saisir le nom du patient.");
+      alert(tx("Veuillez saisir le nom du patient."));
       return;
     }
     if (!department) {
-      alert("Veuillez sélectionner un service.");
+      alert(tx("Veuillez sélectionner un service."));
       return;
     }
     if (!eventStartDate) {
-      alert("Veuillez choisir une date de rendez-vous.");
+      alert(tx("Veuillez choisir une date de rendez-vous."));
       return;
     }
 
@@ -190,18 +191,18 @@ const Calendar: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Aulia Care | Calendrier des rendez-vous"
-        description="Calendrier des rendez-vous pour la gestion des patients"
+        title={tx("Aulia Care | Calendrier des rendez-vous")}
+        description={tx("Calendrier des rendez-vous pour la gestion des patients")}
       />
       <div className="rounded-2xl border  border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="custom-calendar">
           <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
             <div>
-              <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Mes rendez-vous</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Affiche uniquement les rendez-vous du patient connecté</p>
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{tx("Mes rendez-vous")}</h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{tx("Affiche uniquement les rendez-vous du patient connecté")}</p>
             </div>
             <div className="flex items-center gap-3">
-              <label className="text-sm text-gray-600 dark:text-gray-400">Afficher uniquement mes RDV</label>
+              <label className="text-sm text-gray-600 dark:text-gray-400">{tx("Afficher uniquement mes RDV")}</label>
               <input type="checkbox" checked={onlyMine} onChange={() => setOnlyMine((s) => !s)} />
             </div>
           </div>
@@ -244,27 +245,27 @@ const Calendar: React.FC = () => {
           <div className="flex flex-col px-2 overflow-y-auto custom-scrollbar">
             <div>
               <h5 className="mb-2 font-semibold text-gray-800 modal-title text-theme-xl dark:text-white/90 lg:text-2xl">
-                {selectedEvent ? "Modifier le rendez-vous" : "Prendre un rendez-vous"}
+                {selectedEvent ? tx("Modifier le rendez-vous") : tx("Prendre un rendez-vous")}
               </h5>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Remplissez le formulaire pour prendre un rendez-vous à l'hôpital.
+                {tx("Remplissez le formulaire pour prendre un rendez-vous à l'hôpital.")}
               </p>
             </div>
             <div className="mt-8 space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nom du patient</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Nom du patient")}</label>
                 <input
                   type="text"
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
-                  placeholder="Votre nom complet"
+                  placeholder={tx("Votre nom complet")}
                   className="h-11 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Téléphone</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Téléphone")}</label>
                   <input
                     type="tel"
                     value={phone}
@@ -274,12 +275,12 @@ const Calendar: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email (optionnel)</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Email (optionnel)")}</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="exemple@domaine.com"
+                    placeholder={tx("exemple@domaine.com")}
                     className="h-11 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                   />
                 </div>
@@ -287,27 +288,27 @@ const Calendar: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Service</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Service")}</label>
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     className="h-11 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                   >
-                    <option value="">Sélectionner un service</option>
-                    <option value="Radiologie">Radiologie</option>
-                    <option value="Cardiologie">Cardiologie</option>
-                    <option value="Biologie médicale">Biologie médicale</option>
-                    <option value="Neurologie">Neurologie</option>
-                    <option value="Imagerie médicale">Imagerie médicale</option>
+                    <option value="">{tx("Sélectionner un service")}</option>
+                    <option value="Radiologie">{tx("Radiologie")}</option>
+                    <option value="Cardiologie">{tx("Cardiologie")}</option>
+                    <option value="Biologie médicale">{tx("Biologie médicale")}</option>
+                    <option value="Neurologie">{tx("Neurologie")}</option>
+                    <option value="Imagerie médicale">{tx("Imagerie médicale")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Médecin (optionnel)</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Médecin (optionnel)")}</label>
                   <input
                     type="text"
                     value={doctor}
                     onChange={(e) => setDoctor(e.target.value)}
-                    placeholder="Nom du médecin"
+                    placeholder={tx("Nom du médecin")}
                     className="h-11 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                   />
                 </div>
@@ -315,7 +316,7 @@ const Calendar: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date du rendez-vous</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Date du rendez-vous")}</label>
                   <input
                     type="date"
                     value={eventStartDate}
@@ -324,7 +325,7 @@ const Calendar: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Heure (optionnel)</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Heure (optionnel)")}</label>
                   <input
                     type="time"
                     value={appointmentTime}
@@ -335,31 +336,31 @@ const Calendar: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Type de rendez-vous</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Type de rendez-vous")}</label>
                 <div className="flex gap-3">
                   <label className="inline-flex items-center gap-2">
                     <input type="radio" checked={appointmentType === 'InPerson'} onChange={() => setAppointmentType('InPerson')} />
-                    <span className="ml-1">En personne</span>
+                    <span className="ml-1">{tx("En personne")}</span>
                   </label>
                   <label className="inline-flex items-center gap-2">
                     <input type="radio" checked={appointmentType === 'Telemed'} onChange={() => setAppointmentType('Telemed')} />
-                    <span className="ml-1">Téléconsultation</span>
+                    <span className="ml-1">{tx("Téléconsultation")}</span>
                   </label>
                   <label className="inline-flex items-center gap-2">
                     <input type="radio" checked={appointmentType === 'Urgent'} onChange={() => setAppointmentType('Urgent')} />
-                    <span className="ml-1">Urgent</span>
+                    <span className="ml-1">{tx("Urgent")}</span>
                   </label>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Motif / Notes</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{tx("Motif / Notes")}</label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                  placeholder="Décrivez brièvement la raison de la consultation"
+                  placeholder={tx("Décrivez brièvement la raison de la consultation")}
                 />
               </div>
             </div>
@@ -369,14 +370,14 @@ const Calendar: React.FC = () => {
                 type="button"
                 className="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] sm:w-auto"
               >
-                Annuler
+                {tx("Annuler")}
               </button>
               <button
                 onClick={handleAddOrUpdateEvent}
                 type="button"
                 className="btn btn-success btn-update-event flex w-full justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 sm:w-auto"
               >
-                {selectedEvent ? "Mettre à jour" : "Prendre rendez-vous"}
+                {selectedEvent ? tx("Mettre à jour") : tx("Prendre rendez-vous")}
               </button>
             </div>
           </div>
@@ -384,7 +385,7 @@ const Calendar: React.FC = () => {
       </div>
       {/* Upcoming appointments for the current patient */}
       <div className="mt-6 p-4">
-        <h4 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">Prochains rendez-vous</h4>
+        <h4 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">{tx("Prochains rendez-vous")}</h4>
         <div className="space-y-3">
           {useMemo(() => {
             const list = events
@@ -399,11 +400,11 @@ const Calendar: React.FC = () => {
             return list.map((ev) => (
               <div key={ev.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 p-3">
                 <div>
-                  <div className="text-sm font-medium text-gray-800 dark:text-white/90">{ev.title}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{new Date(ev.start as string).toLocaleString()}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{(ev as any).extendedProps?.doctor || ""}</div>
+                  <div className="text-sm font-medium text-gray-800 dark:text-white/90">{txn(ev.title)}</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">{txn(new Date(ev.start as string).toLocaleString())}</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">{txn((ev as any).extendedProps?.doctor) || ""}</div>
                 </div>
-                <div className="text-xs text-gray-500">{(ev as any).extendedProps?.appointmentType || ""}</div>
+                <div className="text-xs text-gray-500">{txn((ev as any).extendedProps?.appointmentType) || ""}</div>
               </div>
             ));
           }, [events, onlyMine, currentPatientName])}
@@ -420,10 +421,10 @@ const renderEventContent = (eventInfo: any) => {
     <div className={`event-fc-color flex fc-event-main ${colorClass} p-1 rounded-sm`}>
       <div className="fc-daygrid-event-dot"></div>
       <div className="flex flex-col">
-        <div className="fc-event-time">{eventInfo.timeText}</div>
-        <div className="fc-event-title">{eventInfo.event.title}</div>
+        <div className="fc-event-time">{txn(eventInfo.timeText)}</div>
+        <div className="fc-event-title">{txn(eventInfo.event.title)}</div>
         {props.patientName && (
-          <div className="text-xs text-gray-600 dark:text-gray-400">{props.patientName} {props.appointmentType ? `· ${props.appointmentType}` : ""}</div>
+          <div className="text-xs text-gray-600 dark:text-gray-400">{txn(props.patientName)} {props.appointmentType ? `· ${props.appointmentType}` : ""}</div>
         )}
       </div>
     </div>

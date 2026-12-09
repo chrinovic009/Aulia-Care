@@ -17,6 +17,7 @@ import { PlatformLayersProvider } from "./context/PlatformLayersContext.tsx";
 import SessionLock from "./components/auth/SessionLock.tsx";
 import PasswordChangeGate from "./components/auth/PasswordChangeGate.tsx";
 import AnimaOrb from "./components/anima/AnimaOrb.tsx";
+import { initLanguage } from "./i18n";
 
 installCsrfFetchInterceptor();
 
@@ -24,7 +25,7 @@ registerSW({
   immediate: true,
 });
 
-createRoot(document.getElementById("root")!).render(
+void initLanguage().then(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>
       <AuthProvider>
@@ -44,4 +45,4 @@ createRoot(document.getElementById("root")!).render(
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>,
-);
+));

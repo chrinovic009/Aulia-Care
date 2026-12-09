@@ -1,7 +1,8 @@
 import { DoctorPatient, formatDoctorPatientName } from "../../api/doctor";
+import { appLocale } from "../../i18n";
 
 export const formatDateTime = (value?: string | null) =>
-  value ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "-";
+  value ? new Intl.DateTimeFormat(appLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "-";
 
 export const serviceLabel = (patient: DoctorPatient) =>
   typeof patient.service === "string" ? patient.service : patient.service?.name || "Service non renseigne";

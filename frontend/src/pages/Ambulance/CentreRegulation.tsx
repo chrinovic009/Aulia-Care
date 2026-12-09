@@ -6,6 +6,7 @@ import { EpisodeDossier } from "../Unites/shared";
 import { Badge, Button, Field, inputClass } from "../Unites/ui";
 import { MissionStats, missionStage } from "../Ambulance/EspaceAmbulance";
 import { CaseList, CaseRow, FormDialog, NoUnit, recordOn, SpecialtyShell, useForm, useTab, useUnitsOfKind, writableRole, type FieldDef, type UnitEpisode } from "../Specialites/shared";
+import { tr, tx, txn } from "../../i18n";
 
 const TABS = [
   { id: "center", label: "Centre de mission" }, { id: "calls", label: "Appels et demandes" }, { id: "regulation", label: "Régulation médicale" },
@@ -35,10 +36,10 @@ export default function CentreRegulation() {
   const work = works?.[unitIndex];
   const toRegulate = episodes.filter((episode) => missionStage(episode) === "CALL");
 
-  if (works && !works.length) return <section className="p-6"><PageMeta title="Régulation | Aulia Care" description="Centre de régulation" /><NoUnit kindLabel="Ambulance" /></section>;
+  if (works && !works.length) return <section className="p-6"><PageMeta title={tx("Régulation | Aulia Care")} description={tx("Centre de régulation")} /><NoUnit kindLabel="Ambulance" /></section>;
   const embedded = (moduleTab: AmbulanceTab) => work ? (
     <div className="space-y-3">
-      {(works?.length ?? 0) > 1 && <Field label="Unité"><select className={`${inputClass} w-auto`} value={unitIndex} onChange={(e) => setUnitIndex(Number(e.target.value))}>{works!.map((item, index) => <option key={item.unit.id} value={index}>{item.unit.name}</option>)}</select></Field>}
+      {(works?.length ?? 0) > 1 && <Field label={tx("Unité")}><select className={`${inputClass} w-auto`} value={unitIndex} onChange={(e) => setUnitIndex(Number(e.target.value))}>{works!.map((item, index) => <option key={item.unit.id} value={index}>{txn(item.unit.name)}</option>)}</select></Field>}
       <AmbulanceModule worklist={work} tab={moduleTab} reload={() => void reload()} openDossier={setDossier} setTab={(next) => setTab(next === "calls" ? "calls" : next === "dispatch" || next === "missions" ? "missions" : "center")} />
     </div>
   ) : null;
@@ -59,9 +60,9 @@ export default function CentreRegulation() {
     case "center": content = embedded("overview"); break;
     case "calls": content = embedded("calls"); break;
     case "regulation":
-      content = <CaseList title="Demandes à réguler" episodes={toRegulate} empty="Aucune demande en attente de régulation." render={(episode) => (
-        <CaseRow key={episode.id} episode={episode} onOpen={() => setDossier(episode.id)} subtitle={<><Badge tone="amber">{STEP_LABEL[missionStage(episode)]}</Badge> {episode.reason ?? "—"}{episode.locationLabel ? ` · ${episode.locationLabel}` : ""}</>}
-          actions={writableRole(episode.unitRole) ? <Button small onClick={() => setForm({ episode })}>Réguler</Button> : undefined} />
+      content = <CaseList title={tx("Demandes à réguler")} episodes={toRegulate} empty="Aucune demande en attente de régulation." render={(episode) => (
+        <CaseRow key={episode.id} episode={episode} onOpen={() => setDossier(episode.id)} subtitle={<><Badge tone="amber">{txn(STEP_LABEL[missionStage(episode)])}</Badge> {txn(episode.reason) ?? "—"}{episode.locationLabel ? ` · ${episode.locationLabel}` : ""}</>}
+          actions={writableRole(episode.unitRole) ? <Button small onClick={() => setForm({ episode })}>{tx("Réguler")}</Button> : undefined} />
       )} />;
       break;
     case "missions": content = embedded("dispatch"); break;
@@ -69,14 +70,14 @@ export default function CentreRegulation() {
   }
 
   return (
-    <SpecialtyShell title="Centre de régulation" subtitle="Réception des demandes, évaluation et priorité, choix du moyen et de l’établissement destinataire, engagement des équipes. Distinct de l’espace des ambulanciers."
+    <SpecialtyShell title={tx("Centre de régulation")} subtitle={tx("Réception des demandes, évaluation et priorité, choix du moyen et de l’établissement destinataire, engagement des équipes. Distinct de l’espace des ambulanciers.")}
       tabs={TABS.map((item) => ({ ...item, count: item.id === "regulation" ? toRegulate.length : undefined }))} tab={tab} setTab={setTab}>
-      <PageMeta title="Centre de régulation | Aulia Care" description="Centre de régulation" />
-      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
-      {content}
-      {form && <FormDialog title={`Régulation — ${patientName(form.episode.patient)}`} fields={REGULATION_FIELDS} onClose={() => setForm(null)} onSubmit={regulate} note="La priorité et le moyen sont décidés par le régulateur ; la demande passe ensuite à « Appel qualifié » pour l’engagement d’une équipe." />}
-      {dossier && work && <EpisodeDossier episodeId={dossier} unit={work.unit} role={work.unitRole} stageLabels={STEP_LABEL} onClose={() => setDossier(null)} onChanged={() => void reload()} />}
+      <PageMeta title={tx("Centre de régulation | Aulia Care")} description={tx("Centre de régulation")} />
+      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{txn(error)}</p>}
+      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{txn(notice)}</p>}
+      {txn(content)}
+      {form && <FormDialog title={tr("Régulation — {0}", patientName(form.episode.patient))} fields={REGULATION_FIELDS} onClose={() => setForm(null)} onSubmit={regulate} note={tx("La priorité et le moyen sont décidés par le régulateur ; la demande passe ensuite à « Appel qualifié » pour l’engagement d’une équipe.")} />}
+      {dossier && work && <EpisodeDossier episodeId={dossier} unit={txn(work.unit)} role={work.unitRole} stageLabels={STEP_LABEL} onClose={() => setDossier(null)} onChanged={() => void reload()} />}
     </SpecialtyShell>
   );
 }
