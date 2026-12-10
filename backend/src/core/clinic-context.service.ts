@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { RoleSlug } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { isOperationalRole } from './tenant-roles';
 
 export interface AuthenticatedActor {
   id?: string;
@@ -42,7 +43,7 @@ export class ClinicContextService {
    */
   async requireOperationalActor(
     actor?: AuthenticatedActor,
-    client: Pick<PrismaService, 'user'> = this.prisma,
+    client: Pick<PrismaService, 'user' | 'clinic'> = this.prisma,
   ): Promise<OperationalClinicActor> {
     const id = this.actorId(actor);
     const user = await client.user.findUnique({
@@ -57,9 +58,12 @@ export class ClinicContextService {
       },
     });
 
-    if (!user || user.deletedAt || user.status !== 'ACTIVE' || !user.clinicId) {
+    if (!user || user.deletedAt || user.status !== 'ACTIVE' || !user.clinicId || !isOperationalRole(user.primaryRole)) {
       throw new ForbiddenException('Utilisateur non rattaché à un établissement actif.');
     }
+
+    const clinic = await client.clinic.findFirst({ where: { id: user.clinicId, deletedAt: null }, select: { id: true, status: true } });
+    if (!clinic || clinic.status !== 'ACTIVE') throw new ForbiddenException('Établissement inactif.');
 
     return {
       id: user.id,
@@ -69,7 +73,7 @@ export class ClinicContextService {
     };
   }
 
-  async requireMedicalDirector(userId: string, client: Pick<PrismaService, 'user'> = this.prisma) {
+  async requireMedicalDirector(userId: string, client: Pick<PrismaService, 'user' | 'clinic'> = this.prisma) {
     const actor = await this.requireOperationalActor({ userId }, client);
     if (actor.primaryRole !== RoleSlug.PHYSICIAN || !actor.roles.includes(RoleSlug.MEDICAL_DIRECTOR)) {
       throw new ForbiddenException('Médecin directeur requis.');
@@ -80,11 +84,13 @@ export class ClinicContextService {
   async requireUserClinic(userId: string): Promise<string> {
     const actor = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { clinicId: true, status: true, deletedAt: true },
+      select: { clinicId: true, status: true, deletedAt: true, primaryRole: true },
     });
-    if (!actor || actor.deletedAt || actor.status !== 'ACTIVE' || !actor.clinicId) {
+    if (!actor || actor.deletedAt || actor.status !== 'ACTIVE' || !actor.clinicId || !isOperationalRole(actor.primaryRole)) {
       throw new ForbiddenException('Utilisateur non rattaché à un établissement actif.');
     }
+    const clinic = await this.prisma.clinic.findFirst({ where: { id: actor.clinicId, deletedAt: null }, select: { id: true, status: true } });
+    if (!clinic || clinic.status !== 'ACTIVE') throw new ForbiddenException('Établissement inactif.');
     return actor.clinicId;
   }
 

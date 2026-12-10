@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  Optional,
 } from '@nestjs/common';
 
 import { JwtService } from '@nestjs/jwt';
@@ -14,6 +15,7 @@ import { AuliaLayer, RoleSlug } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 import { PlatformLayersService } from './platform-layers.service';
+import { CareModulesService } from '../modules/care-modules.service';
 import { REQUIRED_AULIA_LAYER } from './require-layer.decorator';
 
 export const fallbackLayerForPath = (path: string): AuliaLayer | null => {
@@ -24,6 +26,10 @@ export const fallbackLayerForPath = (path: string): AuliaLayer | null => {
   if (
     normalized.startsWith('/auth') ||
     normalized.startsWith('/platform/layers') ||
+    normalized.startsWith('/platform/modules') ||
+    normalized.startsWith('/platform/console') ||
+    normalized.startsWith('/platform/installations') ||
+    normalized.startsWith('/platform/medical-access') ||
     normalized.startsWith('/platform/provisioning')
   ) {
     return null;
@@ -151,6 +157,7 @@ export class PlatformLayerAccessGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly prisma: PrismaService,
     private readonly reflector: Reflector,
+    @Optional() private readonly modules?: CareModulesService,
   ) {}
 
   private extractAccessToken(request: {
@@ -390,6 +397,9 @@ export class PlatformLayerAccessGuard implements CanActivate {
         requiredLayer,
       )
     ) {
+      // Within the licensed layers, each functional module is enabled per
+      // establishment according to its size.
+      await this.modules?.assertRequestAllowed(actor.clinicId, path, String(request.method || 'GET'));
       return true;
     }
 

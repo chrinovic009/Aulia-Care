@@ -125,11 +125,17 @@ services:
       MESSAGE_MEDIA_DIR: /var/lib/aulia-care/message-media
       IMAGING_PREVIEW_UPLOAD_DIR: /var/lib/aulia-care/imaging-previews
       AULIA_AUDIT_SPOOL_DIR: /var/lib/aulia-care/audit-spool
+      # Technical heartbeat to the owner's console (only when AULIA_PLATFORM_URL
+      # and AULIA_INSTALLATION_KEY are set in .env.prod): last backup and disk.
+      AULIA_BACKUP_DIR: /var/lib/aulia-care/backups
+      AULIA_DISK_PATH: /var/lib/aulia-care
 
     volumes:
       - message-media-prod-data:/var/lib/aulia-care/message-media
       - imaging-preview-prod-data:/var/lib/aulia-care/imaging-previews
       - audit-spool-prod-data:/var/lib/aulia-care/audit-spool
+      # Backup files are only listed (name and date), never read.
+      - ./backups/postgres:/var/lib/aulia-care/backups:ro
       # A clinic with local PACS exports can additionally mount its preview
       # directory read-only and set PACS_PREVIEW_ROOT to that mount point.
 

@@ -221,7 +221,7 @@ const normalizeAuthenticatedUser = (
 
 export function getRedirectPath(role: RoleSlug) {
   const rolePathMap: Record<RoleSlug, string> = {
-    DEV: "/dev/couches",
+    DEV: "/dev/console/vue-generale",
     RECEPTIONIST: "/reception",
     NURSE: "/nurse",
     PHYSICIAN: "/doctor",
@@ -285,7 +285,7 @@ export function canReturnTo(path: string, role: RoleSlug) {
 
 export function getGuidePath(role: RoleSlug) {
   const guidePathMap: Record<RoleSlug, string> = {
-    DEV: "/dev/couches",
+    DEV: "/dev/console/vue-generale",
     RECEPTIONIST: "/reception/guide",
     NURSE: "/nurse/guide",
     PHYSICIAN: "/doctor/guide",

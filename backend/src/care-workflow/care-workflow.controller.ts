@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Request, UseFilters, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, ParseUUIDPipe, Patch, Post, Query, Request, UseFilters, UseGuards } from '@nestjs/common';
+import { CareModulesService } from '../platform/modules/care-modules.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -48,16 +49,19 @@ const CARE_STAFF = [
 @Roles(...CARE_STAFF)
 @Controller('care-workflow')
 export class CareWorkflowController {
-  constructor(private readonly workflow: CareWorkflowService) {}
+  constructor(private readonly workflow: CareWorkflowService, @Optional() private readonly modules?: CareModulesService) {}
 
+  // Units whose module is not enabled for the establishment are hidden (kept in the database).
   @Get('my-units')
-  myUnits(@Request() req: AuthedRequest) {
-    return this.workflow.myUnits(req.user);
+  async myUnits(@Request() req: AuthedRequest) {
+    const rows = await this.workflow.myUnits(req.user);
+    return this.modules ? this.modules.visibleUnits(req.user?.userId, rows, (row) => row.careUnit.kind) : rows;
   }
 
   @Get('units')
-  units(@Request() req: AuthedRequest) {
-    return this.workflow.clinicUnits(req.user);
+  async units(@Request() req: AuthedRequest) {
+    const rows = await this.workflow.clinicUnits(req.user);
+    return this.modules ? this.modules.visibleUnits(req.user?.userId, rows, (row) => row.kind) : rows;
   }
 
   @Get('units/:unitId/protocols')

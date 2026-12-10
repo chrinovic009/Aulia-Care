@@ -14,6 +14,7 @@ import { registerSW } from "virtual:pwa-register";
 import { installCsrfFetchInterceptor } from "./config/csrfFetch.ts";
 import { ActionFeedbackProvider } from "./components/common/ActionFeedbackProvider.tsx";
 import { PlatformLayersProvider } from "./context/PlatformLayersContext.tsx";
+import { ClinicModulesProvider } from "./context/ClinicModulesContext";
 import SessionLock from "./components/auth/SessionLock.tsx";
 import PasswordChangeGate from "./components/auth/PasswordChangeGate.tsx";
 import AnimaOrb from "./components/anima/AnimaOrb.tsx";
@@ -30,6 +31,7 @@ void initLanguage().then(() => createRoot(document.getElementById("root")!).rend
     <ThemeProvider>
       <AuthProvider>
         <PlatformLayersProvider>
+        <ClinicModulesProvider>
           <RealtimeProvider>
             <ActionFeedbackProvider>
               <AppWrapper>
@@ -41,6 +43,7 @@ void initLanguage().then(() => createRoot(document.getElementById("root")!).rend
               </AppWrapper>
             </ActionFeedbackProvider>
           </RealtimeProvider>
+        </ClinicModulesProvider>
         </PlatformLayersProvider>
       </AuthProvider>
     </ThemeProvider>

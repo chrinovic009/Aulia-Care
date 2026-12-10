@@ -22,6 +22,7 @@ import {
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth, hasRole, getHomePath } from "../context/AuthContext";
 import { type AuliaLayer, usePlatformLayers } from "../context/PlatformLayersContext";
+import { useClinicModules } from "../context/ClinicModulesContext";
 import { apiFetch } from "../config/api";
 import SidebarWidget from "./SidebarWidget";
 import { NavGlyph, isAlertTab } from "./NavGlyph";
@@ -382,7 +383,20 @@ const superAdminNavItems: NavItem[] = [
 ];
 
 const developerNavItems: NavItem[] = [
-  { icon: <BoxCubeIcon />, name: "Couches Aulia Care", path: "/dev/couches", platformOnly: true },
+  { icon: <GridIcon />, name: "Vue générale", path: "/dev/console/vue-generale", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Établissements", path: "/dev/console/etablissements", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Groupes hospitaliers", path: "/dev/console/groupes", platformOnly: true },
+  { icon: <UserCircleIcon />, name: "Utilisateurs et administrateurs", path: "/dev/console/utilisateurs", platformOnly: true },
+  { icon: <DocsIcon />, name: "Abonnements et licences", path: "/dev/console/abonnements", platformOnly: true },
+  { icon: <DocsIcon />, name: "Facturation et paiements", path: "/dev/console/facturation", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Infrastructure et déploiements", path: "/dev/console/infrastructure", platformOnly: true },
+  { icon: <GridIcon />, name: "Modules et fonctionnalités", path: "/dev/console/modules", platformOnly: true },
+  { icon: <TaskIcon />, name: "Versions et mises à jour", path: "/dev/console/versions", platformOnly: true },
+  { icon: <TaskIcon />, name: "Sécurité et conformité", path: "/dev/console/securite", platformOnly: true },
+  { icon: <ChatIcon />, name: "Support et assistance", path: "/dev/console/support", platformOnly: true },
+  { icon: <DocsIcon />, name: "Journal d’audit", path: "/dev/console/journal", platformOnly: true },
+  { icon: <GridIcon />, name: "ANIMA", path: "/dev/console/anima", platformOnly: true },
+  { icon: <UserCircleIcon />, name: "Profil", path: "/dev/console/profil", platformOnly: true },
 ];
 
 const othersItems: NavItem[] = [];
@@ -396,6 +410,7 @@ const AppSidebar: React.FC = () => {
   const { currentUser } = useAuth();
   const badges = useNavBadges(Boolean(currentUser?.clinicId && currentUser.primaryRole !== "DEV" && currentUser.primaryRole !== "PATIENT"));
   const { isEnabled, layers } = usePlatformLayers();
+  const { isPathEnabled } = useClinicModules();
   // Before the installation configuration is available, never advertise an
   // optional layer as active. This mirrors the fail-closed route/API policy.
   const activeSubscriptionLabel = (layers.configured ? layers.enabledLayers : [])
@@ -486,7 +501,9 @@ const AppSidebar: React.FC = () => {
   if(currentUser?.primaryRole && !["PATIENT","DEV"].includes(currentUser.primaryRole)) extras.push({icon:<CalenderIcon/>,name:"Mon espace RH",path:"/mon-espace-rh"});
   if(currentUser?.primaryRole && PRESTATION_ROLES.includes(currentUser.primaryRole)) extras.push({icon:<BoxCubeIcon/>,name:"Prestations & tarifs",path:"/prestations"});
   if(currentUser?.primaryRole==="ADMIN" || currentUser?.primaryRole==="SUPER_ADMIN") extras.push({icon:<UserCircleIcon/>,name:"Médecin directeur",path:currentUser.primaryRole==="ADMIN"?"/administration/medical-director":"/admin/medical-director"});
-  const visibleNavItems = [...(isDirectorSection ? doctorNavItems : activeNavItems),...extras];
+  // Modules not enabled for this establishment disappear from the menu (their data is kept).
+  const keepItem = (item: NavItem): NavItem | null => { if (item.subItems) { const subItems = item.subItems.filter((sub) => isPathEnabled(sub.path)); return subItems.length ? { ...item, subItems } : null; } return !item.path || isPathEnabled(item.path) ? item : null; };
+  const visibleNavItems = [...(isDirectorSection ? doctorNavItems : activeNavItems),...extras].map(keepItem).filter((item): item is NavItem => item !== null);
   const [lockedItem, setLockedItem] = useState<NavItem | null>(null);
   const isLayerLocked = (item: NavItem) => !item.platformOnly && !(item.layers ?? ["CORE"]).every(isEnabled);
   const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>(
