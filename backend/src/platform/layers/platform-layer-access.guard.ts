@@ -27,6 +27,9 @@ export const fallbackLayerForPath = (path: string): AuliaLayer | null => {
     normalized.startsWith('/auth') ||
     normalized.startsWith('/platform/layers') ||
     normalized.startsWith('/platform/modules') ||
+    normalized.startsWith('/platform/console') ||
+    normalized.startsWith('/platform/installations') ||
+    normalized.startsWith('/platform/medical-access') ||
     normalized.startsWith('/platform/provisioning')
   ) {
     return null;

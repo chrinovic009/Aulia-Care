@@ -23,7 +23,7 @@ const DashboardRadio = lazy(() => import("./pages/Radiologie/DashboardRadio")); 
 const Director = lazy(()=>import('./pages/MedicalDirector/Director'));
 const DirectorAssignment = lazy(()=>import('./pages/MedicalDirector/DirectorAssignment'));
 const Referrals = lazy(()=>import('./pages/Medecin/Referrals'));
-const CoucheChoix = lazy(() => import("./pages/Dev/CoucheChoix")); const ModulesEtablissement = lazy(() => import("./pages/Dev/ModulesEtablissement"));
+const CoucheChoix = lazy(() => import("./pages/Dev/CoucheChoix")); const ModulesEtablissement = lazy(() => import("./pages/Dev/ModulesEtablissement")); const ConsoleDev = lazy(() => import("./pages/Dev/Console/ConsoleDev"));
 
 export default function App() {
   return (
@@ -190,6 +190,7 @@ export default function App() {
 
             <Route path="/dev/couches" element={<RoleGuard requiredRoles={["DEV"]}><CoucheChoix /></RoleGuard>} />
             <Route path="/dev/modules" element={<RoleGuard requiredRoles={["DEV"]}><ModulesEtablissement /></RoleGuard>} />
+            <Route path="/dev/console/:tab?" element={<RoleGuard requiredRoles={["DEV"]}><ConsoleDev /></RoleGuard>} />
 
           </Route>
 

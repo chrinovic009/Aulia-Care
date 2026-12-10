@@ -383,8 +383,20 @@ const superAdminNavItems: NavItem[] = [
 ];
 
 const developerNavItems: NavItem[] = [
-  { icon: <BoxCubeIcon />, name: "Couches Aulia Care", path: "/dev/couches", platformOnly: true },
-  { icon: <GridIcon />, name: "Taille et modules", path: "/dev/modules", platformOnly: true },
+  { icon: <GridIcon />, name: "Vue générale", path: "/dev/console/vue-generale", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Établissements", path: "/dev/console/etablissements", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Groupes hospitaliers", path: "/dev/console/groupes", platformOnly: true },
+  { icon: <UserCircleIcon />, name: "Utilisateurs et administrateurs", path: "/dev/console/utilisateurs", platformOnly: true },
+  { icon: <DocsIcon />, name: "Abonnements et licences", path: "/dev/console/abonnements", platformOnly: true },
+  { icon: <DocsIcon />, name: "Facturation et paiements", path: "/dev/console/facturation", platformOnly: true },
+  { icon: <BoxCubeIcon />, name: "Infrastructure et déploiements", path: "/dev/console/infrastructure", platformOnly: true },
+  { icon: <GridIcon />, name: "Modules et fonctionnalités", path: "/dev/console/modules", platformOnly: true },
+  { icon: <TaskIcon />, name: "Versions et mises à jour", path: "/dev/console/versions", platformOnly: true },
+  { icon: <TaskIcon />, name: "Sécurité et conformité", path: "/dev/console/securite", platformOnly: true },
+  { icon: <ChatIcon />, name: "Support et assistance", path: "/dev/console/support", platformOnly: true },
+  { icon: <DocsIcon />, name: "Journal d’audit", path: "/dev/console/journal", platformOnly: true },
+  { icon: <GridIcon />, name: "ANIMA", path: "/dev/console/anima", platformOnly: true },
+  { icon: <UserCircleIcon />, name: "Profil", path: "/dev/console/profil", platformOnly: true },
 ];
 
 const othersItems: NavItem[] = [];
