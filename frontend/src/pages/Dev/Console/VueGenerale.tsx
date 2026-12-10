@@ -1,5 +1,6 @@
 import { tr, tx } from "../../../i18n";
 import { Badge, day, moment, money, Panel, Stat, State, Table, useConsole } from "./shared";
+import { auditActionLabel, auditDetail } from "./audit-labels";
 
 type Finding = { kind: string; severity: string; clinicName: string | null; title: string; detail: string; recommendation: string };
 type Overview = {
@@ -42,7 +43,7 @@ export default function VueGenerale() {
         </Panel>
       </div>
       <Panel title="Dernières activités importantes">
-        <Table head={["Date", "Action", "Auteur", "Établissement", "Détail"]} empty={tx("Aucune activité enregistrée.")} rows={data.recentActivity.map((row) => [moment(row.at), row.action, row.actor, row.clinic ?? "—", row.summary])} />
+        <Table head={["Date", "Action", "Auteur", "Établissement", "Détail"]} empty={tx("Aucune activité enregistrée.")} rows={data.recentActivity.map((row) => [moment(row.at), auditActionLabel(row.action), row.actor, row.clinic ?? "—", auditDetail(row.summary)])} />
       </Panel>
     </div>
   );

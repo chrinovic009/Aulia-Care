@@ -32,7 +32,11 @@ export class ConsoleCommerceService {
   // ─── Offers and add-ons ─────────────────────────────────────────────
   async plans(actorId: string | undefined) {
     await this.access.requireDev(actorId);
-    return this.prisma.platformPlan.findMany({ orderBy: [{ kind: 'asc' }, { price: 'asc' }], include: { _count: { select: { licences: true } } } });
+    const plans = await this.prisma.platformPlan.findMany({ orderBy: [{ kind: 'asc' }, { price: 'asc' }], include: { _count: { select: { licences: true } } } });
+    return Promise.all(plans.map(async (plan) => ({
+      ...plan,
+      addonLicenceCount: plan.kind === 'ADDON' ? await this.prisma.platformLicence.count({ where: { addons: { has: plan.code } } }) : 0,
+    })));
   }
 
   private planData(dto: PlanInput) {
@@ -59,11 +63,35 @@ export class ConsoleCommerceService {
     const actor = await this.access.requireDev(actorId);
     const data = this.planData(dto);
     return this.prisma.$transaction(async (tx) => {
-      const plan = planId
-        ? await tx.platformPlan.update({ where: { id: planId }, data })
-        : await tx.platformPlan.create({ data: { ...data, code: requireText(dto.code, 'Le code', 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '_') } });
+      let plan;
+      if (planId) {
+        const current = await tx.platformPlan.findUnique({ where: { id: planId }, include: { _count: { select: { licences: true } } } });
+        if (!current) throw new NotFoundException('Offre ou option introuvable.');
+        const addonLicenceCount = current.kind === 'ADDON' ? await tx.platformLicence.count({ where: { addons: { has: current.code } } }) : 0;
+        if (current.kind !== data.kind && (current._count.licences > 0 || addonLicenceCount > 0)) {
+          throw new BadRequestException('Le type de cette offre ne peut pas changer tant qu’elle est rattachée à des licences.');
+        }
+        plan = await tx.platformPlan.update({ where: { id: planId }, data });
+      } else {
+        plan = await tx.platformPlan.create({ data: { ...data, code: requireText(dto.code, 'Le code', 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '_') } });
+      }
       await this.access.audit(tx, { actorId: actor.id, action: 'PLAN_CHANGED', target: plan.id, summary: `${planId ? 'Offre modifiée' : 'Offre créée'} : ${plan.name} (${toNumber(plan.price)} ${plan.currency})`, metadata: { layers: plan.layers, modules: plan.modules } });
       return plan;
+    });
+  }
+
+  async deletePlan(actorId: string | undefined, planId: string) {
+    const actor = await this.access.requireDev(actorId);
+    return this.prisma.$transaction(async (tx) => {
+      const plan = await tx.platformPlan.findUnique({ where: { id: planId }, include: { _count: { select: { licences: true } } } });
+      if (!plan) throw new NotFoundException('Offre ou option introuvable.');
+      const addonLicenceCount = plan.kind === 'ADDON' ? await tx.platformLicence.count({ where: { addons: { has: plan.code } } }) : 0;
+      if (plan._count.licences > 0 || addonLicenceCount > 0) {
+        throw new BadRequestException('Suppression impossible : cette offre ou option est utilisée par une ou plusieurs licences. Suspendez-la pour empêcher de nouvelles attributions.');
+      }
+      await tx.platformPlan.delete({ where: { id: planId } });
+      await this.access.audit(tx, { actorId: actor.id, action: 'PLAN_DELETED', target: plan.id, summary: `${plan.kind === 'ADDON' ? 'Option' : 'Offre'} supprimée : ${plan.name} (${plan.code})` });
+      return { id: plan.id, deleted: true };
     });
   }
 

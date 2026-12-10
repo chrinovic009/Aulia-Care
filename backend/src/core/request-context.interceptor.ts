@@ -1,4 +1,4 @@
-import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor, OnApplicationBootstrap } from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Observable, concatMap, dematerialize, materialize } from 'rxjs';
 import { RequestContext, runWithRequestContext } from './request-context';
@@ -14,13 +14,22 @@ type AuthedRequest = {
 
 /** Runs every authenticated request handler inside its request context (after guards). */
 @Injectable()
-export class RequestContextInterceptor implements NestInterceptor, OnApplicationBootstrap {
+export class RequestContextInterceptor implements NestInterceptor, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(RequestContextInterceptor.name);
+  private replayTimer?: ReturnType<typeof setInterval>;
   constructor(private readonly prisma: PrismaService) {}
 
   /** Audit refusals spooled during a database outage are written back at start-up. */
   async onApplicationBootstrap() {
     await this.replaySpool();
+    // Retry independently of incoming requests so recovery does not depend on
+    // another refusal or a process restart after PostgreSQL becomes available.
+    this.replayTimer = setInterval(() => void this.replaySpool(), 30_000);
+    this.replayTimer.unref?.();
+  }
+
+  onModuleDestroy() {
+    if (this.replayTimer) clearInterval(this.replayTimer);
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

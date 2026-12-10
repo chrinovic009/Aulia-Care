@@ -45,6 +45,7 @@ export class PlatformConsoleController {
   @Get('plans') plans(@Request() req: Authed) { return this.commerce.plans(req.user?.userId); }
   @Post('plans') createPlan(@Request() req: Authed, @Body() body: Body_) { return this.commerce.savePlan(req.user?.userId, body as never); }
   @Patch('plans/:planId') updatePlan(@Request() req: Authed, @Param('planId') planId: string, @Body() body: Body_) { return this.commerce.savePlan(req.user?.userId, body as never, planId); }
+  @Delete('plans/:planId') deletePlan(@Request() req: Authed, @Param('planId') planId: string) { return this.commerce.deletePlan(req.user?.userId, planId); }
   @Get('licences') licences(@Request() req: Authed) { return this.commerce.licences(req.user?.userId); }
   @Post('licences') assignLicence(@Request() req: Authed, @Body() body: Body_) { return this.commerce.assignLicence(req.user?.userId, body as never); }
   @Post('licences/:licenceId/renew') renewLicence(@Request() req: Authed, @Param('licenceId') licenceId: string) { return this.commerce.renewLicence(req.user?.userId, licenceId); }

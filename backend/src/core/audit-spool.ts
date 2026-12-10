@@ -36,9 +36,12 @@ function parse(file: string): SpooledAudit[] {
     if (!line.trim()) continue;
     try {
       const record = JSON.parse(line) as SpooledAudit;
-      if (record && typeof record.id === 'string') records.push(record);
+      if (!record || typeof record.id !== 'string' || !record.id) {
+        throw new Error('Audit spool contains a record without a stable id; the file was retained for recovery.');
+      }
+      records.push(record);
     } catch {
-      // A torn last line (crash during append) is skipped, the rest is kept.
+      throw new Error('Audit spool contains a malformed record; the file was retained for recovery.');
     }
   }
   return records;
@@ -46,7 +49,12 @@ function parse(file: string): SpooledAudit[] {
 
 /** Number of audit records waiting on disk (exposed by the readiness check). */
 export function pendingAuditCount() {
-  return parse(pendingFile()).length + parse(replayFile()).length;
+  // Count every non-empty line, including corrupt records, so readiness never
+  // reports a clean spool while an audit record needs recovery.
+  return [pendingFile(), replayFile()].reduce((count, file) => {
+    if (!existsSync(file)) return count;
+    return count + readFileSync(file, 'utf8').split('\n').filter(line => line.trim()).length;
+  }, 0);
 }
 
 /**
