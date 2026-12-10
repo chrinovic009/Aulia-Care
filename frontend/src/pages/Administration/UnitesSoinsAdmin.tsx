@@ -6,6 +6,8 @@ import {
   adminCreateUnit, adminListUnits, adminUnitAssignments, adminUpdateUnit, adminUpsertAssignment, KIND_LABELS, PRIORITY_LABELS,
   type CarePriority, type CareUnit, type CareUnitKind, type CareUnitRole, type TriageLevel, type UnitAssignment, type UnitSettings,
 } from "../../api/careWorkflow";
+import { useClinicModules } from "../../context/ClinicModulesContext";
+import { UNIT_KIND_MODULE } from "../../config/clinicModules";
 import { DEFAULT_TRIAGE_SCALE } from "../Unites/urgences/emergencySettings";
 import { AMBULANCE_DEFAULT_SETTINGS } from "../Unites/ambulance/AmbulanceModule";
 import { MATERNITY_DEFAULT_SETTINGS } from "../Unites/maternite/MaterniteModule";
@@ -36,6 +38,7 @@ export default function UnitesSoinsAdmin() {
   const [units, setUnits] = useState<Array<CareUnit & { _count?: { assignments: number } }>>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState({ kind: "EMERGENCY" as CareUnitKind, code: "", name: "" });
+  const { isModuleEnabled } = useClinicModules();
   const load = () => adminListUnits().then(setUnits).catch(() => setUnits([]));
   useEffect(() => { void load(); }, []);
   const create = async () => {
@@ -57,7 +60,7 @@ export default function UnitesSoinsAdmin() {
             <div className="grid gap-2">
               <Field label={tx("Type")}>
                 <select className={inputClass} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as CareUnitKind })}>
-                  {(Object.keys(KIND_LABELS) as CareUnitKind[]).map((kind) => <option key={kind} value={kind}>{txn(KIND_LABELS[kind])}</option>)}
+                  {(Object.keys(KIND_LABELS) as CareUnitKind[]).filter((kind) => !UNIT_KIND_MODULE[kind] || isModuleEnabled(UNIT_KIND_MODULE[kind])).map((kind) => <option key={kind} value={kind}>{txn(KIND_LABELS[kind])}</option>)}
                 </select>
               </Field>
               <Field label={tx("Code")}><input className={inputClass} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })} placeholder={tx("URG")} /></Field>

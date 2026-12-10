@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { CareModulesService } from '../platform/modules/care-modules.service';
 import { Prisma, RoleSlug } from '@prisma/client';
 import { AuthenticatedActor, ClinicContextService } from '../core/clinic-context.service';
 import { isStaffRole } from '../core/tenant-roles';
@@ -18,6 +19,7 @@ export class CareUnitsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clinicContext: ClinicContextService,
+    @Optional() private readonly modules?: CareModulesService,
   ) {}
 
   private async admin(actorInput?: AuthenticatedActor) {
@@ -56,6 +58,7 @@ export class CareUnitsService {
   async create(dto: CreateCareUnitDto, actorInput?: AuthenticatedActor) {
     const actor = await this.admin(actorInput);
     this.checkSettings(dto.settings);
+    await this.modules?.assertUnitKindAllowed(actor.clinicId, dto.kind);
     try {
       return await this.prisma.careUnit.create({
         data: {

@@ -2453,6 +2453,7 @@ model Clinic {
   microIsolates                 MicroIsolate[]
   messagingSetting              MessagingSetting?
   outboundMessages              OutboundMessage[]
+  moduleConfiguration          ClinicModuleConfiguration?
 }
 
 model PlatformLayerConfiguration {
@@ -6417,4 +6418,16 @@ model FiscalNormalization {
   invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
 
   @@index([clinicId, recordedAt])
+}
+
+/// Functional modules enabled for an establishment (chosen by the platform DEV). No row: every module is enabled.
+model ClinicModuleConfiguration {
+  id                   String   @id @default(uuid())
+  clinicId             String   @unique
+  preset               String?
+  enabledModules       String[] @default([])
+  configurationVersion Int      @default(1)
+  updatedById          String?
+  updatedAt            DateTime @default(now()) @updatedAt
+  clinic               Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
 }
