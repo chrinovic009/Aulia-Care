@@ -7,7 +7,10 @@ import { ROLE_KIND, isStaffRole } from './tenant-roles';
 
 test('director grant is read from current database roles without changing profession', async () => {
   let granted = true;
-  const client = { user: { findUnique: async () => ({ id: 'd', clinicId: 'c', primaryRole: 'PHYSICIAN', status: 'ACTIVE', deletedAt: null, roles: granted ? [{role: {slug: 'MEDICAL_DIRECTOR'}}] : [] }) } } as unknown as PrismaService;
+  const client = {
+    user: { findUnique: async () => ({ id: 'd', clinicId: 'c', primaryRole: 'PHYSICIAN', status: 'ACTIVE', deletedAt: null, roles: granted ? [{role: {slug: 'MEDICAL_DIRECTOR'}}] : [] }) },
+    clinic: { findFirst: async () => ({ id: 'c', status: 'ACTIVE' }) },
+  } as unknown as PrismaService;
   const core = new ClinicContextService(client);
   assert.equal((await core.requireMedicalDirector('d')).primaryRole, 'PHYSICIAN');
   granted = false;

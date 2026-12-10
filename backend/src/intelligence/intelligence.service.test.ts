@@ -4,12 +4,13 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ClinicContextService } from '../core/clinic-context.service';
 import { IntelligenceService } from './intelligence.service';
 
-const activeUser = (clinicId: string | null) => ({ clinicId, status: 'ACTIVE', deletedAt: null });
+const activeUser = (clinicId: string | null) => ({ clinicId, primaryRole: 'PHYSICIAN', status: 'ACTIVE', deletedAt: null });
 
 function build(options: { actorClinic?: string | null; consultation?: unknown; patients?: unknown[] }) {
   const calls: { consultationWhere?: any; patientArgs?: any; agentRequests: any[] } = { agentRequests: [] };
   const prisma = {
     user: { findUnique: async () => (options.actorClinic === undefined ? null : activeUser(options.actorClinic)) },
+    clinic: { findFirst: async ({ where }: { where: { id: string } }) => where.id === options.actorClinic ? { id: where.id, status: 'ACTIVE' } : null },
     consultation: {
       findFirst: async (args: any) => {
         calls.consultationWhere = args.where;
