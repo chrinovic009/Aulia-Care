@@ -65,3 +65,17 @@ test('ANIMA : constats priorisés à partir des seules métadonnées', () => {
   // ANIMA never carries clinical content: every finding is built from metadata fields only.
   assert.ok(findings.every((finding) => !JSON.stringify(finding).toLowerCase().includes('patient')));
 });
+
+test('signal d’installation : dernière sauvegarde et adresse de la console', async () => {
+  const { latestBackup, heartbeatUrl } = await import('./installation-reporter');
+  assert.equal(latestBackup([{ name: 'notes.txt', mtimeMs: 1 }]), null);
+  const last = latestBackup([
+    { name: 'aulia-care-1.dump.age', mtimeMs: 1000 },
+    { name: 'aulia-care-1.dump.age.sha256', mtimeMs: 1001 },
+    { name: 'aulia-care-2.dump.age', mtimeMs: 2000 },
+  ]);
+  assert.equal(last?.at.getTime(), 2000);
+  assert.equal(last?.ok, false);
+  assert.equal(heartbeatUrl('https://console.aulia.cd/'), 'https://console.aulia.cd/api/platform/installations/heartbeat');
+  assert.equal(heartbeatUrl('https://console.aulia.cd/api'), 'https://console.aulia.cd/api/platform/installations/heartbeat');
+});

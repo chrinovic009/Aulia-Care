@@ -40,7 +40,7 @@ export default function Infrastructure() {
           <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
             <p className="font-medium">{tx("Clé de l’installation — affichée une seule fois. Copiez-la dans la configuration du serveur (AULIA_INSTALLATION_KEY).")}</p>
             <div className="mt-2 flex items-center gap-2"><code className="break-all rounded bg-white px-2 py-1 text-xs dark:bg-gray-900">{issuedKey}</code><button type="button" className={ghostClass} onClick={() => void navigator.clipboard?.writeText(issuedKey)}><Copy className="h-3 w-3" />{tx("Copier")}</button><button type="button" className={ghostClass} onClick={() => setIssuedKey(null)}>{tx("Masquer")}</button></div>
-            <p className="mt-2 text-xs">{tx("Le serveur envoie toutes les 5 minutes : POST /api/platform/installations/heartbeat avec l’en-tête x-aulia-installation-key (version, sauvegarde, synchronisation, CPU, mémoire, disque, erreurs). Aucune donnée médicale n’est transmise.")}</p>
+            <p className="mt-2 text-xs">{tx("Sur le PC serveur de l’établissement, lancez « Relier a la console.cmd » (dossier scripts\\production) : il demande l’adresse de cette console et cette clé, puis le serveur envoie toutes les 5 minutes sa version, ses ressources, sa dernière sauvegarde et l’état de sa base. Connexion sortante uniquement, aucune donnée médicale.")}</p>
           </div>
         ) : null}
       </Panel>
